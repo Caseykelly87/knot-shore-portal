@@ -85,6 +85,25 @@ describe("computeDashboardPeriods invariants across window lengths", () => {
   });
 });
 
+describe("computeDashboardPeriods when the window ends mid-month", () => {
+  // December 2025 holds only 15 days of data. Comparing a half month
+  // with full comparison months would bias both deltas low, so Recent
+  // ends on the last complete month instead.
+  const p = computeDashboardPeriods("2024-01-01", "2025-12-15")!;
+
+  it("measures the latest three complete months", () => {
+    expect(p.recent).toEqual({ start: "2025-09-01", end: "2025-11-30" });
+  });
+
+  it("compares them with the three months before for PoP", () => {
+    expect(p.pop).toEqual({ start: "2025-06-01", end: "2025-08-31" });
+  });
+
+  it("compares them with the same months one year earlier for YoY", () => {
+    expect(p.yoy).toEqual({ start: "2024-09-01", end: "2024-11-30" });
+  });
+});
+
 describe("computeDashboardPeriods when no prior year is available", () => {
   it("reports PoP but no YoY for a single calendar year", () => {
     const p = computeDashboardPeriods("2024-01-01", "2024-12-31")!;

@@ -123,7 +123,17 @@ export function computeDashboardPeriods(
   const windowEnd = parseDate(windowEndIso);
   if (windowEnd < windowStart) return null;
 
-  const totalMonths = monthSpan(windowStart, windowEnd);
+  // A window that ends mid-month has an incomplete last month. Recent
+  // ends on the last complete month so it never sums a partial month
+  // against full comparison months.
+  const lastDay = lastDayOfMonth(windowEnd.getUTCFullYear(), windowEnd.getUTCMonth());
+  const endCoord =
+    windowEnd.getUTCDate() === lastDay.getUTCDate()
+      ? coordOf(windowEnd)
+      : addMonths(coordOf(windowEnd), -1);
+  const completeEnd = lastDayOfMonth(endCoord.year, endCoord.month);
+
+  const totalMonths = completeEnd < windowStart ? 0 : monthSpan(windowStart, completeEnd);
   if (totalMonths < 2) {
     return {
       recent: { start: windowStartIso, end: windowEndIso },
@@ -133,7 +143,6 @@ export function computeDashboardPeriods(
   }
 
   const recentLength = Math.min(RECENT_MONTHS, Math.floor(totalMonths / 2));
-  const endCoord = coordOf(windowEnd);
   const recent = periodFromMonths(addMonths(endCoord, -(recentLength - 1)), endCoord);
   const { pop, yoy } = comparisonPeriodsFor(recent, windowStartIso);
   return { recent, pop, yoy };

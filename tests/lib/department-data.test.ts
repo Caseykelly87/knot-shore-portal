@@ -94,7 +94,7 @@ describe("shapeDepartmentData PoP/YoY deltas", () => {
     { store_id: 1, store_name: "Knot Shore — Alpha", trade_area_profile: "suburban-family" },
   ];
 
-  // An 18-month window (Jul 2024 to Dec 2025), so the period helper
+  // An 18-month window (2024-07-01 to 2025-12-31), so the period helper
   // derives recent = Q4 2025, pop = Q3 2025 and yoy = Q4 2024.
   // Department 1 has rows in all three periods plus two rows outside
   // them that must not count. Department 2 appears only in the recent
@@ -113,7 +113,7 @@ describe("shapeDepartmentData PoP/YoY deltas", () => {
       { date: "2025-09-01", store_id: 1, department_id: 1, net_sales: 200, transactions: 20, units_sold: 80, gross_margin_pct: 0.5 },
       // Department 1, recent period (Q4 2025)
       { date: "2025-10-01", store_id: 1, department_id: 1, net_sales: 300, transactions: 30, units_sold: 120, gross_margin_pct: 0.5 },
-      { date: "2025-12-01", store_id: 1, department_id: 1, net_sales: 300, transactions: 30, units_sold: 120, gross_margin_pct: 0.5 },
+      { date: "2025-12-31", store_id: 1, department_id: 1, net_sales: 300, transactions: 30, units_sold: 120, gross_margin_pct: 0.5 },
       // Department 2, recent period only
       { date: "2025-11-01", store_id: 1, department_id: 2, net_sales: 500, transactions: 50, units_sold: 200, gross_margin_pct: 0.3 },
       { date: "2025-11-15", store_id: 1, department_id: 2, net_sales: 500, transactions: 50, units_sold: 200, gross_margin_pct: 0.3 },
