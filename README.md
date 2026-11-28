@@ -22,7 +22,7 @@ economic-data-api                       →  serves data as JSON (FastAPI)
 knot-shore-portal                       →  this repo (Next.js 14)
 ```
 
-This portal renders dashboards over the data the API exposes. No business logic lives in the frontend — totals, rankings, and aggregations all come from the API.
+This portal renders dashboards over the data the API exposes. Anomaly detection does not happen here: every flag, threshold and severity comes from the ETL through the API, and so does the detection-quality verdict. Aggregation does happen here: the shapers in `lib/` sum the API's store-day and department-day rows into KPI totals, average labor and margin percentages, period-over-period and year-over-year deltas, store and department rankings, and trade-area summaries.
 
 ## Pages
 
@@ -30,7 +30,7 @@ This portal renders dashboards over the data the API exposes. No business logic 
 
 Platform-wide overview for a configurable date window. KPI cards (total sales, total transactions, average labor cost percentage), a top-5-stores-by-revenue chart, a daily sales trend chart, and an exception severity overview card showing counts at info / warning / critical levels.
 
-The dashboard is a server component that fetches `/api/dashboard-summary` once on load. The window defaults to the canonical 2025 demo window; date range and store filters can be applied via the API's existing query parameters.
+The dashboard is a server component that reads all store-day metrics and anomaly flags and aggregates them in `lib/dashboard-data.ts`. KPI values cover the whole data window; the deltas compare the latest quarter with the quarter before it (PoP) and with the same quarter a year earlier (YoY). The API's `/dashboard-summary` endpoint is proxied at `/api/dashboard-summary` and used by the contract test as an independent cross-check of the portal's totals, but no page reads it.
 
 ### Store drilldown (`/stores/[id]`)
 

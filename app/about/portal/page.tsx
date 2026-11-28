@@ -137,12 +137,23 @@ export default function PortalPage() {
         <MermaidDiagram source={PORTAL_DATA_FLOW_DIAGRAM} id="portal-data-flow" />
         <p>
           Pages are server components. They fetch data on the server (no client-side waterfalls,
-          no auth tokens in the browser, fewer JS bytes shipped). Fetches go through the
-          portal&apos;s own <code className="bg-muted px-1 rounded">/api/*</code> route
-          handlers, which inspect <code className="bg-muted px-1 rounded">API_MODE</code> and
-          either read a JSON fixture or proxy to the upstream API. The fetched data is shaped
+          no auth tokens in the browser, fewer JS bytes shipped). Each fetcher checks{" "}
+          <code className="bg-muted px-1 rounded">API_MODE</code>. In offline mode it imports
+          the JSON fixtures directly, so pages prerender at build time; in online mode it goes
+          through the portal&apos;s own <code className="bg-muted px-1 rounded">/api/*</code>{" "}
+          route handlers, which proxy to the upstream API. The fetched data is shaped
           by a pure transformer function and passed as props to client components, which render
           the charts and interactive UI.
+        </p>
+        <p>
+          Anomaly detection does not happen in the portal. Every flag, threshold and severity
+          comes from the ETL through the API, and the detection-quality verdict is the
+          API&apos;s. Aggregation does happen here: the transformers sum store-day and
+          department-day rows into KPI totals, average labor and margin percentages, PoP and
+          YoY deltas, store and department rankings, and trade-area summaries. The API&apos;s{" "}
+          <code className="bg-muted px-1 rounded">/dashboard-summary</code> endpoint is used
+          only by the contract test, as an independent check that the portal&apos;s totals
+          match.
         </p>
         <p>
           The data-shaping transformer is always pure (no I/O, no side effects, deterministic
