@@ -4,15 +4,17 @@
  * computeDashboardPeriods() takes the data window (the actual min/max
  * dates present in store-metrics) and derives three periods:
  *
- * - recent: the latest calendar quarter of the window
+ * - recent: the latest three complete months of the window
  * - pop:    the same number of months immediately before recent
  * - yoy:    the same calendar months one year before recent
  *
- * A quarter is used because it is the shortest span that smooths out
- * week-to-week noise and, unlike a twelve-month recent period, keeps PoP
- * (last quarter) and YoY (same quarter last year) distinct. Windows
- * shorter than six months shrink recent to half the window so a PoP is
- * still possible; a single-month window gets no comparisons.
+ * Three months is short enough that, unlike a twelve-month recent
+ * period, PoP (the three months before) and YoY (the same months last
+ * year) are different periods, and long enough to smooth out
+ * week-to-week noise. A month is complete when the data reaches its last
+ * day; a window ending mid-month drops that month from recent. Windows
+ * shorter than six complete months shrink recent to half the window so a
+ * PoP is still possible; a single-month window gets no comparisons.
  *
  * comparisonPeriodsFor() holds the rule for any month-aligned recent
  * range. A comparison is reported only when the data window covers the

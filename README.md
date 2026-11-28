@@ -30,7 +30,7 @@ This portal renders dashboards over the data the API exposes. Anomaly detection 
 
 Platform-wide overview for a configurable date window. KPI cards (total sales, total transactions, average labor cost percentage), a top-5-stores-by-revenue chart, a daily sales trend chart, and an exception severity overview card showing counts at info / warning / critical levels.
 
-The dashboard is a server component that reads all store-day metrics and anomaly flags and aggregates them in `lib/dashboard-data.ts`. KPI values cover the whole data window; the deltas compare the latest quarter with the quarter before it (PoP) and with the same quarter a year earlier (YoY). The API's `/dashboard-summary` endpoint is proxied at `/api/dashboard-summary` and used by the contract test as an independent cross-check of the portal's totals, but no page reads it.
+The dashboard is a server component that reads all store-day metrics and anomaly flags and aggregates them in `lib/dashboard-data.ts`. KPI values cover the whole data window; the deltas compare the latest three complete months with the three months before them (PoP) and with the same months a year earlier (YoY). The API's `/dashboard-summary` endpoint is proxied at `/api/dashboard-summary` and used by the contract test as an independent cross-check of the portal's totals, but no page reads it.
 
 ### Store drilldown (`/stores/[id]`)
 

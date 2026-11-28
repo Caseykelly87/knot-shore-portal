@@ -69,8 +69,8 @@ describe("API -> portal contract", () => {
       // The window spans two full calendar years, 731 days.
       expect(data.dailyTrend).toHaveLength(731);
 
-      // Recent is the last quarter of the window, PoP the quarter before
-      // it and YoY the same quarter a year earlier. They are different
+      // Recent is the latest three complete months, PoP the three months
+      // before and YoY the same months a year earlier. They are different
       // periods, so the two deltas are different numbers.
       expect(data.periods).not.toBeNull();
       expect(data.periods!.recent).toEqual({ start: "2025-10-01", end: "2025-12-31" });

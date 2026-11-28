@@ -8,10 +8,10 @@ import {
 /**
  * Business meaning of the dashboard comparisons:
  *
- * - Recent: the latest calendar quarter in the data window (shorter only
- *   when the window itself is too short to hold two quarters).
+ * - Recent: the latest three complete months in the data window (shorter
+ *   only when the window is too short to hold six complete months).
  * - PoP (period over period): the same number of months immediately
- *   before Recent. For a quarter, the previous quarter.
+ *   before Recent. For Oct to Dec, Jul to Sep.
  * - YoY (year over year): the same calendar months one year before
  *   Recent. For Q4 2025, Q4 2024.
  *
@@ -37,15 +37,15 @@ function shiftYear(iso: string, years: number): string {
 describe("computeDashboardPeriods on the two-year canonical window", () => {
   const periods = computeDashboardPeriods("2024-01-01", "2025-12-31")!;
 
-  it("measures the latest quarter", () => {
+  it("measures the latest three complete months", () => {
     expect(periods.recent).toEqual({ start: "2025-10-01", end: "2025-12-31" });
   });
 
-  it("compares it with the quarter immediately before for PoP", () => {
+  it("compares them with the three months immediately before for PoP", () => {
     expect(periods.pop).toEqual({ start: "2025-07-01", end: "2025-09-30" });
   });
 
-  it("compares it with the same quarter one year earlier for YoY", () => {
+  it("compares them with the same months one year earlier for YoY", () => {
     expect(periods.yoy).toEqual({ start: "2024-10-01", end: "2024-12-31" });
   });
 
@@ -112,7 +112,7 @@ describe("computeDashboardPeriods when no prior year is available", () => {
     expect(p.yoy).toBeNull();
   });
 
-  it("reports no YoY when the window misses part of last year's quarter", () => {
+  it("reports no YoY when the window misses part of last year's months", () => {
     // 13 months: Recent is Nov 2024 to Jan 2025; a year earlier would
     // start in Nov 2023, before the data begins.
     const p = computeDashboardPeriods("2024-01-01", "2025-01-31")!;

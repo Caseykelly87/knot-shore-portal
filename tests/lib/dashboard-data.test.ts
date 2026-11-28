@@ -143,7 +143,7 @@ describe("shapeDashboardData", () => {
   describe("KPI delta computation", () => {
     // 18-month window (Jul 2024 to Dec 2025). Recent is Q4 2025, PoP is
     // Q3 2025 and YoY is Q4 2024. Rows and anomalies outside those three
-    // quarters must not count toward any comparison.
+    // three-month periods must not count toward any comparison.
     const periodAnomalies = {
       total: 7,
       limit: 200,
