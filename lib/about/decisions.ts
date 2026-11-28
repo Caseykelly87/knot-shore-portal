@@ -123,7 +123,7 @@ export const DECISIONS: DecisionCategory[] = [
         rationale:
           "Year-over-year comparison is a natural analytical question for stakeholder dashboards. The sim engine produces paired-year data natively (each run-command anchor generates the same calendar date one year prior). Including both years in the canonical lets the YoY chart on the store drilldown work without any new data sources or fetch patterns.",
         cost:
-          "Canonical size doubles. Goes from ~250KB to ~500KB total. The yoy_comp anomaly rule fires for 2025 dates because there's now a 2024 baseline (extra 184 info-severity flags).",
+          "Canonical size doubles; the five canonical files now total about 790KB. The yoy_comp anomaly rule can fire for 2025 dates because there's now a 2024 baseline; on the current canonical it flags 2 store-days.",
         revisitWhen:
           "If a third year is needed, or if the canonical grows past ~50MB.",
       },
@@ -145,7 +145,7 @@ export const DECISIONS: DecisionCategory[] = [
         cost:
           "Parquet files are binary; they don't diff well in PRs. The integrity depends on the two repos staying in sync — a regeneration in the ETL repo must be followed by a fixture copy to the API repo, or they drift. At ~500KB total for the canonical, the on-disk cost is negligible.",
         revisitWhen:
-          "When the canonical dataset grows beyond a few MB, or if the platform adds a fifth repo that needs the data. Right now the largest fixture is around 600KB.",
+          "When the canonical dataset grows beyond a few MB, or if the platform adds a fifth repo that needs the data. Right now the largest fixture, department_daily_metrics.parquet, is about 640KB.",
         honestNote:
           "An earlier version of this entry said nothing automated enforced the byte-identity invariant. That's no longer true: the orchestration repo's `byte-identity.yml` workflow verifies SHA-256 equality between the ETL canonical and the API fixtures on every push, and `test_bundled_fixture_matches_canonical_sha256` pins the same hashes from the API side. A pre-commit hook would have been overkill given the canonical regeneration cadence; the CI check is the right granularity.",
       },
@@ -242,7 +242,7 @@ export const DECISIONS: DecisionCategory[] = [
         decision:
           "API endpoints read directly from parquet (memory-mapped) or Postgres (with connection pooling). No Redis, Memcached, or application-level cache.",
         rationale:
-          "API responses at this data scale are typically sub-100ms. Adding cache infrastructure would optimize a non-bottleneck. For specific endpoints that aggregate large data (dashboard-summary scans 1,472 rows), [cache could help](/about/operations#an-lru-cache-on-parquet-reads) — but the wins are marginal until concurrent load increases.",
+          "API responses at this data scale are typically sub-100ms. Adding cache infrastructure would optimize a non-bottleneck. For specific endpoints that aggregate large data (dashboard-summary for calendar 2025 scans 2,920 store-day rows), [cache could help](/about/operations#an-lru-cache-on-parquet-reads), but the wins are marginal until concurrent load increases.",
         cost: "Some endpoints recompute on every request. At low concurrency, no observable issue.",
         revisitWhen:
           "If the API serves enough concurrent traffic that recomputation cost matters, or if response latency becomes user-visible.",
@@ -261,7 +261,7 @@ export const DECISIONS: DecisionCategory[] = [
         rationale:
           "200 rows is large enough that a filtered query often fits one page (a single store-year is 365 rows, two pages; the typical store-day has 10 departments). When pagination IS needed, 200 rows is small enough to keep response payloads under 100KB. The cap is enforced via Pydantic validation; queries with limit > 200 return 422.",
         cost:
-          "Capture scripts and bulk readers must paginate. The portal's exception fixture is captured across 5 pages of 200.",
+          "Capture scripts and bulk readers must paginate. The portal's exception fixture (343 rows) is captured across 2 pages of 200.",
         revisitWhen:
           "If a future endpoint needs to return more than 200 rows in a single response and pagination is a meaningful UX cost.",
       },

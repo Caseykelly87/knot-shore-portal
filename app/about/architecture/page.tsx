@@ -256,10 +256,13 @@ export default function ArchitecturePage() {
             href="https://github.com/Caseykelly87/knot-shore-portal"
             body={
               <>
-                Next.js 14 App Router application. Three primary pages: daily dashboard at{" "}
-                <code className="bg-muted px-1 rounded">/</code>, store drilldown at{" "}
-                <code className="bg-muted px-1 rounded">/stores/[id]</code>, exception triage at{" "}
-                <code className="bg-muted px-1 rounded">/exceptions</code>. Server components
+                Next.js 14 App Router application. Pages: dashboard at{" "}
+                <code className="bg-muted px-1 rounded">/</code>, store index and drilldown at{" "}
+                <code className="bg-muted px-1 rounded">/stores</code> and{" "}
+                <code className="bg-muted px-1 rounded">/stores/[id]</code>, department index and
+                drilldown at <code className="bg-muted px-1 rounded">/departments</code> and{" "}
+                <code className="bg-muted px-1 rounded">/departments/[id]</code>, exception triage
+                at <code className="bg-muted px-1 rounded">/exceptions</code>. Server components
                 fetch data; client components render charts. Same dual-mode architecture as the
                 API: portal can run against bundled JSON fixtures (offline) or against an
                 upstream API (online).
@@ -387,10 +390,12 @@ export default function ArchitecturePage() {
         </p>
         <p>
           The platform also maintains integrity canaries — single values that should hold across
-          arbitrary changes. The dashboard&apos;s{" "}
-          <code className="bg-muted px-1 rounded">total_sales</code> for the 2025 demo window is{" "}
-          <code className="bg-muted px-1 rounded">$222,402,534</code>. Store 1&apos;s drilldown
-          total is <code className="bg-muted px-1 rounded">$35,882,161</code>. The full canonical
+          arbitrary changes. The API&apos;s{" "}
+          <code className="bg-muted px-1 rounded">/dashboard-summary</code>{" "}
+          <code className="bg-muted px-1 rounded">total_sales</code> for calendar 2025 is{" "}
+          <code className="bg-muted px-1 rounded">$222,402,534</code> (the portal dashboard
+          card shows the full two-year window, so it is larger). Store 1&apos;s drilldown total
+          for 2025 is <code className="bg-muted px-1 rounded">$35,882,161</code>. The full canonical
           contains 343 anomaly flags, no longer dominated by any single rule:{" "}
           <code className="bg-muted px-1 rounded">department_reconciliation</code> contributes 141
           (each store-day&apos;s department net_sales summed against the store total),{" "}

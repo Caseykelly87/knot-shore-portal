@@ -45,8 +45,9 @@ export default function PortalPage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">Portal</h1>
         <p className="text-lg text-muted-foreground">
-          The Next.js 14 application you&apos;re reading right now. Three primary user-facing
-          pages plus this documentation hub.
+          The Next.js 14 application you&apos;re reading right now: a dashboard, store and
+          department indexes with a drilldown for each, an exceptions triage table, and this
+          documentation hub.
         </p>
         <p className="text-sm text-muted-foreground">
           For the reasoning behind the choices this layer relies on, see the{" "}
@@ -363,7 +364,7 @@ export default function PortalPage() {
       <section className="space-y-4" id="charts">
         <h2 className="text-2xl font-semibold tracking-tight">Charts</h2>
         <p>
-          Recharts, pinned to <code className="bg-muted px-1 rounded">^2.13.0</code>. The pin
+          Recharts, pinned to major version 2 (<code className="bg-muted px-1 rounded">^2.15.4</code>). The pin
           is load-bearing, not housekeeping. Recharts v3 changed several core component APIs
           (<code className="bg-muted px-1 rounded">LineChart</code> children, tooltip shape);
           upgrading would require rewriting every chart for no visual benefit. The chart
@@ -450,12 +451,14 @@ export default function PortalPage() {
           <li>
             <strong>
               <code className="bg-muted px-1 rounded">dim-stores</code> fetches duplicated
-              across three data modules.
+              across five data modules.
             </strong>{" "}
             <code className="bg-muted px-1 rounded">lib/store-data.ts</code>,{" "}
-            <code className="bg-muted px-1 rounded">lib/dashboard-data.ts</code>, and{" "}
-            <code className="bg-muted px-1 rounded">lib/exceptions-data-server.ts</code> each
-            contain a small inline fetch for{" "}
+            <code className="bg-muted px-1 rounded">lib/dashboard-data.ts</code>,{" "}
+            <code className="bg-muted px-1 rounded">lib/exceptions-data-server.ts</code>,{" "}
+            <code className="bg-muted px-1 rounded">lib/stores-index-data.ts</code> and{" "}
+            <code className="bg-muted px-1 rounded">lib/department-data.ts</code> each contain a
+            small inline online-mode fetch for{" "}
             <code className="bg-muted px-1 rounded">/api/dim-stores</code>. Three copies is the
             rule-of-three threshold called out in{" "}
             <Link
@@ -464,11 +467,10 @@ export default function PortalPage() {
             >
               Rule of three caught late
             </Link>
-            ; the judgment call here is that the three copies are short enough and divergent
-            enough in surrounding usage that a fourth callsite is the right trigger for
-            extraction, not the third. If a fourth appears, it gets folded into a shared{" "}
+            . I set a fourth callsite as the trigger for folding them into a shared{" "}
             <code className="bg-muted px-1 rounded">fetchJson&lt;T&gt;</code> helper alongside
-            the existing proxy-route and pagination extractions.
+            the existing proxy-route and pagination extractions. There are now five, so that
+            extraction is due.
           </li>
         </ul>
       </section>
@@ -476,7 +478,7 @@ export default function PortalPage() {
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          The portal has 222 tests via Vitest. Coverage emphasizes the pure shape transformers
+          The portal has 268 tests via Vitest. Coverage emphasizes the pure shape transformers
           (each <code className="bg-muted px-1 rounded">lib/*-data.ts</code> module&apos;s
           transformer has a dedicated test file with edge-case fixtures). The presentational
           components — charts, headers, KPI cards, the exception table — are not unit tested;

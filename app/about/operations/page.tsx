@@ -52,7 +52,7 @@ const SECTIONS: OperationsSection[] = [
         body: (
           <p>
             The current pattern (parquet committed to git, byte-identical between ETL and
-            API repos) is fine for ~600KB fixtures. At ~50MB+ the binary diffs become
+            API repos) is fine for under 1MB of fixtures. At ~50MB+ the binary diffs become
             annoying; at ~500MB+ git itself becomes the wrong tool. Options at scale: object
             storage (S3) with a checksum manifest; a separate analytical database (DuckDB,
             ClickHouse) that the API queries.

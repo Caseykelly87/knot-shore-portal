@@ -501,7 +501,8 @@ The test files break down as:
 
 | File | What it covers |
 |---|---|
-| [tests/api/proxy-route.test.ts](tests/api/proxy-route.test.ts) | Parameterized coverage of the six `/api/*` handlers built from `makeProxyRoute`: offline-fixture path, online-upstream success, online-upstream failure (fixture fallback with `X-Data-Source: fallback` for the five data routes, structured 503 body for health), and `x-request-id` propagation |
+| [tests/api/health.test.ts](tests/api/health.test.ts) | `/api/health`: healthy offline status, macro pipeline not reported as a failure, no filesystem path in any mode |
+| [tests/api/proxy-route.test.ts](tests/api/proxy-route.test.ts) | Parameterized coverage of the seven `/api/*` handlers built from `makeProxyRoute`: offline-fixture path, online-upstream success, online-upstream failure (fixture fallback with `X-Data-Source: fallback` for the six data routes, structured 503 body for health), and `x-request-id` validation and propagation |
 | [tests/api/store-metrics.test.ts](tests/api/store-metrics.test.ts) | Route handler in offline mode (fixture path), online mode (proxy path), and online-mode-with-upstream-failure (fixture fallback marked `X-Data-Source: fallback`) |
 | [tests/app/about-detection-quality.test.tsx](tests/app/about-detection-quality.test.tsx) | `/about/detection-quality` page: breadcrumb, heading, and view-source link; PASS and FAIL verdict rendering with failure reasons; one table row per anomaly type with injected/matched/recall; global recall and FPR formatted to one decimal |
 | [tests/app/departments-error.test.tsx](tests/app/departments-error.test.tsx) | Departments drilldown `error.tsx` boundary: heading, recovery copy, digest rendering, retry callback |
@@ -516,19 +517,22 @@ The test files break down as:
 | [tests/components/SalesTrendChart.test.tsx](tests/components/SalesTrendChart.test.tsx) | `formatAxisDate`, `formatTooltipDate`, and `deriveSeriesYears` (dominant-year resolution, even-split tie-break toward the later year, empty-data fallback) |
 | [tests/components/StoresIndexClient.test.tsx](tests/components/StoresIndexClient.test.tsx) | Default sort, re-sort, direction toggle, per-field defaults, card links |
 | [tests/contract/api-portal-contract.test.ts](tests/contract/api-portal-contract.test.ts) | API → portal contract: dashboard, stores, departments, exceptions, cross-grain reconciliation, cross-endpoint reconciliation |
+| [tests/lib/anomaly-format.test.ts](tests/lib/anomaly-format.test.ts) | One rendered description per detection rule, unknown-rule fallback, and a unit for every rule id in the canonical flags |
 | [tests/lib/api-mode.test.ts](tests/lib/api-mode.test.ts) | `API_MODE` resolver, default behavior, env var override |
 | [tests/lib/dashboard-data.test.ts](tests/lib/dashboard-data.test.ts) | Dashboard shape transformer: KPI aggregation, top-stores ranking, daily trend, severity breakdown, PoP and YoY deltas, trade-area summaries |
-| [tests/lib/dashboard-periods.test.ts](tests/lib/dashboard-periods.test.ts) | Calendar-month period derivation and `computeDelta` |
+| [tests/lib/dashboard-periods.test.ts](tests/lib/dashboard-periods.test.ts) | What Recent, PoP and YoY mean for a window or a selected range, including windows with no prior year, and `computeDelta` |
 | [tests/lib/department-data.test.ts](tests/lib/department-data.test.ts) | Per-department drilldown shape transformer (totals, PoP and YoY deltas, trend) |
 | [tests/lib/departments-index-data.test.ts](tests/lib/departments-index-data.test.ts) | Departments index aggregation |
 | [tests/lib/detection-quality-data.test.ts](tests/lib/detection-quality-data.test.ts) | `fetchDetectionQuality` offline branch returns the bundled fixture without calling `getBaseUrl`/`headers` |
 | [tests/lib/exceptions-data.test.ts](tests/lib/exceptions-data.test.ts) | `shapeExceptionsData` severity sort, rule-family description synthesis, `applyFilters` predicate composition |
 | [tests/lib/fixture-loader.test.ts](tests/lib/fixture-loader.test.ts) | JSON fixture imports pinning canonical dataset values (343 exceptions, 5848 store-days, eight stores, Health envelope) |
+| [tests/lib/formatters.test.ts](tests/lib/formatters.test.ts) | `formatMonthRange` window labels derived from the data |
 | [tests/lib/get-base-url.test.ts](tests/lib/get-base-url.test.ts) | `getBaseUrl()` happy path plus the two static-prerender failure modes (`headers()` returns null, `headers()` throws) |
 | [tests/lib/logger.test.ts](tests/lib/logger.test.ts) | pino configuration, child logger creation, `request_id` binding |
 | [tests/lib/metrics.test.ts](tests/lib/metrics.test.ts) | prom-client Registry singleton, counter and histogram wiring |
 | [tests/lib/store-data.test.ts](tests/lib/store-data.test.ts) | Store drilldown shape transformer (year-over-year alignment, department mix) |
 | [tests/lib/stores-index-data.test.ts](tests/lib/stores-index-data.test.ts) | Stores index aggregation |
+| [tests/lib/stores-index-data-online.test.ts](tests/lib/stores-index-data-online.test.ts) | Online `/stores` fetcher pages anomalies within the API's 200-row limit |
 
 ### Fixture-driven testing and the contract chain
 
