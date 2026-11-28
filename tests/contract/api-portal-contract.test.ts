@@ -68,14 +68,17 @@ describe("API -> portal contract", () => {
       // The window spans two full calendar years, 731 days.
       expect(data.dailyTrend).toHaveLength(731);
 
-      // On a two-full-year window the recent period is calendar 2025,
-      // and both comparison periods resolve to calendar 2024 — the
-      // period immediately preceding recent is also exactly one year
-      // back, so PoP and YoY coincide and both deltas are live.
+      // Recent is the last quarter of the window, PoP the quarter before
+      // it and YoY the same quarter a year earlier. They are different
+      // periods, so the two deltas are different numbers.
       expect(data.periods).not.toBeNull();
-      expect(data.periods!.recent).toEqual({ start: "2025-01-01", end: "2025-12-31" });
-      expect(data.periods!.pop).toEqual({ start: "2024-01-01", end: "2024-12-31" });
-      expect(data.periods!.yoy).toEqual({ start: "2024-01-01", end: "2024-12-31" });
+      expect(data.periods!.recent).toEqual({ start: "2025-10-01", end: "2025-12-31" });
+      expect(data.periods!.pop).toEqual({ start: "2025-07-01", end: "2025-09-30" });
+      expect(data.periods!.yoy).toEqual({ start: "2024-10-01", end: "2024-12-31" });
+      expect(data.kpiDeltas.totalSales.popDelta).not.toBeCloseTo(
+        data.kpiDeltas.totalSales.yoyDelta!,
+        4,
+      );
       expect(data.kpiDeltas.totalSales.popDelta).not.toBeNull();
       expect(data.kpiDeltas.totalSales.yoyDelta).not.toBeNull();
     });
@@ -223,22 +226,25 @@ describe("API -> portal contract", () => {
   describe("cross-endpoint reconciliation", () => {
     it("reconciles portal recent-window aggregates with the dashboard-summary endpoint", () => {
       const summary = loadDashboardSummaryFixture();
+      const storeMetrics = loadStoreMetricsFixture();
+      const inSummaryWindow = storeMetrics.items.filter(
+        (r) => r.date >= summary.start_date && r.date <= summary.end_date,
+      );
       const dashboard = shapeDashboardData(
         loadAnomaliesFixture(),
-        loadStoreMetricsFixture(),
+        { ...storeMetrics, total: inSummaryWindow.length, items: inSummaryWindow },
         loadDimStoresFixture(),
       );
 
-      // The /dashboard-summary endpoint pre-aggregates the recent
-      // window (calendar 2025). The portal derives the same
-      // recent-period KPIs itself from the /store-metrics endpoint;
-      // the two independent paths must land on the same totals.
-      expect(dashboard.kpiDeltas.totalSales.recent).toBe(summary.total_sales);
-      expect(dashboard.kpiDeltas.totalTransactions.recent).toBe(summary.total_transactions);
-      expect(dashboard.kpiDeltas.avgLaborCostPct.recent).toBeCloseTo(
-        summary.average_labor_cost_pct!,
-        5,
-      );
+      // The /dashboard-summary endpoint pre-aggregates a fixed window
+      // (calendar 2025). The portal aggregates the same window itself
+      // from the /store-metrics rows; the two independent paths must
+      // land on the same totals.
+      expect(dashboard.windowStartDate).toBe(summary.start_date);
+      expect(dashboard.windowEndDate).toBe(summary.end_date);
+      expect(dashboard.totalSales).toBeCloseTo(summary.total_sales, 2);
+      expect(dashboard.totalTransactions).toBe(summary.total_transactions);
+      expect(dashboard.avgLaborCostPct).toBeCloseTo(summary.average_labor_cost_pct!, 5);
 
       // The store drilldown's recent-window total for store 1 matches
       // that store's entry in the endpoint's top-stores ranking.

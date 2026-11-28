@@ -94,26 +94,29 @@ describe("shapeDepartmentData PoP/YoY deltas", () => {
     { store_id: 1, store_name: "Knot Shore — Alpha", trade_area_profile: "suburban-family" },
   ];
 
-  // A full 18-month window (Jul 2024 – Dec 2025) so the period helper
-  // derives recent (Jul–Dec 2025), pop (Jan–Jun 2025), and yoy
-  // (Jul–Dec 2024). Department 1 has rows in all three periods.
-  // Department 2 appears only in the recent period, so its prior-period
-  // comparisons have no baseline — the missing-prior-period case.
+  // An 18-month window (Jul 2024 to Dec 2025), so the period helper
+  // derives recent = Q4 2025, pop = Q3 2025 and yoy = Q4 2024.
+  // Department 1 has rows in all three periods plus two rows outside
+  // them that must not count. Department 2 appears only in the recent
+  // period, so its comparisons have no baseline.
   const fullWindowMetrics = {
-    total: 8,
+    total: 10,
     items: [
-      // Department 1 — year-over-year period (Jul–Dec 2024)
-      { date: "2024-07-01", store_id: 1, department_id: 1, net_sales: 100, transactions: 10, units_sold: 40, gross_margin_pct: 0.5 },
+      // Department 1, outside every period (window start, and Q1 2025)
+      { date: "2024-07-01", store_id: 1, department_id: 1, net_sales: 999, transactions: 99, units_sold: 400, gross_margin_pct: 0.5 },
+      { date: "2025-03-01", store_id: 1, department_id: 1, net_sales: 999, transactions: 99, units_sold: 400, gross_margin_pct: 0.5 },
+      // Department 1, year-over-year period (Q4 2024)
+      { date: "2024-10-01", store_id: 1, department_id: 1, net_sales: 100, transactions: 10, units_sold: 40, gross_margin_pct: 0.5 },
       { date: "2024-12-01", store_id: 1, department_id: 1, net_sales: 100, transactions: 10, units_sold: 40, gross_margin_pct: 0.5 },
-      // Department 1 — prior period (Jan–Jun 2025)
-      { date: "2025-01-01", store_id: 1, department_id: 1, net_sales: 200, transactions: 20, units_sold: 80, gross_margin_pct: 0.5 },
-      { date: "2025-06-01", store_id: 1, department_id: 1, net_sales: 200, transactions: 20, units_sold: 80, gross_margin_pct: 0.5 },
-      // Department 1 — recent period (Jul–Dec 2025)
-      { date: "2025-07-01", store_id: 1, department_id: 1, net_sales: 300, transactions: 30, units_sold: 120, gross_margin_pct: 0.5 },
+      // Department 1, prior period (Q3 2025)
+      { date: "2025-07-01", store_id: 1, department_id: 1, net_sales: 200, transactions: 20, units_sold: 80, gross_margin_pct: 0.5 },
+      { date: "2025-09-01", store_id: 1, department_id: 1, net_sales: 200, transactions: 20, units_sold: 80, gross_margin_pct: 0.5 },
+      // Department 1, recent period (Q4 2025)
+      { date: "2025-10-01", store_id: 1, department_id: 1, net_sales: 300, transactions: 30, units_sold: 120, gross_margin_pct: 0.5 },
       { date: "2025-12-01", store_id: 1, department_id: 1, net_sales: 300, transactions: 30, units_sold: 120, gross_margin_pct: 0.5 },
-      // Department 2 — recent period only, absent in 2024 and H1 2025
-      { date: "2025-08-01", store_id: 1, department_id: 2, net_sales: 500, transactions: 50, units_sold: 200, gross_margin_pct: 0.3 },
-      { date: "2025-09-01", store_id: 1, department_id: 2, net_sales: 500, transactions: 50, units_sold: 200, gross_margin_pct: 0.3 },
+      // Department 2, recent period only
+      { date: "2025-11-01", store_id: 1, department_id: 2, net_sales: 500, transactions: 50, units_sold: 200, gross_margin_pct: 0.3 },
+      { date: "2025-11-15", store_id: 1, department_id: 2, net_sales: 500, transactions: 50, units_sold: 200, gross_margin_pct: 0.3 },
     ],
   };
 
@@ -131,9 +134,9 @@ describe("shapeDepartmentData PoP/YoY deltas", () => {
   });
 
   it("aggregates each period from its own calendar slice", () => {
-    // YoY must count only the two 2024 rows (200) and PoP only the two
-    // H1-2025 rows (400); a delta that swept the whole window would not
-    // land on these ratios.
+    // YoY must count only the two Q4 2024 rows (200) and PoP only the
+    // two Q3 2025 rows (400); a delta that swept the whole window would
+    // not land on these ratios.
     const { kpiDeltas } = shapeDepartmentData(1, fullWindowMetrics, sampleDimStores);
     expect(kpiDeltas.totalSales.yoy).toBeCloseTo((600 - 200) / 200, 5);
     expect(kpiDeltas.totalSales.pop).toBeCloseTo((600 - 400) / 400, 5);

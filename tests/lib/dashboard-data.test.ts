@@ -141,35 +141,39 @@ describe("shapeDashboardData", () => {
   });
 
   describe("KPI delta computation", () => {
-    // 18-month window so all three periods (recent, pop, yoy) are present.
-    // Anomalies carry dates aligned with the canonical period boundaries.
+    // 18-month window (Jul 2024 to Dec 2025). Recent is Q4 2025, PoP is
+    // Q3 2025 and YoY is Q4 2024. Rows and anomalies outside those three
+    // quarters must not count toward any comparison.
     const periodAnomalies = {
-      total: 6,
+      total: 7,
       limit: 200,
       offset: 0,
       items: [
-        { date: "2024-08-15", severity_level: "info" },
-        { date: "2024-09-10", severity_level: "warning" },
-        { date: "2025-02-20", severity_level: "critical" },
-        { date: "2025-03-10", severity_level: "info" },
-        { date: "2025-08-01", severity_level: "warning" },
+        { date: "2024-10-15", severity_level: "info" },
+        { date: "2024-11-10", severity_level: "warning" },
+        { date: "2025-03-01", severity_level: "critical" },
+        { date: "2025-07-20", severity_level: "critical" },
+        { date: "2025-08-10", severity_level: "info" },
+        { date: "2025-10-01", severity_level: "warning" },
         { date: "2025-11-30", severity_level: "critical" },
       ],
     };
 
     // Anchors at 2024-07-01 and 2025-12-31 so the derived window is the
-    // canonical 18-month span. Two entries per period keep the totals
-    // round and easy to verify against the expected deltas.
+    // 18-month span. Two entries per period keep the totals round; the
+    // 2024-07-01 and 2025-04-15 rows sit outside every period.
     const periodMetrics = {
       total: 8,
       limit: 200,
       offset: 0,
       items: [
-        { date: "2024-07-01", store_id: 1, total_sales: 100, transaction_count: 10, labor_cost_pct: 0.10 },
+        { date: "2024-07-01", store_id: 1, total_sales: 999, transaction_count: 99, labor_cost_pct: 0.9 },
+        { date: "2024-10-01", store_id: 1, total_sales: 100, transaction_count: 10, labor_cost_pct: 0.10 },
         { date: "2024-12-31", store_id: 1, total_sales: 100, transaction_count: 10, labor_cost_pct: 0.10 },
-        { date: "2025-01-01", store_id: 1, total_sales: 200, transaction_count: 20, labor_cost_pct: 0.20 },
-        { date: "2025-06-30", store_id: 1, total_sales: 200, transaction_count: 20, labor_cost_pct: 0.20 },
-        { date: "2025-07-01", store_id: 1, total_sales: 300, transaction_count: 30, labor_cost_pct: 0.30 },
+        { date: "2025-04-15", store_id: 1, total_sales: 999, transaction_count: 99, labor_cost_pct: 0.9 },
+        { date: "2025-07-01", store_id: 1, total_sales: 200, transaction_count: 20, labor_cost_pct: 0.20 },
+        { date: "2025-09-30", store_id: 1, total_sales: 200, transaction_count: 20, labor_cost_pct: 0.20 },
+        { date: "2025-10-01", store_id: 1, total_sales: 300, transaction_count: 30, labor_cost_pct: 0.30 },
         { date: "2025-12-31", store_id: 1, total_sales: 300, transaction_count: 30, labor_cost_pct: 0.30 },
       ],
     };
@@ -202,10 +206,9 @@ describe("shapeDashboardData", () => {
     it("includes the derived periods alongside the deltas", () => {
       const shaped = shapeDashboardData(periodAnomalies, periodMetrics, sampleDimStores);
       expect(shaped.periods).not.toBeNull();
-      expect(shaped.periods!.recent.start).toBe("2025-07-01");
-      expect(shaped.periods!.recent.end).toBe("2025-12-31");
-      expect(shaped.periods!.pop).toEqual({ start: "2025-01-01", end: "2025-06-30" });
-      expect(shaped.periods!.yoy).toEqual({ start: "2024-07-01", end: "2024-12-31" });
+      expect(shaped.periods!.recent).toEqual({ start: "2025-10-01", end: "2025-12-31" });
+      expect(shaped.periods!.pop).toEqual({ start: "2025-07-01", end: "2025-09-30" });
+      expect(shaped.periods!.yoy).toEqual({ start: "2024-10-01", end: "2024-12-31" });
     });
 
     it("returns empty deltas when the window is missing", () => {
@@ -245,9 +248,9 @@ describe("shapeDashboardData", () => {
         limit: 200,
         offset: 0,
         items: [
-          { date: "2025-09-01", severity_level: "info" },
-          { severity_level: "warning" }, // no date — ignored
-          { date: "2024-09-01", severity_level: "info" },
+          { date: "2025-11-01", severity_level: "info" },
+          { severity_level: "warning" }, // no date, ignored
+          { date: "2024-11-01", severity_level: "info" },
         ],
       };
       const shaped = shapeDashboardData(anomaliesWithMissingDates, periodMetrics, sampleDimStores);
