@@ -188,6 +188,46 @@ describe("shapeExceptionsData", () => {
     expect(critRow?.description).toBe("Actual $50,215 (4.02σ from 28-day baseline $70,707)");
   });
 
+  it("formats gross_margin_band and department_coverage rows in their own units", () => {
+    // These two rules are 158 of the 343 canonical flags. Margin is a
+    // fraction and coverage a row count; neither is a dollar amount.
+    const shaped = shapeExceptionsData(
+      {
+        total: 2,
+        limit: 200,
+        offset: 0,
+        items: [
+          {
+            date: "2024-01-03",
+            store_id: 6,
+            rule_id: "gross_margin_band",
+            actual_value: -0.1618,
+            expected_low: 0.15,
+            expected_high: 0.62,
+            distance_from_band: 0.3118,
+            severity_score: 1.33,
+            severity_level: "warning",
+          },
+          {
+            date: "2024-01-08",
+            store_id: 1,
+            rule_id: "department_coverage",
+            actual_value: 9,
+            expected_low: 10,
+            expected_high: 10,
+            distance_from_band: 1,
+            severity_score: 1.0,
+            severity_level: "warning",
+          },
+        ],
+      },
+      sampleDimStores,
+    );
+    const byRule = Object.fromEntries(shaped.rows.map((r) => [r.ruleId, r.description]));
+    expect(byRule.gross_margin_band).toBe("Actual -16.2% (expected 15.0%–62.0%)");
+    expect(byRule.department_coverage).toBe("9 department rows (expected 10)");
+  });
+
   it("returns metadata about the dataset", () => {
     const shaped = shapeExceptionsData(sampleAnomalies, sampleDimStores);
     expect(shaped.uniqueSeverities).toEqual(["critical", "info", "warning"]);

@@ -12,10 +12,9 @@
  * date, so the prior-year line in the chart sits directly under the
  * current-year line for that calendar position.
  *
- * Anomaly descriptions are synthesized from rule_id + actual/expected
- * values because the upstream api doesn't return a free-text description
- * field; the synthesized form gives the operator the same 'actual vs
- * expected' summary the rule itself fired on.
+ * Anomaly descriptions come from lib/anomaly-format, the same formatter
+ * /exceptions uses, because the upstream api doesn't return a free-text
+ * description field.
  */
 
 import { getApiMode } from "@/lib/api-mode";
@@ -23,6 +22,7 @@ import { getBaseUrl } from "@/lib/get-base-url";
 import { getDepartmentName } from "@/lib/dim-departments";
 import { fetchPaginated } from "@/lib/pagination";
 import { trackResponse } from "@/lib/data-source-state";
+import { describeAnomaly } from "@/lib/anomaly-format";
 
 const CURRENT_YEAR_START = "2025-01-01";
 const CURRENT_YEAR_END = "2025-12-31";
@@ -135,22 +135,6 @@ function formatMonthDay(dateStr: string): string {
 
 function getMonthDayKey(dateStr: string): string {
   return dateStr.slice(5);
-}
-
-function formatBandValue(value: number, isCurrency: boolean): string {
-  if (isCurrency) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(value);
-  }
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
-}
-
-function describeAnomaly(item: AnomaliesRaw["items"][number]): string {
-  const isCurrency = item.rule_id.startsWith("revenue") || item.rule_id.startsWith("yoy");
-  return `actual ${formatBandValue(item.actual_value, isCurrency)} (expected ${formatBandValue(item.expected_low, isCurrency)}–${formatBandValue(item.expected_high, isCurrency)})`;
 }
 
 export function shapeStoreData(

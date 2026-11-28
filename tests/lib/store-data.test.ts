@@ -204,6 +204,49 @@ describe("shapeStoreData", () => {
     expect(shaped.anomalies[1].description).toContain("2,900");
   });
 
+  it("formats margin and coverage flags in their own units, not dollars", () => {
+    // The drilldown and /exceptions share one formatter, so a store
+    // manager reads the same sentence on both pages.
+    const anomalies = {
+      total: 2,
+      items: [
+        {
+          date: "2025-03-02",
+          store_id: 1,
+          rule_id: "gross_margin_band",
+          actual_value: -0.1618,
+          expected_low: 0.15,
+          expected_high: 0.62,
+          distance_from_band: 0.3118,
+          severity_score: 1.33,
+          severity_level: "warning",
+        },
+        {
+          date: "2025-03-03",
+          store_id: 1,
+          rule_id: "department_coverage",
+          actual_value: 9,
+          expected_low: 10,
+          expected_high: 10,
+          distance_from_band: 1,
+          severity_score: 1,
+          severity_level: "warning",
+        },
+      ],
+    };
+    const shaped = shapeStoreData(
+      1,
+      sampleDimStores,
+      sampleStoreMetrics,
+      samplePriorYearMetrics,
+      sampleDeptMetrics,
+      anomalies,
+    );
+    const byRule = Object.fromEntries(shaped.anomalies.map((a) => [a.ruleId, a.description]));
+    expect(byRule.gross_margin_band).toBe("Actual -16.2% (expected 15.0%–62.0%)");
+    expect(byRule.department_coverage).toBe("9 department rows (expected 10)");
+  });
+
   it("returns top 5 departments sorted by revenue", () => {
     const shaped = shapeStoreData(
       1,
