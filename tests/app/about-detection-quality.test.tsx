@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { DetectionQuality } from "@/lib/types";
+import { loadDetectionQualityFixture } from "@/lib/fixture-loader";
 
 vi.mock("@/lib/detection-quality-data", () => ({
   fetchDetectionQuality: vi.fn(),
@@ -135,5 +136,19 @@ describe("/about/detection-quality page", () => {
     // 0.45 -> 45.0%, 0.05 -> 5.0%
     expect(screen.getAllByText(/45\.0%/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/5\.0%/).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("shows the two-year canonical numbers when serving the bundled fixture", async () => {
+    // What the public offline deployment renders: 272 of 272 injected
+    // pairs matched, 35 false positives out of 5,576 clean store-days,
+    // and 343 flags over 5,848 store-day rows.
+    mockFetch.mockResolvedValue(loadDetectionQualityFixture());
+    render(await DetectionQualityPage());
+
+    expect(screen.getByText("272 / 272 injected pairs matched")).toBeInTheDocument();
+    expect(
+      screen.getByText("35 / 5,576 negative (date, store) pairs flagged"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("343 flags across 5,848 store-day rows")).toBeInTheDocument();
   });
 });

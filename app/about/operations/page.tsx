@@ -396,7 +396,7 @@ const SECTIONS: OperationsSection[] = [
           detection quality
         </Link>{" "}
         page for the current numbers. The verdict passes today — global recall
-        1.0 and a false-positive rate of 0.009, comfortably under the 0.10
+        1.0 and a false-positive rate of 0.006, comfortably under the 0.10
         contract ceiling. Getting there meant finding where the early detector
         came up short and closing the coverage gap; the shape of that gap
         pointed directly at the analytical-depth work that followed, and that
@@ -418,7 +418,7 @@ const SECTIONS: OperationsSection[] = [
             0.10 contract. Closing that gap took two moves — adding rules keyed
             to those two signals, and tightening the over-firing value bands so
             they stopped flagging legitimate variance. Both recalls now sit at
-            100% and the false-positive rate dropped to 0.009. The contract
+            100% and the false-positive rate dropped to 0.006. The contract
             numbers it had to clear are recorded in the{" "}
             <Link
               href="/about/decisions#detection-contract-thresholds"

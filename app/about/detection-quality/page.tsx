@@ -102,10 +102,9 @@ export default async function DetectionQualityPage() {
         <h2 className="text-2xl font-semibold tracking-tight">Per-anomaly-type recall</h2>
         <p className="text-sm text-muted-foreground">
           Recall computed independently for each anomaly type the sim
-          engine injects. Detection rules that target a specific signal
-          (duplicate rows, missing-department coverage) score near 1.0;
-          rules that look for distributional outliers (margin, integrity
-          drift) are the ones that drag the global number down.
+          engine injects. The global figure can hide a weak type, so
+          this table is where a rule family that misses its signal
+          shows up first.
         </p>
         <AnomalyTypeTable entries={sortedTypes} />
       </section>

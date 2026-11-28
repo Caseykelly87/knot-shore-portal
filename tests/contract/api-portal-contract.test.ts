@@ -5,6 +5,7 @@ import {
   loadDashboardSummaryFixture,
   loadDimStoresFixture,
   loadDepartmentMetricsFixture,
+  loadDetectionQualityFixture,
 } from "@/lib/fixture-loader";
 import { shapeDashboardData } from "@/lib/dashboard-data";
 import { shapeStoresIndexData } from "@/lib/stores-index-data";
@@ -258,6 +259,28 @@ describe("API -> portal contract", () => {
       );
       const store1Ranked = summary.top_stores_by_revenue.find((s) => s.store_id === 1)!;
       expect(store1.totalSales).toBeCloseTo(store1Ranked.total_sales, 2);
+    });
+  });
+
+  describe("detection-quality surface", () => {
+    it("describes the same canonical the other fixtures carry", () => {
+      // The detection-quality measurement is produced in the ETL from the
+      // same run as the anomaly flags and store metrics. If its flag and
+      // row totals disagree with those fixtures, the page is describing
+      // a different dataset from the rest of the portal.
+      const quality = loadDetectionQualityFixture();
+      expect(quality.total_flags).toBe(loadAnomaliesFixture().total);
+      expect(quality.total_metric_rows).toBe(loadStoreMetricsFixture().total);
+      expect(quality.flag_rate).toBeCloseTo(quality.total_flags / quality.total_metric_rows, 10);
+      expect(quality.false_positive_rate).toBeCloseTo(
+        quality.false_positives / quality.negative_universe,
+        10,
+      );
+      const perType = Object.values(quality.by_anomaly_type).reduce(
+        (sum, t) => sum + t.injected,
+        0,
+      );
+      expect(perType).toBe(quality.global.injected_pairs);
     });
   });
 });
