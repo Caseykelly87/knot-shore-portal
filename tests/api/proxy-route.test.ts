@@ -6,12 +6,14 @@ import { GET as dashboardSummaryGET } from "@/app/api/dashboard-summary/route";
 import { GET as departmentMetricsGET } from "@/app/api/department-metrics/route";
 import { GET as dimStoresGET } from "@/app/api/dim-stores/route";
 import { GET as healthGET } from "@/app/api/health/route";
+import { GET as detectionQualityGET } from "@/app/api/insights/detection-quality/route";
 import { GET as storeMetricsGET } from "@/app/api/store-metrics/route";
 
 import {
   loadAnomaliesFixture,
   loadDashboardSummaryFixture,
   loadDepartmentMetricsFixture,
+  loadDetectionQualityFixture,
   loadDimStoresFixture,
   loadHealthFixture,
   loadStoreMetricsFixture,
@@ -19,14 +21,11 @@ import {
 import { registry } from "@/lib/metrics";
 
 /**
- * Parameterized coverage for the six /api/* GET handlers that now route
- * through makeProxyRoute. The six previously-duplicated handler bodies
- * collapsed to a single factory, but only one of the six (store-metrics)
- * had an existing handler test. This file brings the remaining five
- * into coverage by exercising the four canonical behaviors per route:
+ * Parameterized coverage for the seven /api/* GET handlers built from
+ * makeProxyRoute, exercising the four canonical behaviors per route:
  * offline serves the fixture, online success proxies the upstream,
  * online failure either falls back to the fixture with X-Data-Source:
- * fallback (the five data routes) or returns the structured 503 body
+ * fallback (the six data routes) or returns the structured 503 body
  * (the health route's onUpstreamFailure override), and x-request-id
  * is propagated to the response. A separate suite confirms the
  * portal_requests_total counter increments on each call.
@@ -86,6 +85,14 @@ const ROUTES: RouteCase[] = [
     path: "/api/store-metrics",
     upstreamUrlMatch: "/store-metrics",
     loadFixture: loadStoreMetricsFixture,
+    hasFallback: true,
+  },
+  {
+    name: "insights/detection-quality",
+    GET: detectionQualityGET,
+    path: "/api/insights/detection-quality",
+    upstreamUrlMatch: "/insights/detection-quality",
+    loadFixture: loadDetectionQualityFixture,
     hasFallback: true,
   },
   {
