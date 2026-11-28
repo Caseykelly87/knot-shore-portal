@@ -188,15 +188,31 @@ describe("proxy route handlers (parameterized)", () => {
       });
     }
 
-    it("propagates the incoming x-request-id to the response", async () => {
+    it("propagates a well-formed incoming x-request-id to the response", async () => {
       vi.stubEnv("API_MODE", "offline");
-      const incoming = "test-request-id-1234";
+      const incoming = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
       const req = new NextRequest(`http://localhost${route.path}`, {
         headers: { "x-request-id": incoming },
       });
       const res = await route.GET(req);
 
       expect(res.headers.get("x-request-id")).toBe(incoming);
+    });
+
+    it("replaces a malformed x-request-id instead of echoing it", async () => {
+      // The header is attacker-controlled input; anything that isn't a
+      // canonical UUID must be swapped for a fresh one, never reflected
+      // back or logged. Mirrors the upstream API's middleware rule.
+      vi.stubEnv("API_MODE", "offline");
+      const incoming = "not-a-uuid-<script>alert(1)</script>";
+      const req = new NextRequest(`http://localhost${route.path}`, {
+        headers: { "x-request-id": incoming },
+      });
+      const res = await route.GET(req);
+
+      const echoed = res.headers.get("x-request-id");
+      expect(echoed).not.toBe(incoming);
+      expect(echoed).toMatch(/^[0-9a-f-]{36}$/);
     });
 
     it("mints an x-request-id when the incoming request has none", async () => {

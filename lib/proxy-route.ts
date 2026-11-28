@@ -36,14 +36,28 @@ export interface ProxyRouteConfig<T> {
   onUpstreamFailure?: { body: unknown; status: number };
 }
 
+// Canonical UUID format (8-4-4-4-12 lowercase hex). Incoming
+// X-Request-ID headers are accepted only when they match; anything else
+// is replaced with a fresh UUID and never echoed or logged, since the
+// header is attacker-controlled input. Mirrors the upstream API's
+// request-correlation middleware, which applies the same rule.
+const REQUEST_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function validateRequestId(value: string | null): string {
+  if (value !== null && value.length <= 36 && REQUEST_ID_RE.test(value)) {
+    return value;
+  }
+  return crypto.randomUUID();
+}
+
 export function makeProxyRoute<T>(
   config: ProxyRouteConfig<T>,
 ): (req: NextRequest) => Promise<NextResponse> {
   const { path, upstreamPath, loadFixture, onUpstreamFailure } = config;
 
   return async function GET(req: NextRequest): Promise<NextResponse> {
-    const incoming = req.headers.get("x-request-id");
-    const requestId = incoming ?? crypto.randomUUID();
+    const requestId = validateRequestId(req.headers.get("x-request-id"));
     const log = getRequestLogger(requestId);
 
     const mode = getApiMode();
