@@ -34,6 +34,9 @@ export interface ProxyRouteConfig<T> {
   upstreamPath: string;
   loadFixture: () => T;
   onUpstreamFailure?: { body: unknown; status: number };
+  // Applied to a successful upstream body before it is returned. Used by
+  // /api/health to drop fields that describe the upstream host.
+  transformUpstream?: (body: unknown) => unknown;
 }
 
 // Canonical UUID format (8-4-4-4-12 lowercase hex). Incoming
@@ -54,7 +57,7 @@ function validateRequestId(value: string | null): string {
 export function makeProxyRoute<T>(
   config: ProxyRouteConfig<T>,
 ): (req: NextRequest) => Promise<NextResponse> {
-  const { path, upstreamPath, loadFixture, onUpstreamFailure } = config;
+  const { path, upstreamPath, loadFixture, onUpstreamFailure, transformUpstream } = config;
 
   return async function GET(req: NextRequest): Promise<NextResponse> {
     const requestId = validateRequestId(req.headers.get("x-request-id"));
@@ -77,8 +80,9 @@ export function makeProxyRoute<T>(
           cache: "no-store",
           headers: { "x-request-id": requestId },
         });
-        const data = await res.json();
-        response = NextResponse.json(data, { status: res.status });
+        const data: unknown = await res.json();
+        const body = transformUpstream ? transformUpstream(data) : data;
+        response = NextResponse.json(body, { status: res.status });
       } catch (err) {
         log.error(
           {

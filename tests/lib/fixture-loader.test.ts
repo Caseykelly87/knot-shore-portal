@@ -77,17 +77,16 @@ describe("fixture loaders", () => {
     expect(counts).toEqual({ info: 17, warning: 150, critical: 0 });
   });
 
-  it("loadHealthFixture reports the offline-mode health envelope", () => {
-    // Business-correctness: pins the captured envelope's shape and
-    // values to the API repo's contract. The captured fixture is taken
-    // with the API in its own fixture-backed mode, so grocery reports
-    // healthy/offline while the macro pipeline is unavailable; the
-    // top-level rolls that up to degraded with a 200 upstream status.
+  it("loadHealthFixture reports the portal's own offline health", () => {
+    // Business-correctness: in offline mode the portal depends only on
+    // its bundled fixtures, so the envelope reports healthy, names the
+    // offline mode, and marks the macro pipeline as not used rather
+    // than unavailable. No field may carry a filesystem path.
     const data = loadHealthFixture();
-    expect(data.status).toBe("degraded");
-    expect(data.version).toBe("1.0.0");
+    expect(data.status).toBe("healthy");
     expect(data.grocery_pipeline.status).toBe("healthy");
     expect(data.grocery_pipeline.mode).toBe("offline");
-    expect(data.macro_pipeline.status).toBe("unavailable");
+    expect(data.grocery_pipeline.canonical_path).toBeUndefined();
+    expect(data.macro_pipeline.status).toBe("not_used");
   });
 });

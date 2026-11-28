@@ -15,9 +15,7 @@ On Windows PowerShell:
     $env:API_REPO = "C:\\path\\to\\economic-data-api"
     C:\\path\\to\\api\\venv\\Scripts\\python.exe scripts\\regenerate_offline_fixtures.py
 
-If API_REPO is not set, the script defaults to
-C:\\Users\\Casey\\Desktop\\A\\economic-data-api\\economic-data-api,
-which is the local checkout path on the maintainer's machine.
+API_REPO is required: the script exits with a message when it is not set.
 
 The script imports the API's FastAPI app via sys.path, wraps it in
 FastAPI's TestClient, and writes one JSON file per endpoint into the
@@ -26,7 +24,6 @@ economic-data-api/app/fixtures/ are the source of truth.
 
 Endpoints captured (matches the TypeScript capture-fixtures.ts):
 
-  /health                      single,    skipped DB-degraded JSON
   /store-metrics               paginated, full canonical
   /anomalies                   paginated, full canonical
   /dashboard-summary           single,    fixed 2025 window
@@ -36,13 +33,14 @@ Endpoints captured (matches the TypeScript capture-fixtures.ts):
 
 Paginated endpoints are captured at the full canonical window with no
 date filter; dashboard-summary is the one deliberate exception, pinned
-to calendar 2025 — the dashboard's recent period — as a fixed KPI
-canary. See scripts/README.md for the regeneration workflow and
+to calendar 2025 as a fixed KPI canary. See scripts/README.md for the regeneration workflow and
 post-capture verification steps.
 
-DB env vars are forced to a non-routable host so the API never reaches
-RDS. The /health endpoint depends on the DB and therefore returns
-503/degraded under this configuration, matching the existing health.json.
+DB env vars are forced to a non-routable host so the API never reaches a
+database. /health is deliberately not captured: under this configuration
+the API reports the macro pipeline as unreachable and includes its own
+fixtures directory, neither of which describes the portal. The portal's
+fixtures/health.json is maintained by hand; see scripts/README.md.
 """
 
 from __future__ import annotations
@@ -52,12 +50,11 @@ import os
 import sys
 from pathlib import Path
 
-API_REPO = os.environ.get(
-    "API_REPO",
-    r"C:\Users\Casey\Desktop\A\economic-data-api\economic-data-api",
-)
+API_REPO = os.environ.get("API_REPO")
+if not API_REPO:
+    sys.exit("Set API_REPO to the economic-data-api checkout (the folder containing app/).")
 
-# Force the DB to a non-routable host so the API never reaches RDS.
+# Force the DB to a non-routable host so the API never reaches a database.
 # These must be set BEFORE the API's pydantic settings load.
 os.environ["DB_HOST"] = "127.0.0.1"
 os.environ["DB_PORT"] = "1"
@@ -108,10 +105,9 @@ def capture_paginated(client: TestClient, path: str) -> dict:
     return {"total": total, "limit": len(items), "offset": 0, "items": items}
 
 
-def capture_single(client: TestClient, path: str, allow_503: bool = False):
+def capture_single(client: TestClient, path: str):
     res = client.get(path)
-    if not res.is_success and not (allow_503 and res.status_code == 503):
-        res.raise_for_status()
+    res.raise_for_status()
     return res.json()
 
 
@@ -129,10 +125,6 @@ def main() -> None:
     print(f"API source tree: {API_REPO}")
     print(f"API fixtures dir: {os.environ['GROCERY_FIXTURES_DIR']}")
     print()
-
-    health = capture_single(client, "/health", allow_503=True)
-    size = write_json("health.json", health)
-    print(f"  health.json                  {size:>9,} bytes  status={health.get('status')}")
 
     store_metrics = capture_paginated(client, "/store-metrics")
     size = write_json("store-metrics.json", store_metrics)

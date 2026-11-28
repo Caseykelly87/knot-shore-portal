@@ -31,8 +31,15 @@ Paginated endpoints (store-metrics, anomalies, department-metrics) are
 captured at the full canonical window — no `start_date`/`end_date`
 filter. The fixture is a transport format; downstream surfaces aggregate
 whatever rows it contains, so a windowed capture silently truncates them.
-`dashboard-summary` is the one deliberate exception, pinned to 2025 H2 as
-a fixed KPI canary.
+`dashboard-summary` is the one deliberate exception, pinned to calendar
+2025 as a fixed KPI canary.
+
+`health.json` is not captured. The API's `/health` body describes the
+API's own host (its fixtures directory, its database connection), so the
+portal ships a hand-written file instead: it reports the portal healthy
+in offline mode, because the bundled fixtures are its only dependency,
+and marks the macro pipeline as not used. It must never contain a
+filesystem path; `tests/api/health.test.ts` checks that.
 
 ## Verifying
 

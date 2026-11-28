@@ -1,13 +1,12 @@
 {
-  "status": "degraded",
+  "status": "healthy",
   "version": "1.0.0",
   "grocery_pipeline": {
     "status": "healthy",
-    "mode": "offline",
-    "canonical_path": "C:\\Users\\Casey\\Desktop\\A\\economic-data-api\\economic-data-api\\app\\fixtures"
+    "mode": "offline"
   },
   "macro_pipeline": {
-    "status": "unavailable",
-    "reason": "database unreachable"
+    "status": "not_used",
+    "reason": "the portal does not read macro data"
   }
 }
