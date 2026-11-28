@@ -32,6 +32,7 @@ Endpoints captured (matches the TypeScript capture-fixtures.ts):
   /dashboard-summary           single,    fixed 2025 window
   /department-metrics          paginated, full canonical
   /dim-stores                  array,     8 store rows
+  /insights/detection-quality  single,    recall/FPR measurement + verdict
 
 Paginated endpoints are captured at the full canonical window with no
 date filter; dashboard-summary is the one deliberate exception, pinned
@@ -161,6 +162,13 @@ def main() -> None:
     dim_stores = capture_single(client, "/dim-stores")
     size = write_json("dim-stores.json", dim_stores)
     print(f"  dim-stores.json              {size:>9,} bytes  items={len(dim_stores)}")
+
+    detection_quality = capture_single(client, "/insights/detection-quality")
+    size = write_json("insights-detection-quality.json", detection_quality)
+    print(
+        f"  insights-detection-quality.json {size:>6,} bytes  "
+        f"verdict={'PASS' if detection_quality['contract']['passes'] else 'FAIL'}"
+    )
 
 
 if __name__ == "__main__":

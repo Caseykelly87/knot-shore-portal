@@ -65,6 +65,13 @@ const TARGETS: CaptureSpec[] = [
 
   // dim-stores — flat array of 8 store rows, no envelope.
   { url: "/dim-stores", filename: "dim-stores.json", shape: "array" },
+
+  // detection-quality: recall/FPR measurement with the contract verdict.
+  {
+    url: "/insights/detection-quality",
+    filename: "insights-detection-quality.json",
+    shape: "single",
+  },
 ];
 
 function urlWithLimit(path: string, limit: number, offset: number): string {
