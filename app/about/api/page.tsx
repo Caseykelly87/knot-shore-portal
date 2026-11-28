@@ -208,13 +208,12 @@ def resolved_store_metrics_path(self) -> str:
 
       <section className="space-y-4" id="endpoints">
         <h2 className="text-2xl font-semibold tracking-tight">Endpoints</h2>
-        <p>Eight endpoints across grocery and macro data:</p>
+        <p>
+          Grocery endpoints read the canonical parquet files (or the bundled fixtures); macro
+          endpoints read Postgres. All are GET.
+        </p>
+        <h3 className="text-lg font-semibold">Grocery</h3>
         <div className="space-y-3 text-sm">
-          <EndpointRow
-            method="GET"
-            path="/health"
-            body="Pipeline-split liveness check. Returns top-level status (healthy/degraded/unhealthy) plus per-pipeline objects: grocery (status, mode online/offline, canonical_path) and macro (status, reason when unavailable). HTTP 200 for healthy or degraded, 503 for unhealthy."
-          />
           <EndpointRow
             method="GET"
             path="/store-metrics"
@@ -242,8 +241,34 @@ def resolved_store_metrics_path(self) -> str:
           />
           <EndpointRow
             method="GET"
+            path="/insights/detection-quality"
+            body="Detection-quality measurement: global and per-anomaly-type recall, false-positive rate, flag rate, and the pass/fail verdict against the detection contract. The portal's /about/detection-quality page renders it."
+          />
+        </div>
+        <h3 className="text-lg font-semibold">Macro</h3>
+        <div className="space-y-3 text-sm">
+          <EndpointRow
+            method="GET"
             path="/series"
-            body="Macro-economic time series. Reads from Postgres. List, get-by-id, plus /metrics/{kind} and /insights variants."
+            body="Macro-economic series catalog. Paginated. /series/{series_id} returns one series with its observations."
+          />
+          <EndpointRow
+            method="GET"
+            path="/metrics/inflation, /metrics/unemployment, /metrics/gdp"
+            body="Inflation, unemployment and GDP series from their marts, each with its latest value and observations. Optional date range and series_id filters."
+          />
+          <EndpointRow
+            method="GET"
+            path="/insights/summary"
+            body="Key indicators from the macro summary mart."
+          />
+        </div>
+        <h3 className="text-lg font-semibold">Operational</h3>
+        <div className="space-y-3 text-sm">
+          <EndpointRow
+            method="GET"
+            path="/health"
+            body="Pipeline-split liveness check. Returns top-level status (healthy/degraded/unhealthy) plus per-pipeline objects: grocery (status, mode online/offline, canonical_path) and macro (status, reason when unavailable). HTTP 200 for healthy or degraded, 503 for unhealthy."
           />
           <EndpointRow
             method="GET"
@@ -278,15 +303,17 @@ def resolved_store_metrics_path(self) -> str:
           example:
         </p>
         <p>
-          Newport Beach, CA has the ZIP code <code className="bg-muted px-1 rounded">07712</code>.
-          If <code className="bg-muted px-1 rounded">zip_code</code> is declared as an integer
-          field, pandas parses it as <code className="bg-muted px-1 rounded">7712</code> on the
-          way in. <code className="bg-muted px-1 rounded">7712</code> is a ZIP in New Jersey.
-          The dashboard map silently relocates Newport Beach to Eatontown, NJ. The data
-          contract was &quot;ZIP is a number,&quot; the implication is &quot;leading zeros
-          don&apos;t survive,&quot; and the cost is a wrong dashboard. The reverse — declaring
-          ZIP as a five-character zero-padded string and coercing at the contract boundary —
-          costs a few lines of service-layer code and preserves the identifier.
+          Boston&apos;s Allston neighborhood has the ZIP code{" "}
+          <code className="bg-muted px-1 rounded">02134</code>. If{" "}
+          <code className="bg-muted px-1 rounded">zip_code</code> is declared as an integer
+          field, pandas parses it as <code className="bg-muted px-1 rounded">2134</code> on the
+          way in. <code className="bg-muted px-1 rounded">2134</code> is not a ZIP code, so every
+          join against a ZIP reference table, geocoder or county crosswalk quietly misses that
+          row and nothing raises an error. The data contract was &quot;ZIP is a number,&quot;
+          the implication is &quot;leading zeros don&apos;t survive,&quot; and the cost is a
+          store that drops out of every geographic lookup. Declaring ZIP as a five-character
+          zero-padded string and coercing at the contract boundary costs a few lines of
+          service-layer code and preserves the identifier.
         </p>
         <p>The two coercion patterns this repo uses:</p>
         <ul className="list-disc list-inside text-sm space-y-1">
