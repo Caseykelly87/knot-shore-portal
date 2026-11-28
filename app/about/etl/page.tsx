@@ -269,7 +269,7 @@ export default function EtlPage() {
           cross-grain reconciliation against the store total), and one rolling-baseline rule
           that learns a per-store expectation. All in{" "}
           <code className="bg-muted px-1 rounded">detect_rules.py</code> with thresholds
-          declared in <code className="bg-muted px-1 rounded">rules.yaml</code>. Not ML. Not a
+          declared in <code className="bg-muted px-1 rounded">config/detection_rules.yaml</code>. Not ML. Not a
           fitted model. The CLI{" "}
           <code className="bg-muted px-1 rounded">detect_cli.py</code> applies the rules to the
           canonical store-day and department-day parquets and writes a unified{" "}
@@ -277,11 +277,20 @@ export default function EtlPage() {
         </p>
         <p>
           The five band rules: revenue band (±60% of the store&apos;s base daily revenue),
-          labor-cost-pct band (±5 percentage points), avg-ticket band (±20%), transactions band
-          (±45%), and yoy_comp (year-over-year revenue ratio outside [0.55, 1.40]). Each store carries a{" "}
-          <code className="bg-muted px-1 rounded">trade_area_profile</code> — suburban-family,
-          urban-dense, value-market — and bands are configured per profile. The yoy_comp rule
-          fires only where a T-365 baseline exists; otherwise it&apos;s silently skipped. The
+          labor-cost-pct band (±5 percentage points around the profile&apos;s center), avg-ticket
+          band (±20% around the profile&apos;s center), transactions band (±45% around base daily
+          revenue divided by the profile&apos;s average ticket), and yoy_comp (ratio of sales to
+          the same day a year earlier outside [0.55, 1.40]). Each store carries a{" "}
+          <code className="bg-muted px-1 rounded">trade_area_profile</code> (suburban-family,
+          urban-dense or value-market) that sets the labor and avg-ticket centers. The yoy_comp
+          rule fires only where a T-365 baseline exists; otherwise it&apos;s silently skipped.
+          The three department-grain rules: department_coverage fires when a store-day does not
+          have exactly 10 department rows or repeats a department; gross_margin_band fires when
+          any department&apos;s gross margin falls outside [0.15, 0.62]; and
+          department_reconciliation fires when department net sales differ from the store total
+          by more than $1.00. Severity is the distance past the band divided by the band&apos;s
+          half-width (up to 1.0 info, up to 2.0 warning, above that critical); coverage and
+          reconciliation flags are always warning. The
           rule that fires, the actual value, the expected band edges, and the severity score
           all land in <code className="bg-muted px-1 rounded">anomaly_flags.parquet</code> so
           downstream consumers can answer the &quot;why was this flagged&quot; question without
@@ -400,8 +409,8 @@ export default function EtlPage() {
           <li>
             <code className="bg-muted px-1 rounded">detect_cli.py</code> +{" "}
             <code className="bg-muted px-1 rounded">detect_rules.py</code> — applies rules from{" "}
-            <code className="bg-muted px-1 rounded">rules.yaml</code> to the canonical store-day
-            parquet and writes anomaly_flags.parquet.
+            <code className="bg-muted px-1 rounded">config/detection_rules.yaml</code> to the
+            canonical store-day and department-day parquets and writes anomaly_flags.parquet.
           </li>
           <li>
             <code className="bg-muted px-1 rounded">schemas.py</code> — column contracts and
