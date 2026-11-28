@@ -33,7 +33,7 @@ export function StoreKPICards({
       <KPICard
         label="Active Exceptions"
         value={formatCount(activeExceptions)}
-        helperText="All flagged days at this store"
+        helperText="All flags at this store, both years"
         accent="shore-rust"
       />
       <KPICard
