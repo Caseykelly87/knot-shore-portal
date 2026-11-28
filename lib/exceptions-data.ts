@@ -7,8 +7,8 @@
  * client components can import shapeExceptionsData, applyFilters, and
  * the type definitions without pulling in next/headers.
  *
- * Filtering happens client-side via applyFilters; the dataset is
- * small enough (178 rows) that re-filtering on every keystroke is
+ * Filtering happens client-side via applyFilters; the dataset is a few
+ * hundred rows, small enough that re-filtering on every keystroke is
  * imperceptible.
  */
 

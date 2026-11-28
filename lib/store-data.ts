@@ -24,10 +24,16 @@ import { fetchPaginated } from "@/lib/pagination";
 import { trackResponse } from "@/lib/data-source-state";
 import { describeAnomaly } from "@/lib/anomaly-format";
 
-const CURRENT_YEAR_START = "2025-01-01";
-const CURRENT_YEAR_END = "2025-12-31";
-const PRIOR_YEAR_START = "2024-01-01";
-const PRIOR_YEAR_END = "2024-12-31";
+// The drilldown shows the latest full calendar year of the canonical and
+// compares it with the year before. Online mode needs the year before its
+// first fetch, so it is set here once and every label on the page reads
+// it from StoreData instead of repeating it.
+export const STORE_CURRENT_YEAR = 2025;
+const STORE_PRIOR_YEAR = STORE_CURRENT_YEAR - 1;
+const CURRENT_YEAR_START = `${STORE_CURRENT_YEAR}-01-01`;
+const CURRENT_YEAR_END = `${STORE_CURRENT_YEAR}-12-31`;
+const PRIOR_YEAR_START = `${STORE_PRIOR_YEAR}-01-01`;
+const PRIOR_YEAR_END = `${STORE_PRIOR_YEAR}-12-31`;
 
 export interface StoreData {
   storeId: number;
@@ -38,6 +44,9 @@ export interface StoreData {
   tradeAreaProfile: string;
   sqft: number;
   openDate: string;
+
+  currentYear: number;
+  priorYear: number;
 
   totalSales: number;
   totalTransactions: number;
@@ -232,6 +241,8 @@ export function shapeStoreData(
     tradeAreaProfile: dimStore.trade_area_profile,
     sqft: dimStore.sqft,
     openDate: dimStore.open_date,
+    currentYear: STORE_CURRENT_YEAR,
+    priorYear: STORE_PRIOR_YEAR,
     totalSales,
     totalTransactions,
     avgLaborCostPct,

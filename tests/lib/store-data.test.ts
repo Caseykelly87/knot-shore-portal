@@ -204,6 +204,19 @@ describe("shapeStoreData", () => {
     expect(shaped.anomalies[1].description).toContain("2,900");
   });
 
+  it("names the calendar year its KPIs cover and the year it compares against", () => {
+    const shaped = shapeStoreData(
+      1,
+      sampleDimStores,
+      sampleStoreMetrics,
+      samplePriorYearMetrics,
+      sampleDeptMetrics,
+      sampleAnomalies,
+    );
+    expect(shaped.currentYear).toBe(2025);
+    expect(shaped.priorYear).toBe(2024);
+  });
+
   it("formats margin and coverage flags in their own units, not dollars", () => {
     // The drilldown and /exceptions share one formatter, so a store
     // manager reads the same sentence on both pages.

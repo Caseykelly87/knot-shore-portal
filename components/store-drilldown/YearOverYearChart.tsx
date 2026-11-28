@@ -18,6 +18,8 @@ interface YearOverYearChartProps {
     currentYearSales: number;
     priorYearSales: number | null;
   }>;
+  currentYear: number;
+  priorYear: number;
 }
 
 function formatTickValue(value: number): string {
@@ -35,8 +37,8 @@ function formatTooltipValue(value: number | null): string {
   }).format(value);
 }
 
-export function YearOverYearChart({ data }: YearOverYearChartProps) {
-  // Show ~6 ticks across the 184-day window for readability.
+export function YearOverYearChart({ data, currentYear, priorYear }: YearOverYearChartProps) {
+  // Show ~6 ticks across the plotted year for readability.
   const tickInterval = Math.max(1, Math.floor(data.length / 6));
   const ticks = data.filter((_, i) => i % tickInterval === 0).map((d) => d.monthDay);
 
@@ -75,7 +77,7 @@ export function YearOverYearChart({ data }: YearOverYearChartProps) {
               <Line
                 type="monotone"
                 dataKey="priorYearSales"
-                name="2024"
+                name={String(priorYear)}
                 stroke="var(--brand-sea-glass)"
                 strokeWidth={2}
                 strokeDasharray="4 4"
@@ -86,7 +88,7 @@ export function YearOverYearChart({ data }: YearOverYearChartProps) {
               <Line
                 type="monotone"
                 dataKey="currentYearSales"
-                name="2025"
+                name={String(currentYear)}
                 stroke="var(--brand-kelp-green)"
                 strokeWidth={2}
                 dot={false}
