@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Operations — Knot Shore Portal",
+  title: "Operations: Knot Shore Portal",
   description:
     "What a production deployment of the Knot Shore platform would require beyond what is currently built.",
 };
@@ -150,18 +150,22 @@ const SECTIONS: OperationsSection[] = [
     title: "Caching and performance",
     intro: (
       <p>
-        The API recomputes every aggregation on every request. The portal re-fetches data
-        on every page load.
+        The API keeps one in-memory copy of each grocery file and recomputes every filter and
+        aggregation per request. The portal&apos;s offline pages are prerendered; online pages
+        fetch on every load.
       </p>
     ),
     considerations: [
       {
-        heading: "An LRU cache on parquet reads",
+        heading: "Caching beyond one copy per file",
         body: (
           <p>
-            The aggregation work is fast (milliseconds on small data); the parquet I/O
-            dominates. Caching the loaded DataFrame for 30-60 seconds eliminates 99% of the
-            I/O cost for the typical access pattern.
+            The file reads are already cached, keyed on path, modification time and size, so
+            the remaining per-request cost is pandas filtering and aggregation. At higher load
+            the next steps are caching aggregate responses such as{" "}
+            <code className="bg-muted px-1 rounded">/dashboard-summary</code> under the same
+            file signature, and moving the files into a columnar engine (DuckDB) that filters
+            without materializing whole frames.
           </p>
         ),
       },
@@ -281,8 +285,9 @@ const SECTIONS: OperationsSection[] = [
     title: "CI/CD and deployment",
     intro: (
       <p>
-        The platform has GitHub Actions workflows for tests on every repo. It deploys to
-        Vercel (portal only; the API and ETL aren&apos;t currently deployed).
+        Every repo has a GitHub Actions workflow that runs its lint and test suite. Only the
+        portal is deployed, to Vercel in offline mode; the API and ETL run locally or in the
+        orchestration repo&apos;s compose stack.
       </p>
     ),
     considerations: [
@@ -290,15 +295,12 @@ const SECTIONS: OperationsSection[] = [
         heading: "A coverage gate in CI",
         body: (
           <p>
-            The CI workflows currently run lint, type-check, and the test suites but apply no
-            coverage threshold. Adding{" "}
-            <code className="bg-muted px-1 rounded">--coverage --coverage.thresholds.lines=80</code>{" "}
-            to the portal&apos;s vitest invocation and the equivalent{" "}
-            <code className="bg-muted px-1 rounded">--cov-fail-under=80</code> to the Python
-            repos&apos; pytest invocations would catch regressions on lines that are currently
-            exercised. Coverage percentage is a poor metric on its own — the threshold catches
-            drops, not gaps — but the gate is cheap to install and cheap to maintain, and the
-            alternative is discovering uncovered code only after a regression lands.
+            The three Python repos fail CI below 90% line coverage. The portal&apos;s workflow
+            runs lint, type-check, the tests and a production build, with no coverage
+            threshold; adding{" "}
+            <code className="bg-muted px-1 rounded">--coverage --coverage.thresholds.lines</code>{" "}
+            to its vitest run would close that gap. A threshold catches drops, not gaps, so it
+            complements tests written against business rules rather than replacing them.
           </p>
         ),
       },
@@ -347,9 +349,12 @@ const SECTIONS: OperationsSection[] = [
         heading: "Schema validation at pipeline boundaries",
         body: (
           <p>
-            Great Expectations, Pandera, or dbt&apos;s built-in tests would assert: this
-            column is not null, this value is in this set, this aggregate sums correctly.
-            Currently this is rolled into the detection contract.
+            The ETL already checks its input before writing anything: row counts against an
+            independent file search, dates against their folders, one row per store-day, no
+            date gaps for any store, department store-days matching store store-days, and
+            non-negative sales and counts. A framework such as Pandera or Great Expectations
+            would make those checks declarative and add the same checks on the API side, which
+            currently trusts the files it is given.
           </p>
         ),
       },
@@ -387,66 +392,46 @@ const SECTIONS: OperationsSection[] = [
     title: "Detection calibration",
     intro: (
       <p>
-        The detection layer is measured against ground truth on every canonical
-        regeneration — see the{" "}
-        <Link
-          href="/about/detection-quality"
-          className="underline hover:text-foreground"
-        >
+        Detection is measured against the sim&apos;s injection log on every regeneration (see
+        the{" "}
+        <Link href="/about/detection-quality" className="underline hover:text-foreground">
           detection quality
         </Link>{" "}
-        page for the current numbers. The verdict passes today — global recall
-        1.0 and a false-positive rate of 0.006, comfortably under the 0.10
-        contract ceiling. Getting there meant finding where the early detector
-        came up short and closing the coverage gap; the shape of that gap
-        pointed directly at the analytical-depth work that followed, and that
-        work is now in place.
+        page). That measurement has two limits a production deployment would have to remove
+        before it could say anything about accuracy.
       </p>
     ),
     considerations: [
       {
-        heading: "Closing the integrity_breach and margin_outlier recall gap",
+        heading: "Scoring the value rules",
         body: (
           <p>
-            Structural rules (duplicate_row, missing_department) caught their
-            intended cases at 100% recall on the canonical from the start. The
-            two types the early detector under-caught were integrity_breach
-            (15% recall) and margin_outlier (17% recall): the statistical-band
-            rules weren&apos;t shaped to the signal those anomalies leave, so they
-            slipped through while the same bands over-fired on clean store-days
-            and pulled the platform-wide false-positive rate to 0.188, over the
-            0.10 contract. Closing that gap took two moves — adding rules keyed
-            to those two signals, and tightening the over-firing value bands so
-            they stopped flagging legitimate variance. Both recalls now sit at
-            100% and the false-positive rate dropped to 0.006. The contract
-            numbers it had to clear are recorded in the{" "}
+            Only the three department rules have injected anomalies to be scored against; they
+            catch 295 of 297 injected store-days with no false positives. The six value rules
+            (revenue, labor cost, average ticket, transactions, year-over-year and z-score)
+            have nothing injected to find, so their flags are reported as unlabelled outliers.
+            Scoring them needs injected store-day value anomalies in the sim (a sales drop, a
+            labor spike) or labelled real incidents. The regression floor in the{" "}
             <Link
               href="/about/decisions#detection-contract-thresholds"
               className="underline hover:text-foreground"
             >
               detection-contract-thresholds decision
-            </Link>
-            .
+            </Link>{" "}
+            covers the scored rules only for that reason.
           </p>
         ),
       },
       {
-        heading: "Per-anomaly-type rule families",
+        heading: "Thresholds derived from the data they are scored on",
         body: (
           <p>
-            The early band-rule detection was anomaly-type-agnostic — the same
-            revenue band fired on duplicate_row and margin_outlier injections alike,
-            with no rule shaped to the signal a given anomaly type actually leaves.
-            The fix was two type-specific rules: gross_margin_band, which flags
-            per-department gross-margin percentages that fall outside their expected
-            range, and department_reconciliation, which compares the sum of a
-            store-day&apos;s department net_sales against the store total and flags
-            the gap. Those two rules — not band-severity tuning alone — are what
-            lifted integrity_breach and margin_outlier from the teens to full recall.
-            What stays genuinely open is baselines for real data: the static bands
-            assume synthetic, seasonality-free revenue, and a production deployment
-            against promotional calendars and seasonal swings would need per-store
-            seasonal or peer baselines before the same false-positive rate would hold.
+            Every band is set from the sim&apos;s clean store-days at 0.1% tails, using the
+            injection log to know which days are clean. So the scored figures are a regression
+            check on this sim, not an estimate for new data. The honest next step is to derive
+            on one sim seed and evaluate on another; for real retail data, per-store seasonal
+            and day-of-week baselines would replace the single band per profile, and the
+            derivation would run on a held-out period.
           </p>
         ),
       },

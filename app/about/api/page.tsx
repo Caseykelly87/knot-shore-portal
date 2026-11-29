@@ -210,7 +210,7 @@ export default function ApiPage() {
           and Pydantic serializes. The cache holds one copy per file; the next step at larger
           scale is described in{" "}
           <Link
-            href="/about/operations#an-lru-cache-on-parquet-reads"
+            href="/about/operations#caching-beyond-one-copy-per-file"
             className="underline hover:text-foreground"
           >
             caching and scale

@@ -30,7 +30,7 @@ const sources = [...filesUnder("app/about"), ...filesUnder("lib/about"), "README
   /\.(tsx?|md)$/.test(f),
 );
 
-function linksTo(page: "decisions" | "lessons"): string[] {
+function linksTo(page: "decisions" | "lessons" | "operations"): string[] {
   const re = new RegExp(`/about/${page}#([a-z0-9-]+)`, "g");
   return sources.flatMap((f) => Array.from(readFileSync(f, "utf8").matchAll(re), (m) => m[1]));
 }
@@ -52,5 +52,15 @@ describe("about-page anchor links", () => {
     expect(links.length).toBeGreaterThan(3);
     const broken = links.filter((a) => !anchors.has(a));
     expect(broken).toEqual([]);
+  });
+
+  it("every link to an operations item names an existing section or item", () => {
+    const source = readFileSync("app/about/operations/page.tsx", "utf8");
+    const anchors = new Set(
+      Array.from(source.matchAll(/(?:title|heading): "([^"]+)"/g), (m) => slugify(m[1])),
+    );
+    const links = linksTo("operations");
+    expect(links.length).toBeGreaterThan(3);
+    expect(links.filter((a) => !anchors.has(a))).toEqual([]);
   });
 });
