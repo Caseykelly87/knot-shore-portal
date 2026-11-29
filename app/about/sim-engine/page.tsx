@@ -137,9 +137,9 @@ export default function SimEnginePage() {
           Every file is written as UTF-8 with LF line endings on every operating system, so the
           bytes match between Windows and Linux; a test runs the writers with{" "}
           <code className={code}>os.linesep</code> set to <code className={code}>\r\n</code> and
-          checks. Two full <code className={code}>init</code> plus{" "}
-          <code className={code}>backfill</code> runs of the canonical window hash to the same
-          value. The guarantee assumes the same numpy and pandas versions, because numpy does not
+          checks. A test repeats an <code className={code}>init</code> plus{" "}
+          <code className={code}>run</code> cycle for one anchor date and compares the SHA-256 of
+          every generated CSV. The guarantee assumes the same numpy and pandas versions, because numpy does not
           promise identical streams across releases. See{" "}
           <Link
             href="/about/decisions#keyed-random-streams-per-seed-date-stage-and-store"
@@ -311,7 +311,7 @@ export default function SimEnginePage() {
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
           pytest on Python 3.12 with a 90% coverage floor in CI. The tests hold the seeding
-          properties above, byte identity of two full runs, LF output under a Windows line
+          properties above, byte identity of two init plus run cycles, LF output under a Windows line
           separator, the output contract the ETL reads, injection rates within a tolerance, and
           that Stage 2 with neutral multipliers returns Stage 1 unchanged. Tests that need the
           database extra are skipped in CI. One of the platform&apos;s more instructive bugs
