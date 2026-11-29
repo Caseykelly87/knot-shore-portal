@@ -92,7 +92,7 @@ export default function ArchitecturePage() {
             any operating system, and the same sim output and pinned dependencies give
             byte-identical canonical files. See{" "}
             <Link
-              href="/about/decisions#per-date-deterministic-seeding"
+              href="/about/decisions#keyed-random-streams-per-seed-date-stage-and-store"
               className="underline hover:text-foreground"
             >
               Keyed random streams per seed, date, stage and store

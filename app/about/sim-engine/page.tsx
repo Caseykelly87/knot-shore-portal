@@ -142,7 +142,7 @@ export default function SimEnginePage() {
           value. The guarantee assumes the same numpy and pandas versions, because numpy does not
           promise identical streams across releases. See{" "}
           <Link
-            href="/about/decisions#per-date-deterministic-seeding"
+            href="/about/decisions#keyed-random-streams-per-seed-date-stage-and-store"
             className="underline hover:text-foreground"
           >
             Keyed random streams per seed, date, stage and store
