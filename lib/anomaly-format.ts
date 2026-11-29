@@ -2,45 +2,15 @@
  * Human-readable descriptions for anomaly flags.
  *
  * The API returns actual_value, expected_low and expected_high as bare
- * numbers; their unit depends on the metric the rule checks. This module
- * is the single place that maps a rule_id to that unit and turns a flag
- * into the sentence shown on /exceptions and on the store drilldown.
- *
- * Units follow the ETL's config/detection_rules.yaml and src/detect_rules.py:
- * - revenue_band, revenue_zscore_28d: daily sales in dollars
- * - avg_ticket_band: basket size in dollars and cents
- * - labor_pct_band, gross_margin_band: fractions shown as percents
- * - transactions_band: transaction counts
- * - department_coverage: department row count; low == high == 10
- * - department_reconciliation: department net_sales sum (actual) against
- *   the store total_sales (low == high)
- * - yoy_comp: ratio of sales to the same day one year earlier
+ * numbers; their unit depends on the metric the rule checks, and the
+ * unit comes from lib/rule-catalog. This module turns a flag into the
+ * sentence shown on /exceptions and on the store drilldown.
  *
  * A rule missing from the catalog renders as a plain number, so a new
  * ETL rule shows a neutral value instead of a wrong currency sign.
  */
 
-export type RuleUnit =
-  | "dollars"
-  | "dollars_cents"
-  | "percent"
-  | "count"
-  | "ratio"
-  | "zscore_dollars"
-  | "department_rows"
-  | "reconciliation_dollars";
-
-export const RULE_UNITS: Record<string, RuleUnit> = {
-  revenue_band: "dollars",
-  avg_ticket_band: "dollars_cents",
-  labor_pct_band: "percent",
-  transactions_band: "count",
-  yoy_comp: "ratio",
-  revenue_zscore_28d: "zscore_dollars",
-  gross_margin_band: "percent",
-  department_coverage: "department_rows",
-  department_reconciliation: "reconciliation_dollars",
-};
+import { ruleInfo, type RuleUnit } from "@/lib/rule-catalog";
 
 export interface AnomalyValues {
   rule_id: string;
@@ -87,7 +57,7 @@ function formatValue(unit: RuleUnit | undefined, value: number): string {
 }
 
 export function describeAnomaly(flag: AnomalyValues): string {
-  const unit = RULE_UNITS[flag.rule_id];
+  const unit = ruleInfo(flag.rule_id)?.unit;
   const actual = formatValue(unit, flag.actual_value);
   const low = formatValue(unit, flag.expected_low);
 

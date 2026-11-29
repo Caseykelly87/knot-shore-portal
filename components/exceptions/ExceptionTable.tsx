@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import type { ExceptionRow } from "@/lib/exceptions-data";
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { ruleLabel } from "@/lib/rule-catalog";
 
 interface ExceptionTableProps {
   rows: ExceptionRow[];
@@ -128,7 +129,9 @@ export function ExceptionTable({ rows, onRowSelect }: ExceptionTableProps) {
                       {row.storeName}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{row.ruleId}</td>
+                  <td className="px-4 py-3 text-muted-foreground text-xs" title={row.ruleId}>
+                    {ruleLabel(row.ruleId)}
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">{row.description}</td>
                 </tr>
               ))}

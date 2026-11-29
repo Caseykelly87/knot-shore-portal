@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { useExceptionsFilters } from "@/lib/use-exceptions-filters";
 import { cn } from "@/lib/utils";
+import { ruleLabel } from "@/lib/rule-catalog";
 
 interface FilterSidebarProps {
   uniqueSeverities: string[];
@@ -147,7 +148,7 @@ export function FilterSidebar({
               <SelectItem value="all">All rules</SelectItem>
               {uniqueRules.map((rule) => (
                 <SelectItem key={rule} value={rule}>
-                  {rule}
+                  {ruleLabel(rule)}
                 </SelectItem>
               ))}
             </SelectContent>

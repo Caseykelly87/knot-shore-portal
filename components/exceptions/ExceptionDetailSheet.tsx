@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { ExceptionRow } from "@/lib/exceptions-data";
+import { ruleInfo, ruleLabel } from "@/lib/rule-catalog";
 
 interface ExceptionDetailSheetProps {
   row: ExceptionRow | null;
@@ -65,7 +66,10 @@ export function ExceptionDetailSheet({ row, open, onOpenChange }: ExceptionDetai
                 >
                   {row.severity}
                 </Badge>
-                <span className="text-xs text-muted-foreground font-mono">{row.ruleId}</span>
+                <span className="text-xs text-muted-foreground">
+                  {ruleLabel(row.ruleId)}{" "}
+                  <span className="font-mono">({row.ruleId})</span>
+                </span>
               </div>
               <SheetTitle className="text-xl">{row.storeName}</SheetTitle>
               <SheetDescription>{formatDate(row.date)}</SheetDescription>
@@ -73,6 +77,9 @@ export function ExceptionDetailSheet({ row, open, onOpenChange }: ExceptionDetai
 
             <div className="px-4 pb-4 space-y-6">
               <DetailSection label="Summary" value={row.description} />
+              {ruleInfo(row.ruleId) && (
+                <DetailSection label="What the rule checks" value={ruleInfo(row.ruleId)!.description} />
+              )}
 
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <DetailField label="Actual" value={formatNumber(row.actualValue)} />

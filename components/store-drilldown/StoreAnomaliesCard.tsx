@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { ruleLabel } from "@/lib/rule-catalog";
 
 interface StoreAnomaliesCardProps {
   storeId: number;
@@ -60,7 +61,9 @@ export function StoreAnomaliesCard({ storeId, anomalies }: StoreAnomaliesCardPro
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-medium">{a.ruleId}</span>
+                    <span className="font-medium" title={a.ruleId}>
+                      {ruleLabel(a.ruleId)}
+                    </span>
                     <span className="text-xs text-muted-foreground shrink-0">{formatDate(a.date)}</span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{a.description}</p>

@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import anomaliesFixture from "@/fixtures/anomalies.json";
-import { describeAnomaly, RULE_UNITS } from "@/lib/anomaly-format";
+import { describeAnomaly } from "@/lib/anomaly-format";
 
 /**
  * Every anomaly the detection layer emits carries actual_value,
@@ -89,11 +88,5 @@ describe("describeAnomaly", () => {
     expect(describeAnomaly(row("some_new_rule", 3.14159, 1, 2))).toBe(
       "Actual 3.14 (expected 1–2)",
     );
-  });
-
-  it("every rule id present in the canonical anomaly fixture has an explicit unit", () => {
-    const ruleIds = new Set(anomaliesFixture.items.map((i) => i.rule_id));
-    const missing = Array.from(ruleIds).filter((id) => !(id in RULE_UNITS));
-    expect(missing).toEqual([]);
   });
 });

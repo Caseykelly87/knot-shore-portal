@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExceptionSeverityCard } from "@/components/dashboard/ExceptionSeverityCard";
 import { formatCount } from "@/lib/formatters";
 import type { ExceptionRow } from "@/lib/exceptions-data";
+import { ruleLabel } from "@/lib/rule-catalog";
 
 export interface SeveritySummary {
   info: number;
@@ -102,11 +103,8 @@ function RuleSummaryCard({ ruleCounts }: { ruleCounts: RuleCount[] }) {
                 key={ruleId}
                 className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-0"
               >
-                <span
-                  className="truncate font-mono text-xs text-muted-foreground"
-                  title={ruleId}
-                >
-                  {ruleId}
+                <span className="truncate text-xs text-muted-foreground" title={ruleId}>
+                  {ruleLabel(ruleId)}
                 </span>
                 <span className="text-sm font-mono tabular-nums">{formatCount(count)}</span>
               </div>
