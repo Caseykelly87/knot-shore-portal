@@ -6,6 +6,7 @@ import { DepartmentMixChart } from "@/components/store-drilldown/DepartmentMixCh
 import { YearOverYearChart } from "@/components/store-drilldown/YearOverYearChart";
 import { TopDepartmentsChart } from "@/components/store-drilldown/TopDepartmentsChart";
 import { StoreAnomaliesCard } from "@/components/store-drilldown/StoreAnomaliesCard";
+import { NotFoundError } from "@/lib/errors";
 
 interface StorePageProps {
   params: { id: string };
@@ -20,8 +21,11 @@ export default async function StorePage({ params }: StorePageProps) {
   let data: StoreData;
   try {
     data = await fetchStoreData(storeId);
-  } catch {
-    notFound();
+  } catch (err) {
+    // Only a store missing from the data is a 404; an upstream failure
+    // goes to error.tsx so it is not reported as "not found".
+    if (err instanceof NotFoundError) notFound();
+    throw err;
   }
 
   return (

@@ -24,6 +24,7 @@ import { fetchPaginated } from "@/lib/pagination";
 import { describeAnomaly } from "@/lib/anomaly-format";
 import { dropExactDuplicateRows } from "@/lib/department-rows";
 import { fetchDimStores } from "@/lib/dim-stores-fetch";
+import { NotFoundError } from "@/lib/errors";
 
 // The drilldown shows the latest full calendar year of the canonical and
 // compares it with the year before. Online mode needs the year before its
@@ -157,7 +158,7 @@ export function shapeStoreData(
 ): StoreData {
   const dimStore = dimStores.find((s) => s.store_id === storeId);
   if (!dimStore) {
-    throw new Error(`Store ${storeId} not found in dim_stores`);
+    throw new NotFoundError(`Store ${storeId} not found in dim_stores`);
   }
 
   // Defensive date-scoping: the offline route handlers return the full

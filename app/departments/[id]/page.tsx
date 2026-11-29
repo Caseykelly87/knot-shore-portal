@@ -8,6 +8,7 @@ import { DepartmentHeader } from "@/components/departments/DepartmentHeader";
 import { DepartmentKPICards } from "@/components/departments/DepartmentKPICards";
 import { DepartmentByStoreChart } from "@/components/departments/DepartmentByStoreChart";
 import { DepartmentTrendChart } from "@/components/departments/DepartmentTrendChart";
+import { NotFoundError } from "@/lib/errors";
 
 const TOTAL_KNOWN_STORES = 8;
 
@@ -24,8 +25,11 @@ export default async function DepartmentPage({ params }: DepartmentPageProps) {
   let data: DepartmentData;
   try {
     data = await fetchDepartmentData(departmentId);
-  } catch {
-    notFound();
+  } catch (err) {
+    // Only an unknown department is a 404; an upstream failure goes to
+    // error.tsx so it is not reported as "not found".
+    if (err instanceof NotFoundError) notFound();
+    throw err;
   }
 
   return (

@@ -30,6 +30,7 @@ import {
 } from "@/lib/dashboard-periods";
 import { DEPARTMENT_NAMES, getDepartmentName } from "@/lib/dim-departments";
 import { fetchDimStores } from "@/lib/dim-stores-fetch";
+import { NotFoundError } from "@/lib/errors";
 
 export interface DepartmentByStoreBreakdown {
   storeId: number;
@@ -94,7 +95,7 @@ export function shapeDepartmentData(
   dimStores: DimStoreRaw[],
 ): DepartmentData {
   if (!isValidDepartmentId(departmentId)) {
-    throw new Error(`Department ${departmentId} not found`);
+    throw new NotFoundError(`Department ${departmentId} not found`);
   }
 
   // Exact duplicate rows are injected anomalies; summing them would
