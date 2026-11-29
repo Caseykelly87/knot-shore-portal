@@ -21,9 +21,9 @@ import { getApiMode } from "@/lib/api-mode";
 import { getBaseUrl } from "@/lib/get-base-url";
 import { getDepartmentName } from "@/lib/dim-departments";
 import { fetchPaginated } from "@/lib/pagination";
-import { trackResponse } from "@/lib/data-source-state";
 import { describeAnomaly } from "@/lib/anomaly-format";
 import { dropExactDuplicateRows } from "@/lib/department-rows";
+import { fetchDimStores } from "@/lib/dim-stores-fetch";
 
 // The drilldown shows the latest full calendar year of the canonical and
 // compares it with the year before. Online mode needs the year before its
@@ -288,12 +288,7 @@ async function loadRawStoreInputs(storeId: number): Promise<RawStoreInputs> {
   const base = getBaseUrl();
 
   const [dimStores, currentYear, priorYear, deptMetrics, anomalies] = await Promise.all([
-    (async () => {
-      const r = await fetch(`${base}/api/dim-stores`, { cache: "no-store" });
-      if (!r.ok) throw new Error(`dim-stores fetch failed: ${r.status}`);
-      trackResponse(r);
-      return r.json() as Promise<DimStoreRaw[]>;
-    })(),
+    fetchDimStores<DimStoreRaw>(base),
     fetchPaginated<StoreMetricsRaw["items"][number]>(
       base,
       `/api/store-metrics?store_id=${storeId}&start_date=${CURRENT_YEAR_START}&end_date=${CURRENT_YEAR_END}`,

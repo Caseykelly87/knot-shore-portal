@@ -29,6 +29,7 @@ import {
   type DashboardPeriods,
 } from "@/lib/dashboard-periods";
 import { DEPARTMENT_NAMES, getDepartmentName } from "@/lib/dim-departments";
+import { fetchDimStores } from "@/lib/dim-stores-fetch";
 
 export interface DepartmentByStoreBreakdown {
   storeId: number;
@@ -284,14 +285,10 @@ async function loadRawDepartmentInputs(): Promise<RawDepartmentInputs> {
   }
 
   const base = getBaseUrl();
-  const [deptMetrics, dimStoresRes] = await Promise.all([
+  const [deptMetrics, dimStores] = await Promise.all([
     loadFullWindowDepartmentMetrics(),
-    fetch(`${base}/api/dim-stores`, { cache: "no-store" }),
+    fetchDimStores<DimStoreRaw>(base),
   ]);
-  if (!dimStoresRes.ok) {
-    throw new Error(`dim-stores fetch failed: ${dimStoresRes.status}`);
-  }
-  const dimStores = (await dimStoresRes.json()) as DimStoreRaw[];
   return { deptMetrics, dimStores };
 }
 

@@ -15,6 +15,7 @@ import { getApiMode } from "@/lib/api-mode";
 import { getBaseUrl } from "@/lib/get-base-url";
 import { fetchPaginated } from "@/lib/pagination";
 import { loadFullWindowStoreMetrics, type StoreMetricsRaw } from "@/lib/store-metrics-loader";
+import { fetchDimStores } from "@/lib/dim-stores-fetch";
 
 export interface StoresIndexEntry {
   storeId: number;
@@ -108,17 +109,11 @@ async function loadRawStoresIndexInputs(): Promise<RawStoresIndexInputs> {
 
   // The upstream API caps limit at 200, so anomalies are paged like the
   // store metrics rather than requested in one call.
-  const [dimStoresRes, storeMetrics, anomalies] = await Promise.all([
-    fetch(`${base}/api/dim-stores`, { cache: "no-store" }),
+  const [dimStores, storeMetrics, anomalies] = await Promise.all([
+    fetchDimStores<DimStoreRaw>(base),
     loadFullWindowStoreMetrics(),
     fetchPaginated<AnomalyItem>(base, "/api/anomalies"),
   ]);
-
-  if (!dimStoresRes.ok) {
-    throw new Error(`Stores index fetch failed: dimStores=${dimStoresRes.status}`);
-  }
-
-  const dimStores = (await dimStoresRes.json()) as DimStoreRaw[];
 
   return { dimStores, storeMetrics, anomalies };
 }
