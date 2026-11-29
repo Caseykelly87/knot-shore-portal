@@ -83,7 +83,7 @@ export default function SimEnginePage() {
           For each target date, the sim engine runs a three-stage pipeline. The stages are
           composable but not interchangeable; the order matters.
         </p>
-        <MermaidDiagram source={STAGE_FLOW_DIAGRAM} id="sim-engine-stage-flow" />
+        <MermaidDiagram source={STAGE_FLOW_DIAGRAM} id="sim-engine-stage-flow" title="Sim engine stages for one day, from the CLI command to the written date folder" />
         <p>
           Stage 1 (<code className="bg-muted px-1 rounded">generate_day</code>) produces the
           baseline store summaries and department sales for the date — the &quot;what would this

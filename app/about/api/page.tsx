@@ -194,7 +194,7 @@ export default function ApiPage() {
 
       <section className="space-y-4" id="request-lifecycle">
         <h2 className="text-2xl font-semibold tracking-tight">Request lifecycle</h2>
-        <MermaidDiagram source={REQUEST_LIFECYCLE_DIAGRAM} id="api-request-lifecycle" />
+        <MermaidDiagram source={REQUEST_LIFECYCLE_DIAGRAM} id="api-request-lifecycle" title="Lifecycle of one API request, from middleware to response" />
         <p>
           Every request passes through{" "}
           <code className="bg-muted px-1 rounded">RequestLoggingMiddleware</code> (a Starlette{" "}

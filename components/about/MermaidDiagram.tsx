@@ -1,66 +1,38 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface MermaidDiagramProps {
   source: string;
   id: string;
+  /** Short text alternative for screen readers; the diagram source is also shown on request. */
+  title: string;
 }
 
-declare global {
-  interface Window {
-    mermaid?: {
-      initialize: (config: { startOnLoad: boolean; theme: string; securityLevel: string }) => void;
-      render: (id: string, source: string) => Promise<{ svg: string }>;
-    };
-  }
-}
-
-const MERMAID_CDN = "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js";
-
-export function MermaidDiagram({ source, id }: MermaidDiagramProps) {
+/**
+ * Renders a Mermaid diagram in the browser. Mermaid is an npm
+ * dependency loaded with a dynamic import, so it ships as its own chunk
+ * on the about pages only and nothing is fetched from a CDN at runtime.
+ * securityLevel "strict" makes Mermaid sanitize the SVG it returns and
+ * disables click handlers and HTML labels in diagram source.
+ */
+export function MermaidDiagram({ source, id, title }: MermaidDiagramProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     const renderDiagram = async () => {
-      if (typeof window === "undefined") return;
-
-      if (!window.mermaid) {
-        await new Promise<void>((resolve, reject) => {
-          const existing = document.querySelector(`script[src="${MERMAID_CDN}"]`);
-          if (existing) {
-            existing.addEventListener("load", () => resolve());
-            existing.addEventListener("error", () => reject(new Error("mermaid load failed")));
-            return;
-          }
-          const script = document.createElement("script");
-          script.src = MERMAID_CDN;
-          script.async = true;
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error("mermaid load failed"));
-          document.head.appendChild(script);
-        });
-      }
-
-      if (cancelled || !window.mermaid || !containerRef.current) return;
-
-      window.mermaid.initialize({
-        startOnLoad: false,
-        theme: "neutral",
-        securityLevel: "loose",
-      });
-
       try {
-        const { svg } = await window.mermaid.render(id, source);
+        const { default: mermaid } = await import("mermaid");
+        mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
+        const { svg } = await mermaid.render(id, source);
         if (!cancelled && containerRef.current) {
           containerRef.current.innerHTML = svg;
         }
       } catch (err) {
-        if (!cancelled && containerRef.current) {
-          containerRef.current.innerHTML = `<pre class="text-xs text-red-600">Failed to render diagram: ${String(err)}</pre>`;
-        }
+        if (!cancelled) setError(String(err));
       }
     };
 
@@ -71,8 +43,15 @@ export function MermaidDiagram({ source, id }: MermaidDiagramProps) {
   }, [source, id]);
 
   return (
-    <div className="rounded-lg border border-border bg-card p-6 overflow-x-auto">
-      <div ref={containerRef} className="text-sm" />
-    </div>
+    <figure className="rounded-lg border border-border bg-card p-6 overflow-x-auto space-y-3">
+      <div ref={containerRef} className="text-sm" role="img" aria-label={title} />
+      {error && <p className="text-xs text-red-600">Failed to render diagram: {error}</p>}
+      <figcaption className="text-xs text-muted-foreground">
+        <details>
+          <summary className="cursor-pointer">{title} (diagram source)</summary>
+          <pre className="mt-2 whitespace-pre-wrap">{source}</pre>
+        </details>
+      </figcaption>
+    </figure>
   );
 }

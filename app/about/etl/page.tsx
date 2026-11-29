@@ -155,7 +155,7 @@ export default function EtlPage() {
 
       <section className="space-y-4" id="canonical-flow">
         <h2 className="text-2xl font-semibold tracking-tight">The canonical fixture flow</h2>
-        <MermaidDiagram source={ETL_FLOW_DIAGRAM} id="etl-flow" />
+        <MermaidDiagram source={ETL_FLOW_DIAGRAM} id="etl-flow" title="ETL grocery pipeline, from sim CSV files to canonical parquet files" />
         <p>
           The diagram traces the data&apos;s path through the ETL. The sim engine&apos;s CSV
           output enters at the left; four parquet artifacts emerge at the right. Those four

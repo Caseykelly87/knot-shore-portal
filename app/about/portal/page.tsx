@@ -135,7 +135,7 @@ export default function PortalPage() {
 
       <section className="space-y-4" id="data-flow">
         <h2 className="text-2xl font-semibold tracking-tight">Data flow</h2>
-        <MermaidDiagram source={PORTAL_DATA_FLOW_DIAGRAM} id="portal-data-flow" />
+        <MermaidDiagram source={PORTAL_DATA_FLOW_DIAGRAM} id="portal-data-flow" title="Portal data flow, from fetcher to shaper to chart components" />
         <p>
           Pages are server components. They fetch data on the server (no client-side waterfalls,
           no auth tokens in the browser, fewer JS bytes shipped). Each fetcher checks{" "}

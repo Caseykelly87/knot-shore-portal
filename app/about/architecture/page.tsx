@@ -177,7 +177,7 @@ export default function ArchitecturePage() {
           the API&apos;s endpoints. At each layer, the artifacts produced by one repo are the
           contract consumed by the next.
         </p>
-        <MermaidDiagram source={PLATFORM_FLOW_DIAGRAM} id="platform-flow" />
+        <MermaidDiagram source={PLATFORM_FLOW_DIAGRAM} id="platform-flow" title="Data flow across the platform: sim engine, ETL, API, portal" />
         <p>
           A consequence of this layering: the same parquet files exist byte-identically in three
           places — the ETL repo&apos;s canonical directory, the API repo&apos;s fixtures
