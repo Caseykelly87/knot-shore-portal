@@ -9,7 +9,7 @@ data changes.
 
 The canonical data lives in the API repo's bundled parquet files at
 `economic-data-api/app/fixtures/*.parquet`. Both regeneration scripts
-read from there — directly or through the API — never from a live
+read from there, directly or through the API, never from a live
 database.
 
 ## Regenerating
@@ -28,7 +28,7 @@ Two scripts produce the same fixtures:
       pnpm tsx scripts/capture-fixtures.ts
 
 Paginated endpoints (store-metrics, anomalies, department-metrics) are
-captured at the full canonical window — no `start_date`/`end_date`
+captured at the full canonical window, with no `start_date`/`end_date`
 filter. The fixture is a transport format; downstream surfaces aggregate
 whatever rows it contains, so a windowed capture silently truncates them.
 `dashboard-summary` is the one deliberate exception, pinned to calendar
@@ -50,7 +50,7 @@ window:
     python -c "import json; d=json.load(open('fixtures/department-metrics.json')); i=d['items']; dts=sorted({r['date'] for r in i}); print(len(i),'items',len(dts),'dates',dts[0],'..',dts[-1])"
 
 The canonical store and department windows are 731 unique dates from
-2024-01-01 to 2025-12-31 — department-metrics has 58,424 rows,
-store-metrics 5,848. `anomalies` is sparse: 343 rows across 234 dates in
+2024-01-01 to 2025-12-31: department-metrics has 58,421 rows (29 of them exact duplicates kept as injected anomalies),
+store-metrics 5,848. `anomalies` is sparse: 476 rows across 276 dates in
 the same span. A short window (for example 365 dates ending 2025-12-31)
 indicates a stale, windowed capture.
