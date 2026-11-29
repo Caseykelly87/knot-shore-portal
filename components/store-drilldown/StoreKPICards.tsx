@@ -2,7 +2,7 @@ import { KPICard } from "@/components/dashboard/KPICard";
 import { formatCurrency, formatCount, formatPercent } from "@/lib/formatters";
 
 interface StoreKPICardsProps {
-  year: number;
+  periodLabel: string;
   totalSales: number;
   totalTransactions: number;
   activeExceptions: number;
@@ -10,7 +10,7 @@ interface StoreKPICardsProps {
 }
 
 export function StoreKPICards({
-  year,
+  periodLabel,
   totalSales,
   totalTransactions,
   activeExceptions,
@@ -21,13 +21,13 @@ export function StoreKPICards({
       <KPICard
         label="Total Sales"
         value={formatCurrency(totalSales)}
-        helperText={`Calendar ${year}`}
+        helperText={periodLabel}
         accent="kelp-green"
       />
       <KPICard
         label="Total Transactions"
         value={formatCount(totalTransactions)}
-        helperText={`Calendar ${year}`}
+        helperText={periodLabel}
         accent="sea-glass"
       />
       <KPICard
@@ -39,7 +39,7 @@ export function StoreKPICards({
       <KPICard
         label="Avg Labor Cost Pct"
         value={formatPercent(avgLaborCostPct)}
-        helperText={`Daily average, ${year}`}
+        helperText={`Daily average, ${periodLabel}`}
         accent="deep-navy"
       />
     </div>

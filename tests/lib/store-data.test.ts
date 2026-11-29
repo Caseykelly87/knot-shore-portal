@@ -215,6 +215,32 @@ describe("shapeStoreData", () => {
     );
     expect(shaped.currentYear).toBe(2025);
     expect(shaped.priorYear).toBe(2024);
+    // The sample holds July to December 2025 only.
+    expect(shaped.periodLabel).toBe("Jul to Dec 2025");
+  });
+
+  it("moves to a later year when the data does, and labels a partial year by its months", () => {
+    // A regenerated window that ends in June 2026: the page shows 2026
+    // so far against 2025, without any constant to update.
+    const items = [
+      { date: "2025-06-30", store_id: 1, total_sales: 100, transaction_count: 1 },
+      { date: "2026-01-01", store_id: 1, total_sales: 200, transaction_count: 2 },
+      { date: "2026-06-30", store_id: 1, total_sales: 300, transaction_count: 3 },
+      { date: "2027-01-01", store_id: 2, total_sales: 999, transaction_count: 9 },
+    ];
+    const metrics = { total: items.length, items };
+    const shaped = shapeStoreData(
+      1,
+      sampleDimStores,
+      metrics,
+      metrics,
+      { total: 0, items: [] },
+      { total: 0, items: [] },
+    );
+    expect(shaped.currentYear).toBe(2026);
+    expect(shaped.priorYear).toBe(2025);
+    expect(shaped.totalSales).toBe(500);
+    expect(shaped.periodLabel).toBe("Jan to Jun 2026");
   });
 
   it("formats margin and coverage flags in their own units, not dollars", () => {

@@ -41,7 +41,7 @@ export default async function StorePage({ params }: StorePageProps) {
       />
 
       <StoreKPICards
-        year={data.currentYear}
+        periodLabel={data.periodLabel}
         totalSales={data.totalSales}
         totalTransactions={data.totalTransactions}
         activeExceptions={data.activeExceptions}

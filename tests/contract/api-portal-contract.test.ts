@@ -255,6 +255,8 @@ describe("API -> portal contract", () => {
       );
       const store1Ranked = summary.top_stores_by_revenue.find((s) => s.store_id === 1)!;
       expect(store1.totalSales).toBeCloseTo(store1Ranked.total_sales, 2);
+      expect(store1.totalSales).toBeCloseTo(37275001.5, 2);
+      expect(store1.periodLabel).toBe("Calendar 2025");
     });
   });
 
