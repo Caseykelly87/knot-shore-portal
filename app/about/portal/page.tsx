@@ -438,8 +438,9 @@ export default function PortalPage() {
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          The portal has 302 tests via Vitest. Coverage centers on the pure shape
-          transformers, each with hand-computed expectations, and on a contract test that runs
+          The portal is tested with Vitest; the current count is whatever{" "}
+          <code className="bg-muted px-1 rounded">pnpm vitest run</code> reports. Coverage
+          centers on the pure shape transformers, each with hand-computed expectations, and on a contract test that runs
           the captured fixtures through every shaper and checks the results against the
           API&apos;s own aggregates. Route handlers, the online fetchers that page or fall
           back, the detection-quality page and keyboard access to the exceptions table have
