@@ -63,7 +63,6 @@ export default function RootLayout({
               <span className="font-display text-base text-brand-deep-navy">
                 Knot Shore Grocery
               </span>
-              <span>· 8 stores</span>
             </div>
             <ModeIndicator />
           </div>

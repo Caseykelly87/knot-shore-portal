@@ -14,7 +14,9 @@ interface StorePageProps {
 
 export default async function StorePage({ params }: StorePageProps) {
   const storeId = parseInt(params.id, 10);
-  if (isNaN(storeId) || storeId < 1 || storeId > 8) {
+  // Any positive integer is looked up; a store missing from dim_stores
+  // becomes a 404 through NotFoundError below.
+  if (isNaN(storeId) || storeId < 1) {
     notFound();
   }
 

@@ -10,8 +10,6 @@ import { DepartmentByStoreChart } from "@/components/departments/DepartmentBySto
 import { DepartmentTrendChart } from "@/components/departments/DepartmentTrendChart";
 import { NotFoundError } from "@/lib/errors";
 
-const TOTAL_KNOWN_STORES = 8;
-
 interface DepartmentPageProps {
   params: { id: string };
 }
@@ -39,7 +37,7 @@ export default async function DepartmentPage({ params }: DepartmentPageProps) {
         windowStart={data.windowStart}
         windowEnd={data.windowEnd}
         storeCoverage={data.storeCoverage}
-        totalStores={TOTAL_KNOWN_STORES}
+        totalStores={data.totalStores}
       />
 
       <DepartmentKPICards

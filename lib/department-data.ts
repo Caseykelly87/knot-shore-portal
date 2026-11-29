@@ -70,6 +70,8 @@ export interface DepartmentData {
   totalUnitsSold: number;
   avgGrossMarginPct: number;
   storeCoverage: number;
+  /** Stores in the chain, from dim_stores. */
+  totalStores: number;
   avgDailySales: number;
   revenueShare: number;
   kpiDeltas: DepartmentKpiDeltas;
@@ -175,6 +177,7 @@ export function shapeDepartmentData(
     totalUnitsSold,
     avgGrossMarginPct: marginCount === 0 ? 0 : marginSum / marginCount,
     storeCoverage: storeIdsCarrying.size,
+    totalStores: dimStores.length,
     avgDailySales: distinctDates.size === 0 ? 0 : totalSales / distinctDates.size,
     revenueShare,
     kpiDeltas,
