@@ -138,17 +138,14 @@ describe("/about/detection-quality page", () => {
     expect(screen.getAllByText(/5\.0%/).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("shows the two-year canonical numbers when serving the bundled fixture", async () => {
-    // What the public offline deployment renders: 272 of 272 injected
-    // pairs matched, 35 false positives out of 5,576 clean store-days,
-    // and 343 flags over 5,848 store-day rows.
+  it("shows the canonical numbers when serving the bundled fixture", async () => {
     mockFetch.mockResolvedValue(loadDetectionQualityFixture());
     render(await DetectionQualityPage());
 
-    expect(screen.getByText("272 / 272 injected pairs matched")).toBeInTheDocument();
+    expect(screen.getByText("295 / 297 injected pairs matched")).toBeInTheDocument();
     expect(
-      screen.getByText("35 / 5,576 negative (date, store) pairs flagged"),
+      screen.getByText("0 / 5,551 negative (date, store) pairs flagged"),
     ).toBeInTheDocument();
-    expect(screen.getByText("343 flags across 5,848 store-day rows")).toBeInTheDocument();
+    expect(screen.getByText("476 flags across 5,848 store-day rows")).toBeInTheDocument();
   });
 });
