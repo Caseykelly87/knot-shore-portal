@@ -63,7 +63,9 @@ export async function fetchPaginated<T>(
     total = body.total;
     items.push(...body.items);
     if (items.length >= total || body.items.length === 0) break;
-    offset += PAGE_SIZE;
+    // Advance by the rows received, not the page size requested, so a
+    // server that returns a short page does not cause rows to be skipped.
+    offset += body.items.length;
   }
 
   return { total, limit: items.length, offset: 0, items };
