@@ -39,4 +39,15 @@ describe("getBaseUrl", () => {
       /non-request context.*dynamically-rendered server components or route handlers/i,
     );
   });
+
+  it("lets Next's dynamic-usage signal through so the page renders per request", async () => {
+    const signal = Object.assign(new Error("Dynamic server usage: headers"), {
+      digest: "DYNAMIC_SERVER_USAGE",
+    });
+    headersMock.mockImplementation(() => {
+      throw signal;
+    });
+    const { getBaseUrl } = await import("@/lib/get-base-url");
+    expect(() => getBaseUrl()).toThrow(signal);
+  });
 });

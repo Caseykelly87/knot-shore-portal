@@ -22,7 +22,13 @@ export function getBaseUrl(): string {
   let h: ReturnType<typeof headers> | null;
   try {
     h = headers();
-  } catch {
+  } catch (err) {
+    // During a build, Next signals "this page needs the request" by
+    // throwing from headers(). Rethrow it untouched so the page is
+    // rendered per request instead of failing the prerender.
+    if ((err as { digest?: string } | null)?.digest === "DYNAMIC_SERVER_USAGE") {
+      throw err;
+    }
     throw new Error(NON_REQUEST_CONTEXT_ERROR);
   }
   if (h === null) {
