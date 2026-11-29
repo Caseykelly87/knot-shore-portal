@@ -174,8 +174,9 @@ const SECTIONS: OperationsSection[] = [
         body: (
           <p>
             Vercel does this already for static pages; the dashboard and exceptions pages
-            now serve as static after the offline-mode refactor. The remaining dynamic
-            routes (<code className="bg-muted px-1 rounded">/stores/[id]</code>) could be
+            are static in offline mode. The dynamic routes (the store and department
+            drilldowns, <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
+            <code className="bg-muted px-1 rounded">/departments/[id]</code>) could be
             CDN-cached with revalidation.
           </p>
         ),

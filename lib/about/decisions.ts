@@ -63,7 +63,7 @@ export const DECISIONS: DecisionCategory[] = [
         revisitWhen:
           "When someone wants to see live-API integration behaviour. At that point, a separate online-mode deployment, or a `?mode=live` URL parameter that triggers live fetching, makes sense. For now offline mode is the better default for the public surface.",
         honestNote:
-          "The cleanest version of this design — where offline mode imports JSON fixtures directly via dynamic import instead of fetching the portal's own routes — was the second design. The first version had server data-fetcher modules calling `headers()` and self-fetching the portal's own `/api/*` routes, which broke in Vercel's partial-prerender. The refactor into mode-branching fetchers is what made the page statically prerenderable. The bug was the gift — without it, the design wouldn't have been pushed to the cleaner shape.",
+          "Offline mode imports the JSON fixtures directly with a dynamic import instead of fetching the portal's own routes. A server fetcher that calls `headers()` to build a base URL and self-fetch `/api/*` fails under Vercel's partial prerender, and it also keeps the pages from prerendering. The mode-branching fetchers avoid both: the offline branch never touches `headers()`, so the offline pages are static, and the online branch is the only place that needs the request. The lessons page tells how I found this.",
       },
       {
         title: "Source-adapter / transform separation in ETL",
@@ -93,7 +93,7 @@ export const DECISIONS: DecisionCategory[] = [
         decision:
           "Detection is nine rules with thresholds in `config/detection_rules.yaml`, not a model. Six read store-day metrics: revenue, labor cost share, average ticket and transactions against bands (labor and ticket per store profile), sales against the same weekday 364 days earlier, and a z-score against the store's previous 28 days. Three read the department grain: exactly 10 department rows with no repeats, every department margin inside its band (promoted and regular rows have separate bands), and department sales adding up to the store total within $1. Every band is derived by `scripts/derive_thresholds.py` from the store-days with no injected anomaly, at 0.1% tails, so the values in the file are reproducible. All nine write the same `anomaly_flags` schema with the value and band edges that triggered them.",
         rejected:
-          "Per-store fitted models or seasonal decomposition, which have no real history to learn from here. Isolation Forest or autoencoders, which would look impressive and explain nothing. Hand-picked round-number bands, which an earlier version used; they flooded false positives on ordinary busy days and had no stated basis.",
+          "Per-store fitted models or seasonal decomposition, which have no real history to learn from here. Isolation Forest or autoencoders, which would look impressive and explain nothing. Hand-picked round-number bands, which flood false positives on ordinary busy days and have no stated basis.",
         cost:
           "The value bands carry no day-of-week or seasonal adjustment, so they are wide, and about 0.2% of ordinary store-days fall outside each by design. They are fitted to this sim's clean days and would need their own derivation on real data. The sim injects no store-day value anomalies, so the six value rules cannot be scored at all; their flags are unlabelled outliers.",
         revisitWhen:
@@ -171,7 +171,7 @@ export const DECISIONS: DecisionCategory[] = [
         decision:
           "Every random number comes from `np.random.default_rng(SeedSequence([global_seed, date.toordinal(), stage, store_id]))` in `seeding.py`. `stage` is a named constant (Stage 1 noise, anomaly injection, promotion schedule); Stage 2 draws nothing and reuses Stage 1's noise. SeedSequence hashes the whole key, so neighbouring keys give unrelated streams. A date depends only on the seed and the date; adding or reordering a store leaves the others unchanged; seed 43 on one day shares no draws with seed 42 on the next. Output is written with LF line endings on every OS, so the bytes also match across platforms.",
         rejected:
-          "A single RNG walking forward through the dates, where fixing one date changes every date after it. Adding offset constants to a per-date seed, which an earlier version did: offsets one apart collided with the next day's seed, and anomaly and realism streams overlapped across consecutive days.",
+          "A single RNG walking forward through the dates, where fixing one date changes every date after it. Adding offset constants to a per-date seed, where offsets one apart collide with the next day's seed and the anomaly and realism streams overlap across consecutive days.",
         cost:
           "The key always has four parts, because SeedSequence pads short keys with zeros and `[a]` would equal `[a, 0]`; chain-wide streams use store slot 0. Byte identity still depends on the numpy and pandas versions.",
         revisitWhen:
