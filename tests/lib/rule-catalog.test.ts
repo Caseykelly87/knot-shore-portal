@@ -7,7 +7,7 @@ import { RULE_CATALOG, RULE_IDS, ruleLabel } from "@/lib/rule-catalog";
 /**
  * The rule ids the API accepts on GET /anomalies?rule_id=, copied from
  * RuleLiteral in economic-data-api app/api/routes/anomalies.py at
- * bbfedb5. That list is itself pinned to the ETL's RULE_IDS. If the
+ * afe82ca. That list is itself pinned to the ETL's RULE_IDS. If the
  * upstream list changes, this copy and the catalog change together.
  */
 const API_ACCEPTED_RULE_IDS = [
