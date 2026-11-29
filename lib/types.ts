@@ -116,6 +116,13 @@ export interface PaginatedDepartmentMetrics {
   items: DepartmentMetricItem[];
 }
 
+/**
+ * The ETL's detection_quality.json as the API serves it at
+ * /insights/detection-quality, plus the contract verdict the API
+ * computes. global, by_anomaly_type and the false-positive fields cover
+ * the scored rules only (scope.global_and_false_positive_rate_cover);
+ * total_flags and flag_rate cover all rules.
+ */
 export interface DetectionQualityGlobal {
   injected_pairs: number;
   matched_pairs: number;
@@ -128,7 +135,38 @@ export interface DetectionQualityAnomalyTypeStats {
   recall: number;
 }
 
+/** A rule with injected anomalies to be scored against. */
+export interface DetectionQualityScoredRule {
+  target_anomaly_types: string[];
+  target_store_days: number;
+  flagged_store_days: number;
+  true_positives: number;
+  recall: number;
+  false_positives: number;
+  other_injected_store_days: number;
+}
+
+/** A rule with nothing injected to score against; its flags are unlabelled outliers. */
+export interface DetectionQualityUnscoredRule {
+  flagged_store_days: number;
+  on_clean_store_days: number;
+  on_injected_store_days: number;
+}
+
+export interface DetectionQualityScope {
+  matching: string;
+  injected_anomaly_types: string[];
+  scored_rule_ids: string[];
+  unscored_rule_ids: string[];
+  global_and_false_positive_rate_cover: "scored_rules";
+  thresholds_derived_from_this_data?: boolean | null;
+  limits?: string | null;
+}
+
 export interface DetectionQualityContract {
+  covers: "scored_rules";
+  rule_ids: string[];
+  description: string;
   global_recall_threshold: number;
   fpr_threshold: number;
   passes: boolean;
@@ -144,5 +182,9 @@ export interface DetectionQuality {
   flag_rate: number;
   total_flags: number;
   total_metric_rows: number;
+  scored_rules: Record<string, DetectionQualityScoredRule>;
+  unscored_rules: Record<string, DetectionQualityUnscoredRule>;
+  unlabelled_outlier_store_days: number;
+  scope: DetectionQualityScope;
   contract: DetectionQualityContract;
 }
