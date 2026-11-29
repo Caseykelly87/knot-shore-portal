@@ -23,6 +23,7 @@ import { getDepartmentName } from "@/lib/dim-departments";
 import { fetchPaginated } from "@/lib/pagination";
 import { trackResponse } from "@/lib/data-source-state";
 import { describeAnomaly } from "@/lib/anomaly-format";
+import { dropExactDuplicateRows } from "@/lib/department-rows";
 
 // The drilldown shows the latest full calendar year of the canonical and
 // compares it with the year before. Online mode needs the year before its
@@ -196,7 +197,9 @@ export function shapeStoreData(
       priorYearSales: priorYearByMonthDay.get(getMonthDayKey(item.date)) ?? null,
     }));
 
-  const deptItems = deptMetrics.items.filter(
+  // Exact duplicate department rows are injected anomalies; drop them
+  // so the department mix does not count a department twice.
+  const deptItems = dropExactDuplicateRows(deptMetrics.items).filter(
     (i) =>
       i.store_id === storeId &&
       i.date >= CURRENT_YEAR_START &&

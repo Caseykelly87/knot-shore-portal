@@ -21,6 +21,7 @@ import {
   type DepartmentMetricsRaw,
   type DepartmentMetricItem,
 } from "@/lib/store-metrics-loader";
+import { dropExactDuplicateRows } from "@/lib/department-rows";
 import {
   computeDashboardPeriods,
   computeDelta,
@@ -95,8 +96,10 @@ export function shapeDepartmentData(
     throw new Error(`Department ${departmentId} not found`);
   }
 
-  const items = (deptMetrics.items ?? []).filter((i) => i.department_id === departmentId);
-  const allItems = deptMetrics.items ?? [];
+  // Exact duplicate rows are injected anomalies; summing them would
+  // count that department twice on those store-days.
+  const allItems = dropExactDuplicateRows(deptMetrics.items ?? []);
+  const items = allItems.filter((i) => i.department_id === departmentId);
 
   let totalSales = 0;
   let totalTransactions = 0;
