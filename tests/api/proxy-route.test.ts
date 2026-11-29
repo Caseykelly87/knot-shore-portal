@@ -233,6 +233,30 @@ describe("proxy route handlers (parameterized)", () => {
     });
   });
 
+  describe("upstream timeout", () => {
+    it("aborts a hanging upstream call and serves the fixture as a fallback", async () => {
+      vi.stubEnv("API_MODE", "online");
+      vi.stubEnv("API_BASE_URL", "http://upstream.test");
+      vi.stubEnv("API_TIMEOUT_MS", "20");
+      // A fetch that never answers on its own; it only settles when the
+      // signal the route passes is aborted.
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          (_url: string, init: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              init.signal!.addEventListener("abort", () => reject(init.signal!.reason));
+            }),
+        ),
+      );
+      const res = await anomaliesGET(new NextRequest("http://localhost/api/anomalies"));
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get("X-Data-Source")).toBe("fallback");
+      expect(await res.json()).toEqual(loadAnomaliesFixture());
+    });
+  });
+
   describe("upstream client errors", () => {
     it("passes a 400 for an inverted date range through instead of falling back", async () => {
       // The API answers 400 when start_date is after end_date. That is

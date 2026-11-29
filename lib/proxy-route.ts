@@ -21,7 +21,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getApiMode, getUpstreamBaseUrl } from "@/lib/api-mode";
+import { getApiMode, getUpstreamBaseUrl, getUpstreamTimeoutMs } from "@/lib/api-mode";
 import { getRequestLogger } from "@/lib/logger";
 import {
   portalRequestsTotal,
@@ -76,8 +76,11 @@ export function makeProxyRoute<T>(
         // The upstream API does not emit useful ETags or Cache-Control headers, and the
         // default Next.js fetch cache would mask canonical regenerations behind stale
         // payloads. Bypass it entirely.
+        // A hanging upstream would otherwise hold the request until the
+        // platform's own function timeout; abort it and fall back instead.
         const res = await fetch(upstream, {
           cache: "no-store",
+          signal: AbortSignal.timeout(getUpstreamTimeoutMs()),
           headers: { "x-request-id": requestId },
         });
         const data: unknown = await res.json();
