@@ -2,7 +2,7 @@ import Link from "next/link";
 import { DECISIONS, type DecisionEntry, type DecisionCategory } from "@/lib/about/decisions";
 
 export const metadata = {
-  title: "Decisions — Knot Shore Portal",
+  title: "Decisions | Knot Shore Portal",
   description:
     "Architectural decisions made during the Knot Shore Grocery analytics platform build.",
 };
@@ -62,7 +62,7 @@ export default function DecisionsPage() {
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">Decisions</h1>
         <p className="text-lg text-muted-foreground">
           {totalDecisions} architectural decisions made during the platform build, grouped by
-          category. {deepCount} of them carry the full treatment — problem, what I chose, what I
+          category. {deepCount} of them carry the full treatment: problem, what I chose, what I
           rejected, tradeoff accepted, when it breaks down, and where I have second thoughts. The
           rest are shorter: decision, rationale, cost, when to revisit.
         </p>

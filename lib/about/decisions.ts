@@ -141,7 +141,7 @@ export const DECISIONS: DecisionCategory[] = [
         decision:
           "The ETL's `data/processed/canonical/` and the API's `app/fixtures/` hold the same five files, byte for byte: four parquet files and `detection_quality.json`. The API pins each file's SHA-256 in `test_bundled_fixture_matches_canonical_sha256`, and the orchestration repo checks the two copies match. The portal holds no parquet: its `fixtures/` are JSON responses captured from the API, plus a hand-written `health.json`. Each repo carries a copy so it can be cloned and run alone.",
         rejected:
-          "Storing in S3 or a database that the API populates on startup — too much infra for a demo. Generating fixtures on API boot from a checked-in sim engine seed — would couple the API to the sim engine as a runtime dependency. Keeping them out of git entirely — the canonical state would be invisible in PR diffs.",
+          "Storing in S3 or a database that the API populates on startup: too much infra for a demo. Generating fixtures on API boot from a checked-in sim engine seed: would couple the API to the sim engine as a runtime dependency. Keeping them out of git entirely: the canonical state would be invisible in PR diffs.",
         cost:
           "Parquet does not diff in PRs, and a regeneration must be copied through three repos in order: ETL, then API with new hash pins, then the portal's captured JSON. At about 790KB for the canonical, the disk cost is negligible.",
         revisitWhen:
@@ -152,15 +152,15 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Anomaly_log boundary",
         problem:
-          "Detection metrics (recall, false-positive rate) need ground truth. But if the detector knows the ground truth, it isn't detecting — it's looking up. The temptation to \"just join the anomaly log into the detection output\" is real because it makes evaluation trivial.",
+          "Detection metrics (recall, false-positive rate) need ground truth. But if the detector knows the ground truth, it isn't detecting; it's looking up. The temptation to \"just join the anomaly log into the detection output\" is real because it makes evaluation trivial.",
         decision:
           "The sim engine's `anomaly_log.csv` is the answer key. Two files in the ETL read it, both under `scripts/`: `evaluate_detection.py`, to score the rules, and `derive_thresholds.py`, to leave injected store-days out when it sets the bands. The detection rules in `src/` never read it, and the package runs without it.",
         rejected:
-          "Encrypting or obfuscating the log — no real benefit; the contract is for the engineer, not an attacker. Moving the log out of the repo entirely — would make CI testing harder. Splitting the sim engine into \"generator\" and \"diary writer\" subprocesses — overkill.",
+          "Encrypting or obfuscating the log: no real benefit; the contract is for the engineer, not an attacker. Moving the log out of the repo entirely: would make CI testing harder. Splitting the sim engine into \"generator\" and \"diary writer\" subprocesses: overkill.",
         cost:
           "Enforcement is a convention: nothing automated stops detection code from importing the log. And the threshold script's use of it means the bands are fitted to this sim's clean days, so the evaluation is a regression check, not an accuracy estimate; the report says so in its scope.",
         revisitWhen:
-          "If the team grows past one engineer, or if detection rules become complex enough that the temptation grows. At that point a stricter mechanical enforcement — a lint rule or a CI grep check — would be needed.",
+          "If the team grows past one engineer, or if detection rules become complex enough that the temptation grows. At that point a stricter mechanical enforcement, a lint rule or a CI grep check, would be needed.",
         honestNote:
           "I felt the temptation. The eval script lives in `scripts/` specifically so I could rationalize \"but this is just for measurement\" without it leaking into the package. The boundary works because I named it and put the resolution in the directory structure, not because I had discipline.",
       },
@@ -184,7 +184,7 @@ export const DECISIONS: DecisionCategory[] = [
         decision:
           "When new data grains or features are added, existing code paths stay byte-identical. New functions, schemas, and endpoints are added alongside rather than parameterizing existing ones.",
         rationale:
-          "Department-grain ingestion didn't generalize the existing store-grain functions; it added load_department_sales alongside load_store_summaries. The /department-metrics endpoint mirrors /store-metrics rather than parameterizing one shared function. This trades duplication for explicitness — every existing test continues to pass byte-identically because no shared code changed.",
+          "Department-grain ingestion didn't generalize the existing store-grain functions; it added load_department_sales alongside load_store_summaries. The /department-metrics endpoint mirrors /store-metrics rather than parameterizing one shared function. This trades duplication for explicitness: every existing test continues to pass byte-identically because no shared code changed.",
         cost:
           "More duplication than a maximally generic design would have. Some patterns appear three or four times.",
         revisitWhen:
@@ -202,9 +202,9 @@ export const DECISIONS: DecisionCategory[] = [
         decision:
           "Authentication is handled at the infrastructure layer; the portal itself has no login, session management, or per-user state.",
         rationale:
-          "The deployment pattern this targets is internal analytics tooling at 50-200 users, served inside a corporate network or behind a reverse-proxy auth boundary like NGINX with auth_request, Cloudflare Access, or an OAuth2 proxy like oauth2-proxy. At that scale and shape, application-layer auth is the wrong layer: every other internal tool in the same network already has identity, sessions, password reset, and SSO integration solved at the proxy, so duplicating that work in this app adds a second identity store to maintain for no gain in posture. The data model doesn't pull in the other direction either. Every endpoint serves the same data to every caller — no per-user state, no row-level security, no auth-driven content differentiation that an auth layer would need to drive.",
+          "The deployment pattern this targets is internal analytics tooling at 50-200 users, served inside a corporate network or behind a reverse-proxy auth boundary like NGINX with auth_request, Cloudflare Access, or an OAuth2 proxy like oauth2-proxy. At that scale and shape, application-layer auth is the wrong layer: every other internal tool in the same network already has identity, sessions, password reset, and SSO integration solved at the proxy, so duplicating that work in this app adds a second identity store to maintain for no gain in posture. The data model doesn't pull in the other direction either. Every endpoint serves the same data to every caller: no per-user state, no row-level security, no auth-driven content differentiation that an auth layer would need to drive.",
         cost:
-          "The portal is not multi-tenant-safe. Deployment must include an [auth boundary at the infrastructure layer](/about/operations#authentication). Reverse-proxy auth also requires consuming whatever principal header the proxy injects (typically `X-Forwarded-User` or `X-Forwarded-Email`) and surfacing it in structured logs alongside `X-Request-ID`. That wiring isn't in the platform today — the request middleware propagates correlation IDs but doesn't capture a principal. Adding it would be a small middleware extension at the moment of first proxied deployment, not architectural work.",
+          "The portal is not multi-tenant-safe. Deployment must include an [auth boundary at the infrastructure layer](/about/operations#authentication). Reverse-proxy auth also requires consuming whatever principal header the proxy injects (typically `X-Forwarded-User` or `X-Forwarded-Email`) and surfacing it in structured logs alongside `X-Request-ID`. That wiring isn't in the platform today; the request middleware propagates correlation IDs but doesn't capture a principal. Adding it would be a small middleware extension at the moment of first proxied deployment, not architectural work.",
         revisitWhen: "If the portal needs to serve external users or per-user customization.",
       },
       {
@@ -283,7 +283,7 @@ export const DECISIONS: DecisionCategory[] = [
         decision:
           "The 10 department names are hardcoded as a TypeScript constant in the portal (`lib/dim-departments.ts`), not exposed through an API endpoint. The file carries a comment that says \"Keep in sync with the sim engine's department list.\" Departments are stable reference data; the names won't change in this build.",
         rejected:
-          "Adding `/dim-departments` to the API and a portal fetcher to populate it — 10 strings; the round-trip cost in build, test, and maintenance exceeds the value. If a future phase needs server-side department names, the endpoint can be added following the `/dim-stores` pattern.",
+          "Adding `/dim-departments` to the API and a portal fetcher to populate it: 10 strings; the round-trip cost in build, test, and maintenance exceeds the value. If a future phase needs server-side department names, the endpoint can be added following the `/dim-stores` pattern.",
         cost:
           "Three places that have to stay in sync. If the sim engine ever changes department names, the portal needs a code change. The list is short enough that the change is a one-line edit.",
         revisitWhen:
@@ -323,15 +323,15 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "A triage view needs to support shareable filtered links, browser back/forward navigation through filter changes, and surviving page refresh without losing the filter. React state alone solves none of these without additional plumbing.",
         decision:
-          "The `/exceptions` page's filter state lives in URL query params, accessed via `useSearchParams`. Filter updates dispatch via `router.push`. The `useExceptionsFilters` hook reads `useSearchParams` and dispatches updates; no internal state — the URL is the model. Shareable URLs work (paste a `/exceptions?severity=warning` link to a colleague). Browser back/forward navigation restores prior filter state. Refresh preserves filters.",
+          "The `/exceptions` page's filter state lives in URL query params, accessed via `useSearchParams`. Filter updates dispatch via `router.push`. The `useExceptionsFilters` hook reads `useSearchParams` and dispatches updates; no internal state; the URL is the model. Shareable URLs work (paste a `/exceptions?severity=warning` link to a colleague). Browser back/forward navigation restores prior filter state. Refresh preserves filters.",
         rejected:
-          "React state with manual URL serialization — would have needed both-way sync logic. A state library like Jotai or Zustand — overkill for one page's filter state. Search params with a `useState` mirror — creates two sources of truth.",
+          "React state with manual URL serialization: would have needed both-way sync logic. A state library like Jotai or Zustand: overkill for one page's filter state. Search params with a `useState` mirror: creates two sources of truth.",
         cost:
           "More code than `useState`: the hook (`use-exceptions-filters.ts`) is about 80 lines against 20 for local state. The page needs a `<Suspense>` wrapper because `useSearchParams` is client-only. Every filter change re-renders the page, which is cheap because the filter logic is pure and the dataset is 476 rows. The URL gets long with many filters.",
         revisitWhen:
-          "When filter state becomes complex enough that URLs become hostile — 15+ params with serialized objects. At that point a state library plus a URL-sync layer makes sense.",
+          "When filter state becomes complex enough that URLs become hostile: 15+ params with serialized objects. At that point a state library plus a URL-sync layer makes sense.",
         honestNote:
-          "This is a pattern I'd seen described but hadn't used at scale. It worked the first time and was less code than I expected. The biggest surprise was how clean the test surface is — filter logic is pure, so all the unit tests live in `exceptions-data.test.ts` and never touch React.",
+          "This is a pattern I'd seen described but hadn't used at scale. It worked the first time and was less code than I expected. The biggest surprise was how clean the test surface is: filter logic is pure, so all the unit tests live in `exceptions-data.test.ts` and never touch React.",
       },
       {
         title: "Client-side filtering after one fetch",
@@ -340,13 +340,13 @@ export const DECISIONS: DecisionCategory[] = [
         decision:
           "The `/exceptions` page fetches all 476 anomalies on page load (paged through the API's 200-row cap in online mode, one fixture in offline mode), then filters client-side with `applyFilters`. At this size re-filtering on every change is imperceptible.",
         rejected:
-          "Server-side filtering with debounced fetches — would handle larger datasets but adds latency and complexity for a small table. Hybrid (paginate on server, filter on client within the page) — wastes work on both sides.",
+          "Server-side filtering with debounced fetches: would handle larger datasets but adds latency and complexity for a small table. Hybrid (paginate on server, filter on client within the page): wastes work on both sides.",
         cost:
           "Won't scale to millions of rows. At ~10,000 rows the client-side filter remains snappy; at ~100,000 it would slow noticeably; at 1M+ it would freeze the browser.",
         revisitWhen:
           "When the dataset grows past tens of thousands of rows. Then server-side filtering with cursor-based pagination becomes necessary.",
         honestNote:
-          "Acknowledged simplification. The right answer at production scale is almost always server-side filtering, but at this scale it's wrong — it adds latency for no benefit. The decision is explicit that the choice won't scale, but at current scale it's the better choice.",
+          "Acknowledged simplification. The right answer at production scale is almost always server-side filtering, but at this scale it's wrong: it adds latency for no benefit. The decision is explicit that the choice won't scale, but at current scale it's the better choice.",
       },
       {
         title: "Module split for next/headers boundary",
@@ -360,15 +360,15 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Charts as client components, pages as server components",
         problem:
-          "Next.js 14 App Router supports both server and client components. The boundary affects which APIs are available — `next/headers` is server-only, `useState` is client-only — and where data fetching can happen. The choice has to balance which work happens on the server vs. which work ships to the browser.",
+          "Next.js 14 App Router supports both server and client components. The boundary affects which APIs are available (`next/headers` is server-only, `useState` is client-only) and where data fetching can happen. The choice has to balance which work happens on the server vs. which work ships to the browser.",
         decision:
-          "Pages (`app/(dashboard)/page.tsx`, `app/stores/[id]/page.tsx`, `app/exceptions/page.tsx`) are server components that fetch data through `lib/*-data.ts` modules and pass shaped data as props to client components. The shape transformers are pure — no server-only imports — so they're unit-testable on their own. Charts (TopStoresChart, YearOverYearChart, SalesTrendChart) are client components because recharts uses browser APIs for SVG rendering. The boundary is clean: server fetches and shapes, client renders.",
+          "Pages (`app/(dashboard)/page.tsx`, `app/stores/[id]/page.tsx`, `app/exceptions/page.tsx`) are server components that fetch data through `lib/*-data.ts` modules and pass shaped data as props to client components. The shape transformers are pure, no server-only imports, so they're unit-testable on their own. Charts (TopStoresChart, YearOverYearChart, SalesTrendChart) are client components because recharts uses browser APIs for SVG rendering. The boundary is clean: server fetches and shapes, client renders.",
         rejected:
-          "SWR or React Query on the client — would have added a dependency and shifted fetching to client-side, defeating App Router's main feature. Pure server components for the charts — recharts requires a browser environment. Storing fetched data in a context — overkill for single-page data flow.",
+          "SWR or React Query on the client: would have added a dependency and shifted fetching to client-side, defeating App Router's main feature. Pure server components for the charts: recharts requires a browser environment. Storing fetched data in a context: overkill for single-page data flow.",
         cost:
-          "Two files for the exceptions data layer — `lib/exceptions-data.ts` (isomorphic; types, filter logic, shape function) and `lib/exceptions-data-server.ts` (server-only; the fetcher with the `headers()` import). Client components can import from the first; the second is server-only. This split is forced by `next/headers` being unavailable in client bundles. Every chart file starts with \"use client\"; components that do nothing interactive (KPI cards) stay server-side.",
+          "Two files for the exceptions data layer: `lib/exceptions-data.ts` (isomorphic; types, filter logic, shape function) and `lib/exceptions-data-server.ts` (server-only; the fetcher with the `headers()` import). Client components can import from the first; the second is server-only. This split is forced by `next/headers` being unavailable in client bundles. Every chart file starts with \"use client\"; components that do nothing interactive (KPI cards) stay server-side.",
         revisitWhen:
-          "When data needs to be fetched dynamically client-side — polling, real-time updates. At that point the server-component pattern becomes the wrong shape and a state library would help.",
+          "When data needs to be fetched dynamically client-side, such as polling or real-time updates. At that point the server-component pattern becomes the wrong shape and a state library would help.",
         honestNote:
           "The `next/headers` boundary caught me with a build error before I understood it. The split into `-server.ts` files was the second design, not the first. The discovery felt like fighting the framework before it clicked.",
       },
@@ -430,17 +430,17 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Extract makeProxyRoute and fetchPaginated after the third copy",
         problem:
-          "The dual-mode pattern — offline serves bundled fixtures, online proxies the upstream with a fixture fallback on failure — was a deliberate platform decision (see \"Two-mode demo as first-class\"). I implemented it once correctly in the first /api/* route handler, then copy-pasted the same ~60-line shape into each of the next five handlers. The same thing happened with pagination: the canonical 200-row-walker landed in lib/store-data.ts; lib/store-metrics-loader.ts and lib/exceptions-data-server.ts each grew their own inline paginators with the same shape; lib/dashboard-data.ts skipped pagination entirely and asked the upstream for limit=5000, which it caps at 200 and rejects with 422.",
+          "The dual-mode pattern (offline serves bundled fixtures, online proxies the upstream with a fixture fallback on failure) was a deliberate platform decision (see \"Two-mode demo as first-class\"). I implemented it once correctly in the first /api/* route handler, then copy-pasted the same ~60-line shape into each of the next five handlers. The same thing happened with pagination: the canonical 200-row-walker landed in lib/store-data.ts; lib/store-metrics-loader.ts and lib/exceptions-data-server.ts each grew their own inline paginators with the same shape; lib/dashboard-data.ts skipped pagination entirely and asked the upstream for limit=5000, which it caps at 200 and rejects with 422.",
         decision:
           "Extracted `lib/proxy-route.ts`'s `makeProxyRoute<T>(config)` factory and `lib/pagination.ts`'s `fetchPaginated<T>(base, path)`. Each `/api/*` route file is a config object naming its path, upstream path and fixture loader; `/api/health` adds a 503 body for an unreachable upstream (health is never replaced by a fixture) and a transform that drops path fields. The factory validates the request id, times out a hanging upstream and falls back to the fixture only when the upstream cannot be reached; error statuses pass through. Every online fetcher that needs more than 200 rows calls `fetchPaginated`, which advances by the rows it received and takes a fallback page as the whole result. The store dimension has its own small helper, `lib/dim-stores-fetch.ts`.",
         rejected:
-          "Leave the duplication and add a unit test per route handler — would have caught the dashboard bug in the test gap (only store-metrics had a handler test, so the other five were uncovered), but adding five more 90-line copies of the existing test would have made the next refactor harder, not easier. Extract only the proxy pattern and leave pagination alone — would have left the dashboard bug in place and the three pagination copies in place; the abstraction effort doesn't earn its keep without addressing both. Move the X-Data-Source: fallback header to a separate observability channel — the response header is the right signal, just needs a reader; the ModeIndicator extension reads it.",
+          "Leave the duplication and add a unit test per route handler: would have caught the dashboard bug in the test gap (only store-metrics had a handler test, so the other five were uncovered), but adding five more 90-line copies of the existing test would have made the next refactor harder, not easier. Extract only the proxy pattern and leave pagination alone: would have left the dashboard bug in place and the three pagination copies in place; the abstraction effort doesn't earn its keep without addressing both. Move the X-Data-Source: fallback header to a separate observability channel: the response header is the right signal, just needs a reader; the ModeIndicator extension reads it.",
         cost:
-          "Two new modules to maintain — lib/proxy-route.ts and lib/pagination.ts — plus a thin per-request flag module (lib/data-source-state.ts) that records fallback for the indicator (the footer renders too early to read it; see the operations page). The proxy-route abstraction is portal-specific; if a non-Next.js consumer ever needed similar behavior the factory shape wouldn't transfer directly. lib/data-source-state.ts uses React's cache() through a fallback for environments where the vitest React build doesn't expose it, which is an extra five lines of polyfill that wouldn't exist if test and runtime shared a React build.",
+          "Two new modules to maintain, lib/proxy-route.ts and lib/pagination.ts, plus a thin per-request flag module (lib/data-source-state.ts) that records fallback for the indicator (the footer renders too early to read it; see the operations page). The proxy-route abstraction is portal-specific; if a non-Next.js consumer ever needed similar behavior the factory shape wouldn't transfer directly. lib/data-source-state.ts uses React's cache() through a fallback for environments where the vitest React build doesn't expose it, which is an extra five lines of polyfill that wouldn't exist if test and runtime shared a React build.",
         revisitWhen:
           "If the upstream cap moves off 200, lib/pagination.ts's PAGE_SIZE constant moves with it; the rest of the module is shape-stable. If route-specific behaviour keeps accumulating in the config object (it already carries a fallback body and a response transform), splitting back to per-route handlers becomes the better shape.",
         honestNote:
-          "External code review caught both the dashboard bug and the broader duplication pattern that produced it. I had written the second through sixth route handlers without noticing the shape was already three copies deep; the rule-of-three line was crossed quietly. The lesson isn't \"extract aggressively from day one\" — premature abstractions have their own tax — but \"when you've written the same shape three times, that's the cue to extract before writing the fourth.\" The bug in lib/dashboard-data.ts was the consequence of skipping that cue.",
+          "External code review caught both the dashboard bug and the broader duplication pattern that produced it. I had written the second through sixth route handlers without noticing the shape was already three copies deep; the rule-of-three line was crossed quietly. The lesson isn't \"extract aggressively from day one\" (premature abstractions have their own tax) but \"when you've written the same shape three times, that's the cue to extract before writing the fourth.\" The bug in lib/dashboard-data.ts was the consequence of skipping that cue.",
       },
     ],
   },

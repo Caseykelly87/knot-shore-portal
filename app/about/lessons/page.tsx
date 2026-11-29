@@ -2,9 +2,9 @@ import Link from "next/link";
 import { LESSONS, type LessonEntry } from "@/lib/about/lessons";
 
 export const metadata = {
-  title: "Lessons — Knot Shore Portal",
+  title: "Lessons | Knot Shore Portal",
   description:
-    "Engineering lessons from building the Knot Shore Grocery analytics platform — bugs, gotchas, and surprises with their resolutions and takeaways.",
+    "Engineering lessons from building the Knot Shore Grocery analytics platform: bugs, gotchas, and surprises with their resolutions and takeaways.",
 };
 
 function slugify(text: string): string {
@@ -51,7 +51,7 @@ export default function LessonsPage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">Lessons</h1>
         <p className="text-lg text-muted-foreground">
-          What the actual engineering journey looked like — things that broke, things that
+          What the actual engineering journey looked like: things that broke, things that
           surprised, things that took longer than expected. Each entry has the same shape: what
           happened, how I handled it, what it taught me. The platform exists and works; this is
           how it got there.

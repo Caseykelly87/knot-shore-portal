@@ -18,7 +18,7 @@ export default function GlobalError({
     });
   }, [error]);
 
-  // Inline styles only — this boundary runs when the global layout/CSS
+  // Inline styles only: this boundary runs when the global layout/CSS
   // pipeline may have failed, so it cannot depend on Tailwind classes or
   // CSS variables from globals.css. Brand colors are inlined as hex.
   return (

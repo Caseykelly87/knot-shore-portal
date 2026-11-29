@@ -97,22 +97,22 @@ export default function PortalPage() {
         <ul className="list-disc list-inside space-y-2 text-sm">
           <li>
             <strong>A store manager</strong> checks yesterday&apos;s exceptions for their
-            store — a focused view filtered to one store, sorted by severity, with the
+            store: a focused view filtered to one store, sorted by severity, with the
             actual-vs-expected band visible on each flag.
           </li>
           <li>
-            <strong>A regional manager</strong> reviews the network-wide exception trend —
+            <strong>A regional manager</strong> reviews the network-wide exception trend:
             counts by day, severity mix, which stores are over-flagging this week. The
             dashboard&apos;s KPI cards and trend chart serve this read.
           </li>
           <li>
-            <strong>An analyst</strong> investigates specific anomalies via the drilldown —
+            <strong>An analyst</strong> investigates specific anomalies via the drilldown:
             click an exception, land on the store, look at year-over-year and the department
             mix for context.
           </li>
         </ul>
         <p>
-          Several features are deliberately absent — no admin dashboard, no{" "}
+          Several features are deliberately absent: no admin dashboard, no{" "}
           <Link
             href="/about/operations#authentication"
             className="underline hover:text-foreground"
@@ -243,7 +243,7 @@ export default function PortalPage() {
           boundary, Vercel&apos;s logs showed only an opaque digest. With it, the error
           turned into a specific TypeError that pointed at the bug in seconds. The boundary
           stayed in place after the bug was fixed because that&apos;s exactly when this
-          diagnostic is load-bearing — when something else is unexpectedly broken in
+          diagnostic is load-bearing, when something else is unexpectedly broken in
           production. The store and department drilldowns also have their own error
           boundaries: they answer 404 only when the id is not in the data and send any other
           failure, such as the upstream API being down, to the error boundary. Full story:{" "}
@@ -289,14 +289,14 @@ export default function PortalPage() {
           it&apos;s not enforced by tooling but it&apos;s the convention.
         </p>
         <p>
-          This split was the second design, not the first. The discovery story —{" "}
+          The story of how I found this split,{" "}
           <Link
             href="/about/lessons#the-next-headers-error-that-revealed-the-server-client-boundary"
             className="underline hover:text-foreground"
           >
             The next/headers error that revealed the server/client boundary
-          </Link>{" "}
-          — covers why the framework needs this partition at bundle time rather than runtime,
+          </Link>
+          , covers why the framework needs this partition at bundle time rather than runtime,
           and why the error message reads as a runtime mystery until that lands. The decision
           itself is documented at{" "}
           <Link
@@ -354,7 +354,7 @@ export default function PortalPage() {
           primitives under <code className="bg-muted px-1 rounded">components/ui/</code>. The
           department list is hardcoded as a TypeScript constant in{" "}
           <code className="bg-muted px-1 rounded">lib/dim-departments.ts</code> rather than
-          fetched through the API — see{" "}
+          fetched through the API; see{" "}
           <Link
             href="/about/decisions#department-names-embedded-portal-side"
             className="underline hover:text-foreground"

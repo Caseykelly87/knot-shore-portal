@@ -39,7 +39,7 @@ const SECTIONS: OperationsSection[] = [
         heading: "Postgres for the macro pipeline",
         body: (
           <p>
-            SQLAlchemy abstracts the dialect, so no code changes are needed — only{" "}
+            SQLAlchemy abstracts the dialect, so no code changes are needed, only{" "}
             <code className="bg-muted px-1 rounded">DATABASE_URL</code> configuration.
             Migrations would be managed via Alembic (already a SQLAlchemy convention). The
             macro pipeline&apos;s tests run against in-memory SQLite, which forces the SQL
@@ -74,7 +74,7 @@ const SECTIONS: OperationsSection[] = [
         heading: "A scheduler for the macro pipeline",
         body: (
           <p>
-            Airflow, Prefect, Dagster, or GitHub Actions cron — the choice depends on
+            Airflow, Prefect, Dagster, or GitHub Actions cron; the choice depends on
             existing org tooling. The pipeline is &quot;DAG-ready&quot; in the sense that
             it has clear inputs, outputs, and state, but the actual DAG definition would
             live in the orchestrator&apos;s config.
@@ -102,7 +102,7 @@ const SECTIONS: OperationsSection[] = [
         heading: "Authentication",
         body: (
           <p>
-            Reverse-proxy auth (auth handled by the infrastructure layer — NGINX,
+            Reverse-proxy auth (auth handled by the infrastructure layer, NGINX,
             Cloudflare Access, OAuth proxy) is the simplest path for an analytical demo
             platform. Application-layer auth (FastAPI&apos;s OAuth2 dependency, JWT) is the
             next step if per-user state becomes necessary.
@@ -127,7 +127,7 @@ const SECTIONS: OperationsSection[] = [
             >
               Authentication at the infrastructure layer
             </Link>{" "}
-            decision card — that card explains why nothing in the platform reads a principal
+            decision card; that card explains why nothing in the platform reads a principal
             today, and the middleware shape above is the specific surface that absorbs one when
             it&apos;s added.
           </p>
@@ -208,7 +208,7 @@ const SECTIONS: OperationsSection[] = [
         body: (
           <p>
             The Prometheus metrics need somewhere to be scraped to. Grafana Cloud, Datadog,
-            a self-hosted Prometheus + Grafana stack — the choice depends on org tooling.
+            a self-hosted Prometheus + Grafana stack; the choice depends on org tooling.
           </p>
         ),
       },
@@ -348,7 +348,7 @@ const SECTIONS: OperationsSection[] = [
         body: (
           <p>
             Currently rollback is &quot;git revert and redeploy.&quot; Production needs a
-            faster path — keeping the prior deploy warm for rapid traffic shift.
+            faster path, keeping the prior deploy warm for rapid traffic shift.
           </p>
         ),
       },
@@ -358,7 +358,7 @@ const SECTIONS: OperationsSection[] = [
     title: "Data quality",
     intro: (
       <p>
-        The detection rules are themselves a kind of data quality monitor — flagging when a
+        The detection rules are themselves a kind of data quality monitor, flagging when a
         store&apos;s metrics deviate from expected bands. But this is business-anomaly
         detection, not data integrity monitoring.
       </p>
@@ -470,7 +470,7 @@ export default function OperationsPage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">Operations</h1>
         <p className="text-lg text-muted-foreground">
-          The platform is a demo. It works end-to-end, it deploys, the data is realistic — but
+          The platform is a demo. It works end-to-end, it deploys, the data is realistic, but
           it&apos;s deliberately incomplete for production use. This page documents what would
           change in a real deployment, layer by layer. Some of these are infrastructure
           additions (a database, a scheduler); some are operational practices (alerting,
@@ -513,7 +513,7 @@ export default function OperationsPage() {
         <p>
           None of these are missing in a critical sense. The platform is a demo, and the demo
           works. Each gap is named because production scope is real work that the demo
-          deliberately doesn&apos;t include — naming them up front prevents &quot;why
+          deliberately doesn&apos;t include; naming them up front prevents &quot;why
           doesn&apos;t this do X&quot; questions and signals that the scope was bounded
           deliberately. A reviewer who reads this page should come away with the same
           understanding I had when building: this is what the platform is, and this is what it

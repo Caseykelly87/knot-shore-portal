@@ -9,7 +9,7 @@ import type {
 } from "@/lib/types";
 
 export const metadata = {
-  title: "Detection quality — Knot Shore Portal",
+  title: "Detection quality | Knot Shore Portal",
   description:
     "What the detection layer is measured on, what it is not, and the regression floor for the rules that can be scored against the sim engine's injected anomalies.",
 };
