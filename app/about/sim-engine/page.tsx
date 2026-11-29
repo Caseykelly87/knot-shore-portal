@@ -2,25 +2,27 @@ import Link from "next/link";
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 
 export const metadata = {
-  title: "Simulation engine — Knot Shore Portal",
+  title: "Simulation engine: Knot Shore Portal",
   description:
-    "Architecture overview of the sim engine: determinism, anomaly injection, paired-year generation.",
+    "How the sim engine generates the platform's data: seeding, the three stages, the margin model, injected anomalies and the output contract.",
 };
 
 const STAGE_FLOW_DIAGRAM = `
 graph LR
-  A[CLI invocation<br/>cmd_run / cmd_backfill] --> B[Resolve target dates]
+  A[CLI: run / backfill] --> B[Resolve and check target dates]
   B --> C[For each date]
-  C --> D[generate_day<br/>Stage 1]
-  D --> E{realism<br/>enabled?}
-  E -->|yes| F[realism.adjust<br/>Stage 2]
-  E -->|no| G[Skip realism]
-  F --> H[anomalies.inject<br/>Stage 3]
+  C --> D[Stage 1<br/>base generation]
+  D --> E{realism<br/>source?}
+  E -->|database or fixture| F[Stage 2<br/>economic overlay]
+  E -->|none or --no-realism| G[Skip Stage 2]
+  F --> H[Stage 3<br/>anomaly injection]
   G --> H
-  H --> I[write_daily]
-  I --> J[CSV files written<br/>daily/YYYY/MM/DD/]
+  H --> I[Write DD.partial,<br/>then rename]
+  I --> J[daily/YYYY/MM/DD/]
   C -.-> C
 `;
+
+const code = "bg-muted px-1 rounded";
 
 export default function SimEnginePage() {
   return (
@@ -44,15 +46,15 @@ export default function SimEnginePage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">Simulation engine</h1>
         <p className="text-lg text-muted-foreground">
-          The synthetic data generator for the platform. Produces deterministic store and
-          department-level retail data with injected anomalies and ground-truth labels.
+          The synthetic data generator for the platform: daily store and department sales for 8
+          stores and 10 departments, with injected anomalies and a log of each one.
         </p>
         <p className="text-sm text-muted-foreground">
-          For the reasoning behind specific choices the sim engine relies on, see the{" "}
+          For the reasoning behind specific choices, see the{" "}
           <Link href="/about/decisions" className="underline hover:text-foreground">
             Decisions
           </Link>{" "}
-          page; for the bugs and surprises that shaped it, see{" "}
+          page; for the bugs that shaped them, see{" "}
           <Link href="/about/lessons" className="underline hover:text-foreground">
             Lessons
           </Link>
@@ -63,412 +65,258 @@ export default function SimEnginePage() {
       <section className="space-y-4" id="role">
         <h2 className="text-2xl font-semibold tracking-tight">Role in the platform</h2>
         <p>
-          The sim engine sits at the upstream end of the data pipeline. Its output — a tree of CSV
-          files under <code className="bg-muted px-1 rounded">daily/YYYY/MM/DD/</code> — is the
-          ETL repo&apos;s only input source for the grocery side of its pipeline. Everything
-          downstream (canonical parquets, API responses, portal dashboards) traces back to what
-          the sim engine wrote.
+          The sim engine is the upstream end of the grocery pipeline. It writes a tree of CSV
+          files under <code className={code}>daily/YYYY/MM/DD/</code> (store summaries,
+          department sales and an anomaly log per date) plus dimension files and a promotion
+          schedule. That tree is the ETL&apos;s only grocery input, so every canonical parquet
+          file, API response and portal number traces back to it.
         </p>
         <p>
-          The sim engine is intentionally standalone. It has no web surface, no database, no
-          orchestrator. It runs as a command-line tool, writes CSV files, and exits. Determinism
-          is its central engineering property: the same seed and the same date produces
-          byte-identical output across runs, machines, and operating systems.
+          It is a command-line tool with no web surface and no required database. The same seed
+          and date always produce the same bytes, on any machine and operating system, given the
+          same numpy and pandas versions.
         </p>
       </section>
 
       <section className="space-y-4" id="stage-flow">
-        <h2 className="text-2xl font-semibold tracking-tight">Stage flow within a single day</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">Three stages per date</h2>
+        <MermaidDiagram
+          source={STAGE_FLOW_DIAGRAM}
+          id="sim-engine-stage-flow"
+          title="Sim engine stages for one day, from the CLI command to the written date folder"
+        />
         <p>
-          For each target date, the sim engine runs a three-stage pipeline. The stages are
-          composable but not interchangeable; the order matters.
-        </p>
-        <MermaidDiagram source={STAGE_FLOW_DIAGRAM} id="sim-engine-stage-flow" title="Sim engine stages for one day, from the CLI command to the written date folder" />
-        <p>
-          Stage 1 (<code className="bg-muted px-1 rounded">generate_day</code>) produces the
-          baseline store summaries and department sales for the date — the &quot;what would this
-          store make on this day under nominal conditions&quot; layer. Stage 2 (
-          <code className="bg-muted px-1 rounded">realism.adjust</code>) optionally layers
-          real-world economics onto the base data: multipliers derived from actual FRED and BLS
-          series — food-category CPI, consumer sentiment, the unemployment rate, average wages —
-          nudge sales, margins, and labor cost the way the real economy would. Stage 2 is opt-out
-          via <code className="bg-muted px-1 rounded">--no-realism</code>. Stage 3 (
-          <code className="bg-muted px-1 rounded">anomalies.inject</code>) injects a bounded set
-          of data-integrity anomalies — a net-sales figure that stops reconciling, a missing
-          department row, an impossible margin, a duplicated row — and records the ground truth
-          in{" "}
-          <code className="bg-muted px-1 rounded">anomaly_log.csv</code> alongside the data files.
+          <strong>Stage 1, base generation.</strong> A multiplicative waterfall: each
+          store&apos;s base daily revenue, times each department&apos;s share, times season,
+          weekday, SNAP window, promotion lift, year-over-year growth and noise. It needs no
+          database and knows nothing about the economy.
         </p>
         <p>
-          The ground-truth log is the platform&apos;s detection-quality reference. It is
-          deliberately quarantined — only one file in the entire platform is permitted to read
-          it. See{" "}
-          <a href="#anomaly-log-boundary" className="underline hover:text-foreground">
-            The anomaly_log boundary
-          </a>{" "}
-          below for the reasoning and the honest note about how this boundary was named rather
-          than enforced.
+          <strong>Stage 2, economic overlay.</strong> Monthly series from FRED and BLS become
+          multipliers on sales, department margin and labor cost. Stage 2 draws no random
+          numbers: Stage 1 keeps its noise draws as data, and Stage 2 re-runs the same
+          derivation with them, so with neutral multipliers it returns Stage 1 unchanged. It
+          reads the ETL&apos;s Postgres tables when{" "}
+          <code className={code}>KNOT_SHORE_DB_URL</code> is set, otherwise a bundled fixture,
+          and is skipped with <code className={code}>--no-realism</code>.
+        </p>
+        <p>
+          <strong>Stage 3, anomaly injection.</strong> Each store-day has a 5% chance of one
+          of four structural anomalies, and each one is written to{" "}
+          <code className={code}>anomaly_log.csv</code>. Each date folder is written as{" "}
+          <code className={code}>DD.partial</code> and renamed into place in one step, so a
+          crash never leaves a folder that looks complete.
         </p>
       </section>
 
       <section className="space-y-4" id="determinism">
-        <h2 className="text-2xl font-semibold tracking-tight">Determinism</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">Seeding and determinism</h2>
         <p>
-          The sim engine seeds each generated day with a deterministic function of the global
-          seed and the target date:
+          Every random number comes from its own stream, keyed on four values:
         </p>
         <pre className="bg-muted p-3 rounded text-sm overflow-x-auto">
-          <code>{`date_seed = global_seed + target_date.toordinal()
-rng = np.random.default_rng(date_seed)`}</code>
+          <code>{`rng = np.random.default_rng(
+    SeedSequence([global_seed, date.toordinal(), stage, store_id])
+)`}</code>
         </pre>
         <p>
-          The implication: a date&apos;s output depends only on{" "}
-          <code className="bg-muted px-1 rounded">(global_seed, date)</code>, not on what came
-          before in the run, not on the order of the date list, not on whether realism was
-          enabled for an earlier date. Regenerating any single date in isolation produces the
-          same data as generating it as part of a larger backfill.
+          <code className={code}>stage</code> is a named constant for Stage 1 noise, anomaly
+          injection or the promotion schedule. SeedSequence hashes the whole key, so
+          neighbouring keys give unrelated streams. That gives four properties, each with a test:
         </p>
-        <p>
-          The natural alternative is a single global RNG that walks forward in time, advancing
-          state through each generated date in order. That approach is shorter to write — one{" "}
-          <code className="bg-muted px-1 rounded">np.random.default_rng(global_seed)</code>{" "}
-          at the top of the run — but it cascades. Any fix to the generation logic for
-          2025-08-15 would change every date generated after it, because the RNG state at
-          2025-08-16 would depend on every random draw made on 2025-08-15. Partial regeneration
-          becomes impossible. Fixing a bug on one date invalidates every subsequent date in the
-          canonical window.
-        </p>
-        <p>
-          Per-date seeding sidesteps the cascade. Anomaly injection and the realism layer take
-          the same shape with offset constants —{" "}
-          <code className="bg-muted px-1 rounded">date_seed + 1_000_000</code> for injection,{" "}
-          <code className="bg-muted px-1 rounded">date_seed + 2_000_000</code> for realism — so
-          each stream seeds from its own region of the seed space. The gap between offsets has
-          to exceed the span of date ordinals in play — a constraint the original constants got
-          wrong; the{" "}
-          <Link
-            href="/about/decisions#per-date-deterministic-seeding"
-            className="underline hover:text-foreground"
-          >
-            Decisions page
-          </Link>{" "}
-          tells that story.
-          Backfilling 2024-07-01 produces byte-identical data whether it&apos;s part of a 2024
-          backfill, a 2025 anchor&apos;s T-365 paired generation, or a single-day regeneration.
-          The architectural property is that partial regeneration is safe.
-        </p>
-        <p>
-          This is what makes the paired-year canonical possible. The ETL repo&apos;s 2024-07-01
-          row would have been the same byte sequence whether it was produced by{" "}
-          <code className="bg-muted px-1 rounded">cmd_run --date 2025-07-01</code> (which
-          generates T-365 paired data) or{" "}
-          <code className="bg-muted px-1 rounded">
-            cmd_backfill --start-date 2024-07-01 --days 184
-          </code>
-          . It is also what makes the byte-identical canonical fixture flow possible across
-          repos — a regeneration in the ETL repo produces the same parquet bytes that a fresh
-          regeneration on a clean clone would produce. The full rationale, including the
-          options that were rejected, lives in{" "}
-          <Link
-            href="/about/decisions#per-date-deterministic-seeding"
-            className="underline hover:text-foreground"
-          >
-            Per-date deterministic seeding
-          </Link>{" "}
-          on the Decisions page.
-        </p>
-      </section>
-
-      <section className="space-y-4" id="anomaly-injection">
-        <h2 className="text-2xl font-semibold tracking-tight">Anomaly injection</h2>
-        <p>
-          Stage 3 injects four data-integrity anomaly types — a net-sales figure that stops
-          reconciling with gross minus discounts, a department row silently missing, an
-          impossible gross margin, a duplicated department row — using static, deterministic
-          rules in{" "}
-          <code className="bg-muted px-1 rounded">anomalies.py</code>. Each anomaly type fires
-          with a bounded per-store-day probability; the per-day RNG seeded from{" "}
-          <code className="bg-muted px-1 rounded">date_seed + 1_000_000</code> selects whether
-          and where to fire. Every injection is recorded in{" "}
-          <code className="bg-muted px-1 rounded">anomaly_log.csv</code> alongside the data
-          files, with the type that fired, the store-day it landed on, and a description of
-          the injection.
-        </p>
-        <p>
-          The choice is deliberately not ML-based. The detection layer downstream — five
-          static-band rules over store-day metrics, three department-grain rules, and a rolling
-          z-score baseline, all writing to a shared anomaly schema — needs ground
-          truth to measure recall and false-positive rate against. If the ground truth were learned from a distribution rather than
-          generated from rules, the eval would be measuring &quot;can a learned classifier
-          reproduce a learned distribution&quot; instead of &quot;can these specific rules
-          detect these specific injections.&quot; Static rules keep the question transparent:
-          every injected anomaly traces to a specific rule, and every detection match traces
-          back to the same source.
-        </p>
-        <p>Two properties matter:</p>
-        <ul className="list-disc list-inside space-y-2 text-sm">
+        <ul className="list-disc list-inside space-y-1">
+          <li>A date&apos;s output depends only on the seed and the date, not on what else the run generated or in what order.</li>
+          <li>Seed 43 on one day shares no draws with seed 42 on the next.</li>
+          <li>Adding, removing or reordering a store leaves every other store&apos;s numbers unchanged.</li>
           <li>
-            <strong>Explainability.</strong> Each row in the anomaly log answers what was
-            injected, when, where, and by which rule. That&apos;s the ground truth the eval
-            script compares against — the basis for the recall and false-positive numbers in
-            the detection-quality report.
-          </li>
-          <li>
-            <strong>Reproducibility.</strong> The same{" "}
-            <code className="bg-muted px-1 rounded">(global_seed, date)</code> produces the
-            same anomaly injections, byte-identically. The eval&apos;s recall and FPR metrics
-            are stable across runs, which is what the recall ≥ 0.35 and FPR ≤ 0.10 detection
-            contract depends on.
+            The year-ago folder written by <code className={code}>run</code> is byte-identical
+            to the same date written by <code className={code}>backfill</code>.
           </li>
         </ul>
         <p>
-          The symmetric rationale on the detection side — why the ETL uses static-band rules
-          rather than ML for matching — lives in{" "}
+          Every file is written as UTF-8 with LF line endings on every operating system, so the
+          bytes match between Windows and Linux; a test runs the writers with{" "}
+          <code className={code}>os.linesep</code> set to <code className={code}>\r\n</code> and
+          checks. Two full <code className={code}>init</code> plus{" "}
+          <code className={code}>backfill</code> runs of the canonical window hash to the same
+          value. The guarantee assumes the same numpy and pandas versions, because numpy does not
+          promise identical streams across releases. See{" "}
           <Link
-            href="/about/decisions#static-band-rules-over-ml-for-detection"
+            href="/about/decisions#per-date-deterministic-seeding"
             className="underline hover:text-foreground"
           >
-            Static-band rules over ML for detection
+            Keyed random streams per seed, date, stage and store
           </Link>
           .
+        </p>
+      </section>
+
+      <section className="space-y-4" id="business-model">
+        <h2 className="text-2xl font-semibold tracking-tight">The business model</h2>
+        <ul className="list-disc list-outside pl-5 space-y-2">
+          <li>
+            <strong>Margin.</strong> Cost of goods is charged on the undiscounted price:{" "}
+            <code className={code}>cogs = gross_sales x (1 - margin) - funding x discount</code>.
+            A discount therefore cuts margin, and a 35% loss leader on Grocery sells below cost.
+            Modelling assumption: suppliers fund half of a BOGO discount, because BOGO deals are
+            commonly trade-funded; other promotion types are unfunded. Under that assumption a
+            50% BOGO on Grocery earns about 4% instead of losing money. Chain gross margin is
+            about 33%. Apart from injected anomalies, a department margin is negative only on a
+            promoted loss leader.
+          </li>
+          <li>
+            <strong>Inflation.</strong> Food-at-home CPI raises the average ticket (shelf prices
+            follow CPI, pass-through 1.0) and trims volume slightly (elasticity -0.20), so dollar
+            sales rise with inflation while transactions barely move. Sentiment, unemployment,
+            category CPI and wages each have one stated coefficient, measured against a fixed
+            January 2023 baseline.
+          </li>
+          <li>
+            <strong>Fiscal calendar.</strong> The fiscal year is the ISO 8601 week-numbering
+            year: weeks start Monday, fiscal weeks run 1 to 53, periods follow 4-4-5 with week 53
+            closing period 12, and the fiscal quarter comes from the period. So 2024-12-30 is
+            fiscal 2025, week 1. The supported range, 2023-01-01 to 2030-12-31, starts and ends
+            mid fiscal year.
+          </li>
+          <li>
+            <strong>Promotions</strong> are chain-wide, never cross a month end and never overlap
+            within a department. Store transactions are the sum of department transactions.
+            Holidays are flags only; they do not move sales.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-4" id="anomaly-injection">
+        <h2 className="text-2xl font-semibold tracking-tight">Injected anomalies</h2>
+        <p>The type is chosen by weight when a store-day gets one:</p>
+        <ul className="list-disc list-outside pl-5 space-y-1">
+          <li>
+            <code className={code}>integrity_breach</code> (40%): one department&apos;s net
+            sales shift by $50 to $200, so the department rows no longer add up to the store
+            total.
+          </li>
+          <li>
+            <code className={code}>missing_department</code> (30%): one department row is
+            dropped and the store totals are recomputed without it.
+          </li>
+          <li>
+            <code className={code}>margin_outlier</code> (20%): one department&apos;s cost is
+            set to 5% of net sales, or to 1.05 to 1.30 times net sales.
+          </li>
+          <li>
+            <code className={code}>duplicate_row</code> (10%): one department row is repeated
+            exactly.
+          </li>
+        </ul>
+        <p>
+          All four are structural: they break how the department rows relate to each other or
+          to the store total. None is a change in store-day sales, traffic or labor, so the
+          ETL&apos;s value rules have nothing injected to find, and only its three department
+          rules can be scored against this log. The{" "}
+          <Link href="/about/detection-quality" className="underline hover:text-foreground">
+            detection-quality page
+          </Link>{" "}
+          shows both halves.
         </p>
       </section>
 
       <section className="space-y-4" id="anomaly-log-boundary">
         <h2 className="text-2xl font-semibold tracking-tight">The anomaly_log boundary</h2>
         <p>
-          The anomaly log is the platform&apos;s detection-quality ground truth. Exactly one
-          file in the entire platform may read it: the ETL repo&apos;s{" "}
-          <code className="bg-muted px-1 rounded">scripts/evaluate_detection.py</code>. The ETL
-          package itself must remain importable and runnable without the log existing. The
-          detection code reads the canonical store-day parquet, not the log. The boundary is
-          enforced socially, by file location and naming, not mechanically.
+          <code className={code}>anomaly_log.csv</code> is the answer key. In the ETL only{" "}
+          <code className={code}>scripts/evaluate_detection.py</code> and{" "}
+          <code className={code}>scripts/derive_thresholds.py</code> read it; the detection
+          rules in <code className={code}>src/</code> read only the operational data. A detector
+          that read the answer key would be looking answers up, not detecting.
         </p>
         <p>
-          The temptation to violate this boundary is real. &quot;Just join the anomaly log into
-          the detection output&quot; would make eval trivial — every detection&apos;s
-          ground-truth label would be directly available — and would also defeat the entire
-          purpose of the eval. A detector that reads the answer key isn&apos;t detecting; it&apos;s
-          looking up. The eval script lives in{" "}
-          <code className="bg-muted px-1 rounded">scripts/</code> rather than{" "}
-          <code className="bg-muted px-1 rounded">src/</code> specifically so the boundary is
-          visible in the directory structure: anything in <code className="bg-muted px-1 rounded">src/</code>{" "}
-          is part of the platform; anything in <code className="bg-muted px-1 rounded">scripts/</code>{" "}
-          is operational tooling that runs outside the platform&apos;s normal execution path.
-        </p>
-        <p>
-          I felt the temptation. The eval script lives where it does specifically so I could
-          rationalize &quot;but this is just for measurement&quot; without it leaking into the
-          package. The boundary works because it was named and structurally located, not
-          because of discipline. Nothing automated enforces the rule — a future contributor
-          could violate it and CI would not catch it. If the team grows beyond one engineer or
-          the detection rules grow complex enough that the temptation grows with them, a lint
-          rule or a CI grep check becomes worth adding. See{" "}
+          The boundary is a convention backed by location, not a check: anything in{" "}
+          <code className={code}>scripts/</code> is tooling that runs outside the pipeline, and
+          nothing in CI greps for a violation. It has one honest limit: the threshold script
+          reads the log to exclude injected store-days before setting the bands, so the bands
+          are fitted to the same sim data they are then scored on. See{" "}
           <Link
             href="/about/decisions#anomaly-log-boundary"
             className="underline hover:text-foreground"
           >
             Anomaly_log boundary
-          </Link>{" "}
-          for the full decision and what was rejected.
+          </Link>
+          .
         </p>
       </section>
 
       <section className="space-y-4" id="commands">
         <h2 className="text-2xl font-semibold tracking-tight">Commands</h2>
-        <p>The sim engine has four top-level commands:</p>
-        <ul className="list-disc list-inside space-y-2 text-sm">
+        <p>
+          <code className={code}>python -m knot_shore &lt;command&gt;</code>, with{" "}
+          <code className={code}>--seed</code> (non-negative, default 42) and{" "}
+          <code className={code}>--output</code>:
+        </p>
+        <ul className="list-disc list-outside pl-5 space-y-1">
           <li>
-            <code className="bg-muted px-1 rounded">cmd_init</code> — generates dimension tables
-            (dim_stores, dim_departments, dim_calendar) and the four-year promotion schedule.
-            Idempotent: skips files that already exist. Run once per repo clone.
+            <code className={code}>init</code>: dimension files and the promotion schedule for
+            the whole supported range. Keeps files that exist.
           </li>
           <li>
-            <code className="bg-muted px-1 rounded">cmd_run</code> — daily incremental
-            generation. Default behavior: generates 8 dates per invocation — the anchor date, the
-            6 trailing days, and the same calendar date one year prior.
-            The t-365 mechanism is what enables natural paired-year accumulation when the command
-            is invoked daily.
+            <code className={code}>run --date</code>: 8 date folders, the anchor, the 6 days
+            before it and the same date a year earlier, plus store reports for the anchor.
           </li>
           <li>
-            <code className="bg-muted px-1 rounded">cmd_backfill</code> — contiguous historical
-            range with no t-365 paired generation. The range is anchored with one of{" "}
-            <code className="bg-muted px-1 rounded">--start-date</code> or{" "}
-            <code className="bg-muted px-1 rounded">--end-date</code> (mutually exclusive) and
-            sized with <code className="bg-muted px-1 rounded">--days</code>; when neither edge is
-            given, the canonical 2024-01-01 through 2025-12-31 window is used.
+            <code className={code}>backfill</code>: a contiguous range; with no dates it writes
+            the canonical window, 2024-01-01 to 2025-12-31.
           </li>
           <li>
-            <code className="bg-muted px-1 rounded">cmd_reports</code> — (re-)generates the
-            per-store human-readable reports for a date that already has daily data on disk.
+            <code className={code}>reports --date</code>: re-renders store reports for a date
+            that already has data.
           </li>
         </ul>
+        <p>
+          A date outside the supported range, or past the output folder&apos;s own calendar, is
+          refused before anything is written, with exit status 2.
+        </p>
       </section>
 
       <section className="space-y-4" id="code-organization">
         <h2 className="text-2xl font-semibold tracking-tight">Code organization</h2>
         <p>
-          Source under <code className="bg-muted px-1 rounded">src/knot_shore/</code>. Tests
-          under <code className="bg-muted px-1 rounded">tests/</code>. Module responsibilities:
-        </p>
-        <ul className="list-disc list-inside space-y-1 text-sm">
-          <li>
-            <code className="bg-muted px-1 rounded">cli.py</code> — argument parsing, command
-            dispatch, the three command functions, the shared{" "}
-            <code className="bg-muted px-1 rounded">_run_pipeline</code> helper
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">config.py</code> — store and department
-            configurations (8 stores, 10 departments), trade-area-profile parameters, baseline
-            revenue values
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">sales_generator.py</code> — Stage 1 (baseline
-            daily generation) using factors and seeded RNGs
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">factors.py</code> — deterministic per-date
-            multipliers: seasonality, day-of-week effects, holiday adjustments, trend
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">realism.py</code> — Stage 2 (optional realism
-            layer) with the <code className="bg-muted px-1 rounded">--no-realism</code> opt-out
-            path
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">anomalies.py</code> — Stage 3 anomaly
-            injection with bounded rates and ground-truth labels
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">output.py</code> — CSV writers,
-            directory layout (<code className="bg-muted px-1 rounded">daily/YYYY/MM/DD/</code>)
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">dimensions.py</code> — dim_stores,
-            dim_departments, dim_calendar generators
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">promotions.py</code> — promotion schedule
-            generation (used as input by{" "}
-            <code className="bg-muted px-1 rounded">cmd_init</code>)
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">reports.py</code> — per-store human-readable
-            reports written by <code className="bg-muted px-1 rounded">cmd_run</code> for the
-            anchor date only
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">date_resolver.py</code> — eight-date resolver
-            for <code className="bg-muted px-1 rounded">cmd_run</code> (anchor plus the six
-            trailing days plus the calendar-matched date one year prior)
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">observability.py</code> — structlog
-            configuration shared across CLI commands
-          </li>
-        </ul>
-      </section>
-
-      <section className="space-y-4" id="not-simulated">
-        <h2 className="text-2xl font-semibold tracking-tight">
-          What the sim engine doesn&apos;t simulate
-        </h2>
-        <p>
-          The scope is deliberately bounded. Several plausible features were considered and
-          left out:
-        </p>
-        <ul className="list-disc list-inside space-y-2 text-sm">
-          <li>
-            <strong>SKU-level data.</strong> Only department aggregates. SKU-level would
-            require storage and UI affordances out of proportion to the audience (regional
-            managers, not category buyers).
-          </li>
-          <li>
-            <strong>Supply chain.</strong> No upstream inventory effects, no truck-arrival
-            noise, no stockouts. Sales are modeled as direct functions of demand factors, not
-            as <code className="bg-muted px-1 rounded">min(demand, inventory)</code>.
-          </li>
-          <li>
-            <strong>Customer demographics.</strong> No per-customer segmentation, no loyalty
-            data, no basket-level customer attribution. The unit of analysis is the
-            store-day-department.
-          </li>
-          <li>
-            <strong>Real-time POS feeds.</strong> Batch daily-grain only. The decision to
-            operate at daily grain is platform-wide, not just sim-engine-specific.
-          </li>
-          <li>
-            <strong>Multi-channel sales.</strong> No online vs. in-store split. All sales flow
-            through one channel.
-          </li>
-          <li>
-            <strong>Promotional planning workflows.</strong> Promotions are generated by{" "}
-            <code className="bg-muted px-1 rounded">cmd_init</code> and apply to the data; the
-            sim engine does not model the workflow of authoring or approving a promo.
-          </li>
-        </ul>
-        <p>
-          Each of these would add complexity that doesn&apos;t earn its keep against the
-          platform&apos;s stated audience and questions. The scope of what&apos;s modeled is
-          the scope of what stakeholder dashboards in this audience class actually need.
+          Source under <code className={code}>src/knot_shore/</code>:{" "}
+          <code className={code}>cli.py</code> (the four commands),{" "}
+          <code className={code}>seeding.py</code> (stream keys),{" "}
+          <code className={code}>sales_generator.py</code> and{" "}
+          <code className={code}>factors.py</code> (Stage 1),{" "}
+          <code className={code}>realism.py</code> (Stage 2),{" "}
+          <code className={code}>anomalies.py</code> (Stage 3),{" "}
+          <code className={code}>output.py</code> (CSV writing and atomic folders),{" "}
+          <code className={code}>dimensions.py</code>,{" "}
+          <code className={code}>promotions.py</code>,{" "}
+          <code className={code}>reports.py</code>,{" "}
+          <code className={code}>date_resolver.py</code>,{" "}
+          <code className={code}>observability.py</code> and{" "}
+          <code className={code}>config.py</code> (stores, departments, coefficients, range).
         </p>
       </section>
 
-      <section className="space-y-4" id="schema-deferred">
-        <h2 className="text-2xl font-semibold tracking-tight">Schema additions deferred</h2>
+      <section className="space-y-4" id="scope">
+        <h2 className="text-2xl font-semibold tracking-tight">What it does not simulate</h2>
         <p>
-          Two columns sit just outside the current store-day schema:{" "}
-          <code className="bg-muted px-1 rounded">labor_hours</code> and{" "}
-          <code className="bg-muted px-1 rounded">active_drawers</code>. Both are reasonable
-          additions to the sim engine&apos;s daily output and to the ETL&apos;s canonical
-          schema; neither is in scope today.
-        </p>
-        <p>
-          <code className="bg-muted px-1 rounded">labor_hours</code> would pair with the
-          existing <code className="bg-muted px-1 rounded">labor_cost</code> column. Together
-          they make scheduling-vs-actual variance detectable as a new signal: a store whose
-          hours track demand while cost overshoots suggests overtime drift; the reverse
-          suggests understaffing. The sim engine would generate hours deterministically from a
-          per-store staffing model parameterized similarly to the existing trade-area profiles,
-          the ETL schema would absorb the new column, and the band-rules layer would gain a
-          labor-hours rule that fires alongside the existing labor-cost-pct band.
-        </p>
-        <p>
-          <code className="bg-muted px-1 rounded">active_drawers</code> would carry the count of
-          registers open per store-day. Paired with{" "}
-          <code className="bg-muted px-1 rounded">transactions</code>, it makes
-          lane-utilization patterns visible: low drawers against high transactions points at
-          a bottleneck; high drawers against low transactions points at excess capacity. The
-          detection layer would gain a structural rule on the ratio, in the same shape as the
-          existing department_coverage rule.
-        </p>
-        <p>
-          Both are bounded extensions — schema columns, deterministic generators, one rule each
-          — rather than reshapes of the existing data model. They stay deferred because the
-          current schema already supports the operational questions the dashboards answer.
-          These are second-order capabilities, not first-order ones.
+          SKU-level data, supply chain and stockouts, customer demographics, real-time point of
+          sale, online sales and promotion planning workflows are out of scope. The unit is the
+          store-day-department, which is what the dashboards need. Two store-day columns, labor
+          hours and active registers, would make scheduling and lane-utilization rules possible
+          and are deliberately not generated.
         </p>
       </section>
 
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          The sim engine&apos;s test coverage emphasizes determinism and the stage-pipeline
-          contracts: a test that asserts byte-identity across two successive runs of the same
-          seed is the most important property the suite verifies.
-        </p>
-        <p>
-          The anomaly injection rate is bounded and asserted in tests against a tolerance, which
-          protects against accidental drift in the injection mechanism. Determinism tests also
-          cover the realism layer&apos;s opt-out path:{" "}
-          <code className="bg-muted px-1 rounded">--no-realism</code> must produce the same
-          baseline data that the un-flagged run produces before realism touches it.
-        </p>
-        <p>
-          Determinism tests caught one of the platform&apos;s most interesting bugs — a
-          cross-platform test failure that turned out to depend on which Python packages were
-          installed in CI, not on anything the sim engine did or didn&apos;t do. The fix was
-          twelve lines; the diagnosis took longer. Full story:{" "}
+          pytest on Python 3.12 with a 90% coverage floor in CI. The tests hold the seeding
+          properties above, byte identity of two full runs, LF output under a Windows line
+          separator, the output contract the ETL reads, injection rates within a tolerance, and
+          that Stage 2 with neutral multipliers returns Stage 1 unchanged. Tests that need the
+          database extra are skipped in CI. One of the platform&apos;s more instructive bugs
+          was a seeding test that failed only in CI because a skipped test file had been doing
+          another file&apos;s cleanup:{" "}
           <Link
             href="/about/lessons#the-cross-platform-seeding-test-that-wasn-t-actually-a-seeding-bug"
             className="underline hover:text-foreground"
