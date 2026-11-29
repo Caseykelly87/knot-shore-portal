@@ -3,10 +3,17 @@
   "version": "1.0.0",
   "grocery_pipeline": {
     "status": "healthy",
-    "mode": "offline"
+    "mode": "fixture",
+    "files": {
+      "store_daily_metrics": { "source": "fixture", "readable": true },
+      "department_daily_metrics": { "source": "fixture", "readable": true },
+      "anomaly_flags": { "source": "fixture", "readable": true },
+      "dim_stores": { "source": "fixture", "readable": true },
+      "detection_quality": { "source": "fixture", "readable": true }
+    }
   },
   "macro_pipeline": {
-    "status": "not_used",
-    "reason": "the portal does not read macro data"
+    "status": "not_configured",
+    "reason": "The portal does not read macro data."
   }
 }

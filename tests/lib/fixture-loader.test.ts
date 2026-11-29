@@ -75,14 +75,14 @@ describe("fixture loaders", () => {
 
   it("loadHealthFixture reports the portal's own offline health", () => {
     // Business-correctness: in offline mode the portal depends only on
-    // its bundled fixtures, so the envelope reports healthy, names the
-    // offline mode, and marks the macro pipeline as not used rather
-    // than unavailable. No field may carry a filesystem path.
+    // its bundled fixtures, so the envelope has the API's /health shape
+    // with every grocery file read from a fixture and readable, and the
+    // macro pipeline not configured (the portal never reads it).
     const data = loadHealthFixture();
     expect(data.status).toBe("healthy");
     expect(data.grocery_pipeline.status).toBe("healthy");
-    expect(data.grocery_pipeline.mode).toBe("offline");
-    expect(data.grocery_pipeline.canonical_path).toBeUndefined();
-    expect(data.macro_pipeline.status).toBe("not_used");
+    expect(data.grocery_pipeline.mode).toBe("fixture");
+    expect(Object.values(data.grocery_pipeline.files).every((f) => f.readable)).toBe(true);
+    expect(data.macro_pipeline.status).toBe("not_configured");
   });
 });

@@ -38,17 +38,17 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Two-mode demo as first-class",
         problem:
-          "Configuration mistakes are common. A partial config — three of four paths set — shouldn't yield a half-broken API where some endpoints work and others 500. It should either work entirely or transparently fall back. Separately, the platform needs a coherent story for \"how do I see this run\" — a clone-and-demo path that works without infrastructure alongside a production path that uses live data.",
+          "The platform needs a clone-and-demo path that works without infrastructure alongside a production path that reads live data, and a deployment that is partly configured must not look fully configured.",
         decision:
-          "Both the API and the portal support offline mode (bundled fixtures) and online mode (live data) as production-ready paths. On the API, mode resolution is all-or-nothing: the four grocery file-path env vars (`STORE_METRICS_PATH`, `ANOMALY_FLAGS_PATH`, `DEPARTMENT_METRICS_PATH`, `DIM_STORES_PATH`) must all resolve to readable files for live mode to engage; otherwise the API serves bundled fixtures. The `resolved_*_path` properties on the Settings model check `Path(...).is_file()` per-property; `grocery_data_source` returns \"live\" only when all four resolve. The `/health` endpoint reports the current mode so an operator can see it. Neither mode is degraded; both serve the same dashboards with the same shape.",
+          "Both the API and the portal support offline mode (bundled fixtures) and online mode (live data). On the API each of the five grocery files resolves on its own: if its `*_PATH` variable (`STORE_METRICS_PATH`, `DEPARTMENT_METRICS_PATH`, `ANOMALY_FLAGS_PATH`, `DIM_STORES_PATH`, `DETECTION_QUALITY_PATH`) points at an existing file it is read live, otherwise the bundled copy is read. `/health` lists each file's source and whether it parses, plus an overall mode of `live`, `fixture` or `mixed`, and the startup log line warns whenever the mode is not `live`. The portal switches on `API_MODE`: offline imports its JSON fixtures, online proxies the API.",
         rejected:
-          "Per-endpoint mode resolution — would let some endpoints serve live data while others served fixtures, confusing to debug. Failing loudly on partial config — would block local dev where you might want to point only one path at a custom file. Live-only operation — operationally fragile for a demo.",
+          "All-or-nothing resolution (live only when every path is set), which silently served fixtures for a file that was configured correctly. Failing at startup on partial config, which would block local work that points one path at a custom file. Live-only operation, which is fragile for a demo.",
         cost:
-          "Two code paths to maintain in route handlers and config. Mode selection logic in two places (API config, portal route handlers). A misconfigured live deployment looks indistinguishable from an intentional fixture deployment unless you check `/health` — an operator who set three of four paths might not realize the API silently fell back.",
+          "Two code paths to maintain in the portal's fetchers and route handlers. A mixed deployment is legal, so correctness depends on someone reading `/health` or the startup warning.",
         revisitWhen:
-          "At any production scale where silent fallback would be a critical operational concern. Production deploys should be configured to fail loudly on missing config; the all-or-nothing pattern is a demo-mode convenience. If the maintenance burden of dual modes ever exceeds the demo-portability benefit, the modes can collapse to one.",
+          "At any scale where a mixed deployment would be a real incident: there, production should refuse to start unless the mode is `live`.",
         honestNote:
-          "The choice I rejected — \"fail loudly\" — would have been correct in production but wrong for a demo. The current behavior makes the dual-mode story cleaner for reviewers but is the wrong default for real use. The production-scale answer is [alerting on operational signals](/about/operations#alerting-on-operational-signals) rather than silent fallback.",
+          "Per-file fallback is the right default for a demo and a risky one for production. The production answer is [alerting on operational signals](/about/operations#alerting-on-operational-signals), keyed on `mode` not being `live`.",
       },
       {
         title: "Offline mode as the public-deploy default",

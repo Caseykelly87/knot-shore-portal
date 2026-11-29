@@ -1,10 +1,10 @@
 /**
  * Helpers for the portal's /api/health route.
  *
- * The upstream API's health body includes the directory it reads its
- * parquet files from. That is useful on the API's own host and
- * meaningless, or worse, a leak of the host's directory layout, once it
- * is relayed by a public portal. stripPathFields removes every key that
+ * The API's /health carries no filesystem paths, but versions before
+ * the per-file report included the directory the parquet files were
+ * read from. A public portal relaying such a body would publish the
+ * host's directory layout, so stripPathFields removes every key that
  * ends in `_path`, at any depth, and leaves the rest of the body as is.
  */
 

@@ -233,6 +233,34 @@ describe("proxy route handlers (parameterized)", () => {
     });
   });
 
+  describe("upstream client errors", () => {
+    it("passes a 400 for an inverted date range through instead of falling back", async () => {
+      // The API answers 400 when start_date is after end_date. That is
+      // the caller's error, not an outage, so the portal must relay it
+      // rather than serve the fixture as if the upstream were down.
+      vi.stubEnv("API_MODE", "online");
+      vi.stubEnv("API_BASE_URL", "http://upstream.test");
+      const detail = { detail: "start_date must be on or before end_date." };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response(JSON.stringify(detail), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          }),
+        ),
+      );
+      const req = new NextRequest(
+        "http://localhost/api/store-metrics?start_date=2025-02-01&end_date=2025-01-01",
+      );
+      const res = await storeMetricsGET(req);
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual(detail);
+      expect(res.headers.get("X-Data-Source")).toBeNull();
+    });
+  });
+
   describe("metrics counter", () => {
     it("increments portal_requests_total for the route on each call", async () => {
       vi.stubEnv("API_MODE", "offline");

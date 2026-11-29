@@ -91,57 +91,55 @@ export default function ApiPage() {
           neither mode is a degraded fallback.
         </p>
         <p>
-          For grocery data, the API supports two modes per data source:{" "}
-          <strong>fixtures</strong> (default, reads bundled parquets at{" "}
-          <code className="bg-muted px-1 rounded">app/fixtures/</code>) and <strong>live</strong>{" "}
-          (reads parquets at configured paths, e.g., a mounted volume in a container
-          deployment). The four grocery paths —{" "}
+          Each of the five grocery files resolves on its own. If its{" "}
+          <code className="bg-muted px-1 rounded">*_PATH</code> variable (
           <code className="bg-muted px-1 rounded">STORE_METRICS_PATH</code>,{" "}
           <code className="bg-muted px-1 rounded">DEPARTMENT_METRICS_PATH</code>,{" "}
           <code className="bg-muted px-1 rounded">ANOMALY_FLAGS_PATH</code>,{" "}
-          <code className="bg-muted px-1 rounded">DIM_STORES_PATH</code> — resolve
-          independently per-property, but the platform-wide mode label only reports{" "}
-          <code className="bg-muted px-1 rounded">live</code> when all four resolve to readable
-          files. Partial config falls back transparently to the bundled fixtures.
-        </p>
-        <p>
-          The mechanism is a <code className="bg-muted px-1 rounded">resolved_*_path</code>{" "}
-          property pattern in <code className="bg-muted px-1 rounded">app/core/config.py</code>:
+          <code className="bg-muted px-1 rounded">DIM_STORES_PATH</code>,{" "}
+          <code className="bg-muted px-1 rounded">DETECTION_QUALITY_PATH</code>) points at an
+          existing file, that file is read (source <code className="bg-muted px-1 rounded">live</code>);
+          otherwise the bundled copy in{" "}
+          <code className="bg-muted px-1 rounded">app/fixtures/</code> is read (source{" "}
+          <code className="bg-muted px-1 rounded">fixture</code>). The overall mode is{" "}
+          <code className="bg-muted px-1 rounded">live</code> when all five are live,{" "}
+          <code className="bg-muted px-1 rounded">fixture</code> when none is, and{" "}
+          <code className="bg-muted px-1 rounded">mixed</code> otherwise. The resolution lives in
+          one method in <code className="bg-muted px-1 rounded">app/core/config.py</code>:
         </p>
         <pre className="bg-muted p-3 rounded text-sm overflow-x-auto">
-          <code>{`@property
-def resolved_store_metrics_path(self) -> str:
-    """Live STORE_METRICS_PATH if it points at a readable file,
-    else the bundled fixture."""
-    if self.STORE_METRICS_PATH and Path(self.STORE_METRICS_PATH).is_file():
-        return self.STORE_METRICS_PATH
-    return f"{self.GROCERY_FIXTURES_DIR}/store_daily_metrics.parquet"`}</code>
+          <code>{`def grocery_file(self, name: str) -> tuple[str, str]:
+    spec = GROCERY_FILES[name]
+    live = getattr(self, spec.setting)
+    if live and Path(live).is_file():
+        return live, "live"
+    return f"{self.GROCERY_FIXTURES_DIR}/{spec.filename}", "fixture"`}</code>
         </pre>
         <p>
-          A production deployment would set all four paths as environment variables pointing at
-          a mounted canonical volume; <code className="bg-muted px-1 rounded">/health</code>{" "}
-          would then report{" "}
-          <code className="bg-muted px-1 rounded">grocery_pipeline.mode: &quot;online&quot;</code>{" "}
-          alongside its{" "}
-          <code className="bg-muted px-1 rounded">canonical_path</code>. An operator would{" "}
+          A partial configuration therefore serves some files live and the rest from fixtures,
+          and says so: the startup log line{" "}
+          <code className="bg-muted px-1 rounded">grocery_data_source</code> is a warning
+          whenever the mode is not <code className="bg-muted px-1 rounded">live</code>, and{" "}
+          <code className="bg-muted px-1 rounded">/health</code> lists every file. An operator
+          would{" "}
           <Link
             href="/about/operations#alerting-on-operational-signals"
             className="underline hover:text-foreground"
           >
             alert
           </Link>{" "}
-          if the same deployment ever flipped back to{" "}
-          <code className="bg-muted px-1 rounded">mode: &quot;offline&quot;</code> — the
-          canonical sign of a misconfigured deployment that silently fell back to bundled
-          fixtures.
+          on a production deployment whose mode is anything but{" "}
+          <code className="bg-muted px-1 rounded">live</code>.
         </p>
         <p>
-          The current envelope is pipeline-split. Top-level{" "}
-          <code className="bg-muted px-1 rounded">status</code> is{" "}
-          <code className="bg-muted px-1 rounded">healthy</code>,{" "}
-          <code className="bg-muted px-1 rounded">degraded</code>, or{" "}
-          <code className="bg-muted px-1 rounded">unhealthy</code> (HTTP 200 for the first two,
-          503 for the third) with per-pipeline objects underneath:
+          <code className="bg-muted px-1 rounded">/health</code> reports each pipeline
+          separately. Top-level <code className="bg-muted px-1 rounded">status</code> is{" "}
+          <code className="bg-muted px-1 rounded">unhealthy</code> (HTTP 503) when any grocery
+          file is missing or cannot be parsed, <code className="bg-muted px-1 rounded">degraded</code>{" "}
+          (HTTP 200) when a configured macro database does not answer, and{" "}
+          <code className="bg-muted px-1 rounded">healthy</code> otherwise. A macro database
+          that is not configured at all does not degrade the status. The payload never contains
+          a filesystem path:
         </p>
         <pre className="bg-muted p-3 rounded text-sm overflow-x-auto">
           <code>{`{
@@ -149,15 +147,29 @@ def resolved_store_metrics_path(self) -> str:
   "version": "1.0.0",
   "grocery_pipeline": {
     "status": "healthy" | "unavailable",
-    "mode": "online" | "offline",
-    "canonical_path": "app/fixtures"
+    "mode": "live" | "fixture" | "mixed",
+    "files": {
+      "store_daily_metrics": { "source": "live" | "fixture", "readable": true },
+      "department_daily_metrics": { ... },
+      "anomaly_flags": { ... },
+      "dim_stores": { ... },
+      "detection_quality": { ... }
+    }
   },
   "macro_pipeline": {
-    "status": "healthy" | "unavailable",
-    "reason": "string when unavailable"
+    "status": "healthy" | "unavailable" | "not_configured",
+    "reason": "present unless healthy"
   }
 }`}</code>
         </pre>
+        <p>
+          &quot;Readable&quot; is a cheap probe: the parquet footer parses, or the JSON does.
+          The portal&apos;s own <code className="bg-muted px-1 rounded">/api/health</code>{" "}
+          relays this body in online mode. In offline mode, which is what the public deployment
+          runs, it serves a hand-written body of the same shape: every file from a fixture and
+          readable, and the macro pipeline <code className="bg-muted px-1 rounded">not_configured</code>{" "}
+          because the portal never reads macro data.
+        </p>
         <p>
           The bundled fixtures themselves are byte-identical to the ETL repo&apos;s canonical
           parquets — same file size, same SHA-256, same row count. The integrity is verifiable
@@ -268,7 +280,7 @@ def resolved_store_metrics_path(self) -> str:
           <EndpointRow
             method="GET"
             path="/health"
-            body="Pipeline-split liveness check. Returns top-level status (healthy/degraded/unhealthy) plus per-pipeline objects: grocery (status, mode online/offline, canonical_path) and macro (status, reason when unavailable). HTTP 200 for healthy or degraded, 503 for unhealthy."
+            body="Pipeline-split health check: top-level status (healthy/degraded/unhealthy), grocery status, mode (live/fixture/mixed) and each file's source and readability, macro status with a reason. HTTP 200 for healthy or degraded, 503 for unhealthy. No filesystem paths."
           />
           <EndpointRow
             method="GET"

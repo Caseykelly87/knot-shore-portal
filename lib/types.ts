@@ -60,18 +60,30 @@ export interface DashboardSummary {
   daily_sales_trend: DailySalesPoint[];
 }
 
-export interface HealthPipeline {
-  status: string;
-  mode?: string;
-  canonical_path?: string;
+/** Where the API read one grocery file from, and whether it parses. */
+export interface HealthFile {
+  source: "live" | "fixture";
+  readable: boolean;
+}
+
+export interface GroceryHealth {
+  status: "healthy" | "unavailable";
+  /** "live" when every file is a live path, "fixture" when none is, "mixed" otherwise. */
+  mode: "live" | "fixture" | "mixed";
+  files: Record<string, HealthFile>;
+}
+
+export interface MacroHealth {
+  status: "healthy" | "unavailable" | "not_configured";
   reason?: string;
 }
 
+/** Mirrors the API's GET /health. The payload never carries filesystem paths. */
 export interface Health {
-  status: string;
+  status: "healthy" | "degraded" | "unhealthy";
   version: string;
-  grocery_pipeline: HealthPipeline;
-  macro_pipeline: HealthPipeline;
+  grocery_pipeline: GroceryHealth;
+  macro_pipeline: MacroHealth;
 }
 
 export interface DimStore {
