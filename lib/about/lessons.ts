@@ -97,7 +97,7 @@ export const LESSONS: LessonEntry[] = [
   {
     title: "The recharts v3 release that broke everything for an afternoon",
     whatHappened: [
-      "I was installing fresh dependencies in the portal and recharts updated from v2.x to v3.0. The TopStoresChart and SalesTrendChart immediately stopped rendering — recharts v3 dropped support for the `<XAxis dataKey={...} />` pattern in favor of explicit value accessors. Build was green. Tests passed. Runtime showed blank rectangles where charts should be.",
+      "I was installing fresh dependencies in the portal and recharts updated from v2.x to v3.0. The TopStoresChart and SalesTrendChart stopped rendering: v3 is a major release with breaking changes, and the charts relied on v2 behaviour. Build was green. Tests passed. Runtime showed blank rectangles where charts should be.",
     ],
     howIHandledIt: [
       "Visual inspection caught it. The dashboard loaded with empty boxes where the top-stores and sales-trend charts should have been. The tests didn't catch it because charts aren't unit-tested (asserting against recharts internals is too fragile across versions).",
@@ -105,7 +105,7 @@ export const LESSONS: LessonEntry[] = [
     ],
     whatItTaught: [
       "Charts are the part of a React app most likely to silently break on dependency updates because their failure mode is \"renders nothing\" rather than \"throws an error.\" Caret-range version pins on chart libraries are riskier than caret-range on most other deps.",
-      "The decision to not unit-test the charts is now load-bearing in a way I didn't fully appreciate at the time — visual review is the only safety net. A visual regression test (Percy, Chromatic) or even Playwright screenshot diffs would have caught this at PR time instead of at \"wait, why is the chart empty\" time. I haven't added one because the visual surface is small (three charts, two pages), but as the surface grows, the case for visual testing grows with it.",
+      "The decision to not unit-test the charts is now load-bearing in a way I didn't fully appreciate at the time — visual review is the only safety net. A visual regression test (Percy, Chromatic) or even Playwright screenshot diffs would have caught this at PR time instead of at \"wait, why is the chart empty\" time. The portal now has eight components that draw with recharts, across five pages, and still no visual test; that gap is the honest cost of the pin.",
     ],
   },
   {
@@ -146,7 +146,7 @@ export const LESSONS: LessonEntry[] = [
   {
     title: "The streaming bug where 404 returned 200",
     whatHappened: [
-      "The `/stores/[id]` page calls `notFound()` from `next/navigation` for invalid IDs (anything outside 1-8) or fetch failures. The behavior is supposed to be: render the closest `not-found.tsx` UI and serve a 404 HTTP status.",
+      "The `/stores/[id]` page calls `notFound()` from `next/navigation` when the id is not a store in the data. (It used to do the same on any fetch failure; those now go to the route's error boundary instead.) The behavior is supposed to be: render the closest `not-found.tsx` UI and serve a 404 HTTP status.",
       "What actually happened in Next.js 14 RSC streaming: the not-found UI rendered correctly, but the HTTP response status was 200. The client got the right page; the response code was wrong.",
       "Why it happened: known Next.js 14 RSC streaming behavior. When `notFound()` is called after streaming has already started (which it has, in any server component that does anything before the validation), the response headers are already sent. Next.js can't retroactively change the status code.",
     ],
