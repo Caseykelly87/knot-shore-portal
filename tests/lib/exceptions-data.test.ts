@@ -88,11 +88,11 @@ describe("shapeExceptionsData", () => {
   };
 
   const sampleDimStores = [
-    { store_id: 1, store_name: "Knot Shore — Kirkwood" },
-    { store_id: 2, store_name: "Knot Shore — Chesterfield" },
-    { store_id: 3, store_name: "Knot Shore — Oakville" },
-    { store_id: 4, store_name: "Knot Shore — Central West End" },
-    { store_id: 5, store_name: "Knot Shore — Soulard" },
+    { store_id: 1, store_name: "Knot Shore - Kirkwood" },
+    { store_id: 2, store_name: "Knot Shore - Chesterfield" },
+    { store_id: 3, store_name: "Knot Shore - Oakville" },
+    { store_id: 4, store_name: "Knot Shore - Central West End" },
+    { store_id: 5, store_name: "Knot Shore - Soulard" },
   ];
 
   it("returns all rows from the input", () => {
@@ -103,7 +103,7 @@ describe("shapeExceptionsData", () => {
   it("attaches store_name to each row from dim_stores", () => {
     const shaped = shapeExceptionsData(sampleAnomalies, sampleDimStores);
     const kirkwoodRow = shaped.rows.find((r) => r.storeId === 1);
-    expect(kirkwoodRow?.storeName).toBe("Knot Shore — Kirkwood");
+    expect(kirkwoodRow?.storeName).toBe("Knot Shore - Kirkwood");
   });
 
   it("falls back to synthesized name when store missing from dim_stores", () => {
@@ -186,6 +186,46 @@ describe("shapeExceptionsData", () => {
     );
     expect(critRow?.severity).toBe("critical");
     expect(critRow?.description).toBe("Actual $50,215 (4.02σ from 28-day baseline $70,707)");
+  });
+
+  it("formats gross_margin_band and department_coverage rows in their own units", () => {
+    // These two rules are 158 of the 343 canonical flags. Margin is a
+    // fraction and coverage a row count; neither is a dollar amount.
+    const shaped = shapeExceptionsData(
+      {
+        total: 2,
+        limit: 200,
+        offset: 0,
+        items: [
+          {
+            date: "2024-01-03",
+            store_id: 6,
+            rule_id: "gross_margin_band",
+            actual_value: -0.1618,
+            expected_low: 0.15,
+            expected_high: 0.62,
+            distance_from_band: 0.3118,
+            severity_score: 1.33,
+            severity_level: "warning",
+          },
+          {
+            date: "2024-01-08",
+            store_id: 1,
+            rule_id: "department_coverage",
+            actual_value: 9,
+            expected_low: 10,
+            expected_high: 10,
+            distance_from_band: 1,
+            severity_score: 1.0,
+            severity_level: "warning",
+          },
+        ],
+      },
+      sampleDimStores,
+    );
+    const byRule = Object.fromEntries(shaped.rows.map((r) => [r.ruleId, r.description]));
+    expect(byRule.gross_margin_band).toBe("Actual -16.2% (expected 15.0%–62.0%)");
+    expect(byRule.department_coverage).toBe("9 department rows (expected 10)");
   });
 
   it("returns metadata about the dataset", () => {

@@ -15,9 +15,7 @@ On Windows PowerShell:
     $env:API_REPO = "C:\\path\\to\\economic-data-api"
     C:\\path\\to\\api\\venv\\Scripts\\python.exe scripts\\regenerate_offline_fixtures.py
 
-If API_REPO is not set, the script defaults to
-C:\\Users\\Casey\\Desktop\\A\\economic-data-api\\economic-data-api,
-which is the local checkout path on the maintainer's machine.
+API_REPO is required: the script exits with a message when it is not set.
 
 The script imports the API's FastAPI app via sys.path, wraps it in
 FastAPI's TestClient, and writes one JSON file per endpoint into the
@@ -26,22 +24,22 @@ economic-data-api/app/fixtures/ are the source of truth.
 
 Endpoints captured (matches the TypeScript capture-fixtures.ts):
 
-  /health                      single,    skipped DB-degraded JSON
   /store-metrics               paginated, full canonical
   /anomalies                   paginated, full canonical
   /dashboard-summary           single,    fixed 2025 window
   /department-metrics          paginated, full canonical
   /dim-stores                  array,     8 store rows
+  /insights/detection-quality  single,    scored/unscored rules + floor verdict
 
 Paginated endpoints are captured at the full canonical window with no
 date filter; dashboard-summary is the one deliberate exception, pinned
-to calendar 2025 — the dashboard's recent period — as a fixed KPI
-canary. See scripts/README.md for the regeneration workflow and
-post-capture verification steps.
+to calendar 2025 as a fixed KPI canary. See scripts/README.md for the
+regeneration workflow and post-capture verification steps.
 
-DB env vars are forced to a non-routable host so the API never reaches
-RDS. The /health endpoint depends on the DB and therefore returns
-503/degraded under this configuration, matching the existing health.json.
+Database settings are removed from the environment; no captured endpoint
+reads the macro database. /health is deliberately not captured: it
+describes the API process, not the portal. The portal's
+fixtures/health.json is maintained by hand; see scripts/README.md.
 """
 
 from __future__ import annotations
@@ -51,18 +49,15 @@ import os
 import sys
 from pathlib import Path
 
-API_REPO = os.environ.get(
-    "API_REPO",
-    r"C:\Users\Casey\Desktop\A\economic-data-api\economic-data-api",
-)
+API_REPO = os.environ.get("API_REPO")
+if not API_REPO:
+    sys.exit("Set API_REPO to the economic-data-api checkout (the folder containing app/).")
 
-# Force the DB to a non-routable host so the API never reaches RDS.
-# These must be set BEFORE the API's pydantic settings load.
-os.environ["DB_HOST"] = "127.0.0.1"
-os.environ["DB_PORT"] = "1"
-os.environ["DB_NAME"] = "unused"
-os.environ["DB_USER"] = "unused"
-os.environ["DB_PASSWORD"] = "unused"
+# The macro database is optional in the API and none of the captured
+# endpoints use it, so make sure no database settings leak in from the
+# environment.
+for var in ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD"):
+    os.environ.pop(var, None)
 
 # Point GROCERY_FIXTURES_DIR at the API's bundled parquets explicitly.
 os.environ["GROCERY_FIXTURES_DIR"] = str(Path(API_REPO) / "app" / "fixtures")
@@ -73,6 +68,7 @@ for var in (
     "ANOMALY_FLAGS_PATH",
     "DEPARTMENT_METRICS_PATH",
     "DIM_STORES_PATH",
+    "DETECTION_QUALITY_PATH",
 ):
     os.environ.pop(var, None)
 
@@ -107,10 +103,9 @@ def capture_paginated(client: TestClient, path: str) -> dict:
     return {"total": total, "limit": len(items), "offset": 0, "items": items}
 
 
-def capture_single(client: TestClient, path: str, allow_503: bool = False):
+def capture_single(client: TestClient, path: str):
     res = client.get(path)
-    if not res.is_success and not (allow_503 and res.status_code == 503):
-        res.raise_for_status()
+    res.raise_for_status()
     return res.json()
 
 
@@ -128,10 +123,6 @@ def main() -> None:
     print(f"API source tree: {API_REPO}")
     print(f"API fixtures dir: {os.environ['GROCERY_FIXTURES_DIR']}")
     print()
-
-    health = capture_single(client, "/health", allow_503=True)
-    size = write_json("health.json", health)
-    print(f"  health.json                  {size:>9,} bytes  status={health.get('status')}")
 
     store_metrics = capture_paginated(client, "/store-metrics")
     size = write_json("store-metrics.json", store_metrics)
@@ -161,6 +152,13 @@ def main() -> None:
     dim_stores = capture_single(client, "/dim-stores")
     size = write_json("dim-stores.json", dim_stores)
     print(f"  dim-stores.json              {size:>9,} bytes  items={len(dim_stores)}")
+
+    detection_quality = capture_single(client, "/insights/detection-quality")
+    size = write_json("insights-detection-quality.json", detection_quality)
+    print(
+        f"  insights-detection-quality.json {size:>6,} bytes  "
+        f"floor={'holds' if detection_quality['contract']['passes'] else 'broken'}"
+    )
 
 
 if __name__ == "__main__":

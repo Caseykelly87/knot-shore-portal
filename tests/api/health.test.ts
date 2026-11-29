@@ -1,0 +1,163 @@
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+import { GET as healthGET } from "@/app/api/health/route";
+
+/**
+ * /api/health is public on the Vercel deployment. Two rules hold in
+ * every mode: the body never carries a filesystem path from the machine
+ * that built or serves it, and the status describes what the portal
+ * itself depends on. In offline mode that is only the bundled fixtures,
+ * so the portal is healthy and the macro pipeline is not part of the
+ * picture.
+ */
+
+const PATH_LIKE = /^[A-Za-z]:[\\/]|\\|^\/(?:[^/\s]+\/)+/;
+
+function collectStrings(value: unknown, out: string[] = []): string[] {
+  if (typeof value === "string") out.push(value);
+  else if (Array.isArray(value)) value.forEach((v) => collectStrings(v, out));
+  else if (value && typeof value === "object") {
+    Object.values(value).forEach((v) => collectStrings(v, out));
+  }
+  return out;
+}
+
+function collectKeys(value: unknown, out: string[] = []): string[] {
+  if (Array.isArray(value)) value.forEach((v) => collectKeys(v, out));
+  else if (value && typeof value === "object") {
+    for (const [k, v] of Object.entries(value)) {
+      out.push(k);
+      collectKeys(v, out);
+    }
+  }
+  return out;
+}
+
+describe("/api/health", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  describe("offline mode", () => {
+    it("reports the portal healthy because the bundled fixtures are all it needs", async () => {
+      vi.stubEnv("API_MODE", "offline");
+      const res = await healthGET(new NextRequest("http://localhost/api/health"));
+      const body = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(body.status).toBe("healthy");
+      expect(body.grocery_pipeline.status).toBe("healthy");
+      expect(body.grocery_pipeline.mode).toBe("fixture");
+    });
+
+    it("lists the five grocery files, each read from the bundled fixtures", async () => {
+      vi.stubEnv("API_MODE", "offline");
+      const res = await healthGET(new NextRequest("http://localhost/api/health"));
+      const body = await res.json();
+
+      expect(Object.keys(body.grocery_pipeline.files).sort()).toEqual([
+        "anomaly_flags",
+        "department_daily_metrics",
+        "detection_quality",
+        "dim_stores",
+        "store_daily_metrics",
+      ]);
+      for (const file of Object.values(body.grocery_pipeline.files)) {
+        expect(file).toEqual({ source: "fixture", readable: true });
+      }
+    });
+
+    it("does not report the macro pipeline as a failure, since the portal never reads it", async () => {
+      vi.stubEnv("API_MODE", "offline");
+      const res = await healthGET(new NextRequest("http://localhost/api/health"));
+      const body = await res.json();
+
+      expect(body.macro_pipeline.status).toBe("not_configured");
+      expect(body.macro_pipeline.reason).toMatch(/does not read macro data/);
+      expect(JSON.stringify(body)).not.toMatch(/unreachable|degraded/);
+    });
+
+    it("never exposes a filesystem path", async () => {
+      vi.stubEnv("API_MODE", "offline");
+      const res = await healthGET(new NextRequest("http://localhost/api/health"));
+      const body = await res.json();
+
+      expect(collectKeys(body).filter((k) => k.endsWith("_path"))).toEqual([]);
+      expect(collectStrings(body).filter((s) => PATH_LIKE.test(s))).toEqual([]);
+    });
+  });
+
+  describe("online mode", () => {
+    function stubUpstream(body: unknown, status = 200) {
+      vi.stubEnv("API_MODE", "online");
+      vi.stubEnv("API_BASE_URL", "http://upstream.test");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { "content-type": "application/json" },
+          }),
+        ),
+      );
+    }
+
+    const mixedUpstream = {
+      status: "degraded",
+      version: "1.0.0",
+      grocery_pipeline: {
+        status: "healthy",
+        mode: "mixed",
+        files: {
+          store_daily_metrics: { source: "live", readable: true },
+          department_daily_metrics: { source: "live", readable: true },
+          anomaly_flags: { source: "live", readable: true },
+          dim_stores: { source: "live", readable: true },
+          detection_quality: { source: "fixture", readable: true },
+        },
+      },
+      macro_pipeline: { status: "unavailable", reason: "database unreachable" },
+    };
+
+    it("relays the upstream health unchanged, mode and per-file sources included", async () => {
+      stubUpstream(mixedUpstream);
+      const res = await healthGET(new NextRequest("http://localhost/api/health"));
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(mixedUpstream);
+    });
+
+    it("keeps the upstream 503 when a grocery file cannot be read", async () => {
+      const unhealthy = {
+        ...mixedUpstream,
+        status: "unhealthy",
+        grocery_pipeline: {
+          ...mixedUpstream.grocery_pipeline,
+          status: "unavailable",
+          files: {
+            ...mixedUpstream.grocery_pipeline.files,
+            anomaly_flags: { source: "live", readable: false },
+          },
+        },
+      };
+      stubUpstream(unhealthy, 503);
+      const res = await healthGET(new NextRequest("http://localhost/api/health"));
+
+      expect(res.status).toBe(503);
+      expect((await res.json()).grocery_pipeline.files.anomaly_flags.readable).toBe(false);
+    });
+
+    it("still drops any path field an older API version might send", async () => {
+      stubUpstream({
+        ...mixedUpstream,
+        grocery_pipeline: { ...mixedUpstream.grocery_pipeline, canonical_path: "/srv/data" },
+      });
+      const body = await (await healthGET(new NextRequest("http://localhost/api/health"))).json();
+
+      expect(collectKeys(body).filter((k) => k.endsWith("_path"))).toEqual([]);
+      expect(collectStrings(body).filter((s) => PATH_LIKE.test(s))).toEqual([]);
+    });
+  });
+});

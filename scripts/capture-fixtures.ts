@@ -9,11 +9,15 @@
  *
  *     API_BASE_URL=http://localhost:8001 pnpm tsx scripts/capture-fixtures.ts
  *
- * Captures six endpoints — /health, /store-metrics, /anomalies,
- * /dashboard-summary, /department-metrics, and /dim-stores — and writes
- * one json file per endpoint into fixtures/. Run after a deliberate
- * change to the upstream api's demo data shape; the captured files are
- * committed and become the portal's offline-mode source of truth.
+ * Captures six endpoints (/store-metrics, /anomalies, /dashboard-summary,
+ * /department-metrics, /dim-stores and /insights/detection-quality) and
+ * writes one json file per endpoint into fixtures/. /health is not
+ * captured: the API's health body describes the API host, not the
+ * portal, so fixtures/health.json is maintained by hand.
+ *
+ * Run after a deliberate change to the upstream api's demo data shape;
+ * the captured files are committed and become the portal's offline-mode
+ * source of truth.
  *
  * The api caps page size at 200 per call, so paginated endpoints loop
  * with offset until the full population is gathered, then a single
@@ -45,8 +49,6 @@ interface PaginatedEnvelope {
 }
 
 const TARGETS: CaptureSpec[] = [
-  { url: "/health", filename: "health.json", shape: "single" },
-
   // store-metrics — full 2024+2025 canonical, paginated.
   { url: "/store-metrics", filename: "store-metrics.json", shape: "paginated" },
 
@@ -65,6 +67,13 @@ const TARGETS: CaptureSpec[] = [
 
   // dim-stores — flat array of 8 store rows, no envelope.
   { url: "/dim-stores", filename: "dim-stores.json", shape: "array" },
+
+  // detection-quality: recall/FPR measurement with the contract verdict.
+  {
+    url: "/insights/detection-quality",
+    filename: "insights-detection-quality.json",
+    shape: "single",
+  },
 ];
 
 function urlWithLimit(path: string, limit: number, offset: number): string {

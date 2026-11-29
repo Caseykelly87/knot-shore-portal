@@ -21,6 +21,7 @@ import {
   loadFullWindowDepartmentMetrics,
   type DepartmentMetricsRaw,
 } from "@/lib/store-metrics-loader";
+import { dropExactDuplicateRows } from "@/lib/department-rows";
 import { DEPARTMENT_NAMES, getDepartmentName } from "@/lib/dim-departments";
 
 export interface DepartmentsIndexEntry {
@@ -51,7 +52,9 @@ export function shapeDepartmentsIndexData(
   let minDate: string | null = null;
   let maxDate: string | null = null;
 
-  for (const item of deptMetrics.items ?? []) {
+  // Exact duplicate rows are injected anomalies; summing them would
+  // count that department twice on those store-days.
+  for (const item of dropExactDuplicateRows(deptMetrics.items ?? [])) {
     salesById.set(item.department_id, (salesById.get(item.department_id) ?? 0) + item.net_sales);
     txnsById.set(
       item.department_id,

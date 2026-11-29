@@ -21,6 +21,7 @@ import {
   type DepartmentMetricsRaw,
   type DepartmentMetricItem,
 } from "@/lib/store-metrics-loader";
+import { dropExactDuplicateRows } from "@/lib/department-rows";
 import {
   computeDashboardPeriods,
   computeDelta,
@@ -28,6 +29,8 @@ import {
   type DashboardPeriods,
 } from "@/lib/dashboard-periods";
 import { DEPARTMENT_NAMES, getDepartmentName } from "@/lib/dim-departments";
+import { fetchDimStores } from "@/lib/dim-stores-fetch";
+import { NotFoundError } from "@/lib/errors";
 
 export interface DepartmentByStoreBreakdown {
   storeId: number;
@@ -67,6 +70,8 @@ export interface DepartmentData {
   totalUnitsSold: number;
   avgGrossMarginPct: number;
   storeCoverage: number;
+  /** Stores in the chain, from dim_stores. */
+  totalStores: number;
   avgDailySales: number;
   revenueShare: number;
   kpiDeltas: DepartmentKpiDeltas;
@@ -92,11 +97,13 @@ export function shapeDepartmentData(
   dimStores: DimStoreRaw[],
 ): DepartmentData {
   if (!isValidDepartmentId(departmentId)) {
-    throw new Error(`Department ${departmentId} not found`);
+    throw new NotFoundError(`Department ${departmentId} not found`);
   }
 
-  const items = (deptMetrics.items ?? []).filter((i) => i.department_id === departmentId);
-  const allItems = deptMetrics.items ?? [];
+  // Exact duplicate rows are injected anomalies; summing them would
+  // count that department twice on those store-days.
+  const allItems = dropExactDuplicateRows(deptMetrics.items ?? []);
+  const items = allItems.filter((i) => i.department_id === departmentId);
 
   let totalSales = 0;
   let totalTransactions = 0;
@@ -170,6 +177,7 @@ export function shapeDepartmentData(
     totalUnitsSold,
     avgGrossMarginPct: marginCount === 0 ? 0 : marginSum / marginCount,
     storeCoverage: storeIdsCarrying.size,
+    totalStores: dimStores.length,
     avgDailySales: distinctDates.size === 0 ? 0 : totalSales / distinctDates.size,
     revenueShare,
     kpiDeltas,
@@ -281,14 +289,10 @@ async function loadRawDepartmentInputs(): Promise<RawDepartmentInputs> {
   }
 
   const base = getBaseUrl();
-  const [deptMetrics, dimStoresRes] = await Promise.all([
+  const [deptMetrics, dimStores] = await Promise.all([
     loadFullWindowDepartmentMetrics(),
-    fetch(`${base}/api/dim-stores`, { cache: "no-store" }),
+    fetchDimStores<DimStoreRaw>(base),
   ]);
-  if (!dimStoresRes.ok) {
-    throw new Error(`dim-stores fetch failed: ${dimStoresRes.status}`);
-  }
-  const dimStores = (await dimStoresRes.json()) as DimStoreRaw[];
   return { deptMetrics, dimStores };
 }
 

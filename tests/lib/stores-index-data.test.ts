@@ -3,9 +3,9 @@ import { shapeStoresIndexData } from "@/lib/stores-index-data";
 
 describe("shapeStoresIndexData", () => {
   const sampleDimStores = [
-    { store_id: 1, store_name: "Knot Shore — Kirkwood", trade_area_profile: "suburban-family" },
-    { store_id: 2, store_name: "Knot Shore — Chesterfield", trade_area_profile: "suburban-family" },
-    { store_id: 3, store_name: "Knot Shore — North County", trade_area_profile: "value-market" },
+    { store_id: 1, store_name: "Knot Shore - Kirkwood", trade_area_profile: "suburban-family" },
+    { store_id: 2, store_name: "Knot Shore - Chesterfield", trade_area_profile: "suburban-family" },
+    { store_id: 3, store_name: "Knot Shore - North County", trade_area_profile: "value-market" },
   ];
 
   const sampleStoreMetrics = {

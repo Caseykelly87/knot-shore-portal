@@ -6,6 +6,7 @@ import { DepartmentMixChart } from "@/components/store-drilldown/DepartmentMixCh
 import { YearOverYearChart } from "@/components/store-drilldown/YearOverYearChart";
 import { TopDepartmentsChart } from "@/components/store-drilldown/TopDepartmentsChart";
 import { StoreAnomaliesCard } from "@/components/store-drilldown/StoreAnomaliesCard";
+import { NotFoundError } from "@/lib/errors";
 
 interface StorePageProps {
   params: { id: string };
@@ -13,15 +14,20 @@ interface StorePageProps {
 
 export default async function StorePage({ params }: StorePageProps) {
   const storeId = parseInt(params.id, 10);
-  if (isNaN(storeId) || storeId < 1 || storeId > 8) {
+  // Any positive integer is looked up; a store missing from dim_stores
+  // becomes a 404 through NotFoundError below.
+  if (isNaN(storeId) || storeId < 1) {
     notFound();
   }
 
   let data: StoreData;
   try {
     data = await fetchStoreData(storeId);
-  } catch {
-    notFound();
+  } catch (err) {
+    // Only a store missing from the data is a 404; an upstream failure
+    // goes to error.tsx so it is not reported as "not found".
+    if (err instanceof NotFoundError) notFound();
+    throw err;
   }
 
   return (
@@ -37,13 +43,18 @@ export default async function StorePage({ params }: StorePageProps) {
       />
 
       <StoreKPICards
+        periodLabel={data.periodLabel}
         totalSales={data.totalSales}
         totalTransactions={data.totalTransactions}
         activeExceptions={data.activeExceptions}
         avgLaborCostPct={data.avgLaborCostPct}
       />
 
-      <YearOverYearChart data={data.yoyTrend} />
+      <YearOverYearChart
+        data={data.yoyTrend}
+        currentYear={data.currentYear}
+        priorYear={data.priorYear}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">

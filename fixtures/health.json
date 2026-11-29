@@ -1,13 +1,19 @@
 {
-  "status": "degraded",
+  "status": "healthy",
   "version": "1.0.0",
   "grocery_pipeline": {
     "status": "healthy",
-    "mode": "offline",
-    "canonical_path": "C:\\Users\\Casey\\Desktop\\A\\economic-data-api\\economic-data-api\\app\\fixtures"
+    "mode": "fixture",
+    "files": {
+      "store_daily_metrics": { "source": "fixture", "readable": true },
+      "department_daily_metrics": { "source": "fixture", "readable": true },
+      "anomaly_flags": { "source": "fixture", "readable": true },
+      "dim_stores": { "source": "fixture", "readable": true },
+      "detection_quality": { "source": "fixture", "readable": true }
+    }
   },
   "macro_pipeline": {
-    "status": "unavailable",
-    "reason": "database unreachable"
+    "status": "not_configured",
+    "reason": "The portal does not read macro data."
   }
 }

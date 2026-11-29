@@ -2,19 +2,24 @@
  * Period boundary derivation for the dashboard's PoP and YoY deltas.
  *
  * computeDashboardPeriods() takes the data window (the actual min/max
- * dates present in store-metrics) and derives three comparison periods:
+ * dates present in store-metrics) and derives three periods:
  *
- * - recent: the slice of the window the deltas measure
- * - pop:    the slice immediately preceding recent, same length
- * - yoy:    the slice one year before recent, same length
+ * - recent: the latest three complete months of the window
+ * - pop:    the same number of months immediately before recent
+ * - yoy:    the same calendar months one year before recent
  *
- * Windows are reasoned about in calendar months so the boundaries line
- * up with familiar period descriptors (e.g., Jul–Dec). For windows long
- * enough to support YoY (>= 13 months), the recent slice length is
- * min(totalMonths - 12, floor(totalMonths / 2)); the floor cap keeps
- * recent at most half the window once the window grows past two years.
- * For 2-to-12-month windows only PoP is available (window split in
- * half). For single-month windows no comparisons are computed.
+ * Three months is short enough that, unlike a twelve-month recent
+ * period, PoP (the three months before) and YoY (the same months last
+ * year) are different periods, and long enough to smooth out
+ * week-to-week noise. A month is complete when the data reaches its last
+ * day; a window ending mid-month drops that month from recent. Windows
+ * shorter than six complete months shrink recent to half the window so a
+ * PoP is still possible; a single-month window gets no comparisons.
+ *
+ * comparisonPeriodsFor() holds the rule for any month-aligned recent
+ * range. A comparison is reported only when the data window covers the
+ * whole comparison period; a period that would start before the first
+ * date in the data, including a partial first month, is null.
  *
  * Dates are treated as calendar days in UTC; ISO YYYY-MM-DD strings
  * round-trip through Date with UTC midnight to avoid timezone drift.
@@ -76,6 +81,40 @@ function periodFromMonths(start: MonthCoord, end: MonthCoord): DashboardPeriod {
   };
 }
 
+const RECENT_MONTHS = 3;
+
+function coordOf(date: Date): MonthCoord {
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() };
+}
+
+export interface ComparisonPeriods {
+  pop: DashboardPeriod | null;
+  yoy: DashboardPeriod | null;
+}
+
+/**
+ * PoP and YoY periods for a recent range that starts on the first day of
+ * a month and ends on the last day of a month. Either is null when it
+ * would start before windowStartIso.
+ */
+export function comparisonPeriodsFor(
+  recent: DashboardPeriod,
+  windowStartIso: string,
+): ComparisonPeriods {
+  const recentStart = coordOf(parseDate(recent.start));
+  const recentEnd = coordOf(parseDate(recent.end));
+  const length = monthSpan(parseDate(recent.start), parseDate(recent.end));
+
+  const popEnd = addMonths(recentStart, -1);
+  const pop = periodFromMonths(addMonths(popEnd, -(length - 1)), popEnd);
+  const yoy = periodFromMonths(addMonths(recentStart, -12), addMonths(recentEnd, -12));
+
+  return {
+    pop: pop.start >= windowStartIso ? pop : null,
+    yoy: yoy.start >= windowStartIso ? yoy : null,
+  };
+}
+
 export function computeDashboardPeriods(
   windowStartIso: string | null,
   windowEndIso: string | null,
@@ -86,50 +125,29 @@ export function computeDashboardPeriods(
   const windowEnd = parseDate(windowEndIso);
   if (windowEnd < windowStart) return null;
 
-  const startCoord: MonthCoord = {
-    year: windowStart.getUTCFullYear(),
-    month: windowStart.getUTCMonth(),
-  };
-  const endCoord: MonthCoord = {
-    year: windowEnd.getUTCFullYear(),
-    month: windowEnd.getUTCMonth(),
-  };
-  const totalMonths = monthSpan(windowStart, windowEnd);
+  // A window that ends mid-month has an incomplete last month. Recent
+  // ends on the last complete month so it never sums a partial month
+  // against full comparison months.
+  const lastDay = lastDayOfMonth(windowEnd.getUTCFullYear(), windowEnd.getUTCMonth());
+  const endCoord =
+    windowEnd.getUTCDate() === lastDay.getUTCDate()
+      ? coordOf(windowEnd)
+      : addMonths(coordOf(windowEnd), -1);
+  const completeEnd = lastDayOfMonth(endCoord.year, endCoord.month);
 
-  if (totalMonths >= 13) {
-    const recentLength = Math.min(totalMonths - 12, Math.floor(totalMonths / 2));
-    const recentStart = addMonths(endCoord, -(recentLength - 1));
-    const popEnd = addMonths(recentStart, -1);
-    const popStart = addMonths(popEnd, -(recentLength - 1));
-    const yoyStart = addMonths(recentStart, -12);
-    const yoyEnd = addMonths(endCoord, -12);
-
+  const totalMonths = completeEnd < windowStart ? 0 : monthSpan(windowStart, completeEnd);
+  if (totalMonths < 2) {
     return {
-      recent: periodFromMonths(recentStart, endCoord),
-      pop: periodFromMonths(popStart, popEnd),
-      yoy: periodFromMonths(yoyStart, yoyEnd),
-    };
-  }
-
-  if (totalMonths >= 2) {
-    const recentLength = Math.floor(totalMonths / 2);
-    const recentStart = addMonths(endCoord, -(recentLength - 1));
-    const popEnd = addMonths(recentStart, -1);
-    const popStart = addMonths(popEnd, -(recentLength - 1));
-    return {
-      recent: periodFromMonths(recentStart, endCoord),
-      pop: popStart.year * 12 + popStart.month >= startCoord.year * 12 + startCoord.month
-        ? periodFromMonths(popStart, popEnd)
-        : null,
+      recent: { start: windowStartIso, end: windowEndIso },
+      pop: null,
       yoy: null,
     };
   }
 
-  return {
-    recent: { start: windowStartIso, end: windowEndIso },
-    pop: null,
-    yoy: null,
-  };
+  const recentLength = Math.min(RECENT_MONTHS, Math.floor(totalMonths / 2));
+  const recent = periodFromMonths(addMonths(endCoord, -(recentLength - 1)), endCoord);
+  const { pop, yoy } = comparisonPeriodsFor(recent, windowStartIso);
+  return { recent, pop, yoy };
 }
 
 export interface KPIDelta {

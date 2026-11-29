@@ -1,5 +1,5 @@
 import { KPICard } from "./KPICard";
-import { formatCurrency, formatCount, formatPercent } from "@/lib/formatters";
+import { formatCurrency, formatCount, formatMonthRange, formatPercent } from "@/lib/formatters";
 import type { DashboardData } from "@/lib/dashboard-data";
 
 interface KPICardsRowProps {
@@ -13,7 +13,7 @@ export function KPICardsRow({ data }: KPICardsRowProps) {
       <KPICard
         label="Total Sales"
         value={formatCurrency(data.totalSales)}
-        helperText="Jul 2024 – Dec 2025"
+        helperText={formatMonthRange(data.windowStartDate, data.windowEndDate)}
         accent="kelp-green"
         popDelta={kpiDeltas.totalSales.popDelta}
         yoyDelta={kpiDeltas.totalSales.yoyDelta}

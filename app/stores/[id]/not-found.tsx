@@ -7,10 +7,10 @@ export default function StoreNotFound() {
         Store not found
       </h1>
       <p className="text-muted-foreground">
-        That store id doesn&apos;t match any store in the chain. Valid ids are 1 through 8.
+        That store id doesn&apos;t match any store in the chain.
       </p>
-      <Link href="/" className="inline-block text-sm underline text-muted-foreground hover:text-foreground">
-        Back to dashboard
+      <Link href="/stores" className="inline-block text-sm underline text-muted-foreground hover:text-foreground">
+        See all stores
       </Link>
     </div>
   );

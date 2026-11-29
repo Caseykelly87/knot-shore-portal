@@ -12,22 +12,51 @@
  * date, so the prior-year line in the chart sits directly under the
  * current-year line for that calendar position.
  *
- * Anomaly descriptions are synthesized from rule_id + actual/expected
- * values because the upstream api doesn't return a free-text description
- * field; the synthesized form gives the operator the same 'actual vs
- * expected' summary the rule itself fired on.
+ * Anomaly descriptions come from lib/anomaly-format, the same formatter
+ * /exceptions uses, because the upstream api doesn't return a free-text
+ * description field.
  */
 
 import { getApiMode } from "@/lib/api-mode";
 import { getBaseUrl } from "@/lib/get-base-url";
 import { getDepartmentName } from "@/lib/dim-departments";
 import { fetchPaginated } from "@/lib/pagination";
-import { trackResponse } from "@/lib/data-source-state";
+import { describeAnomaly } from "@/lib/anomaly-format";
+import { dropExactDuplicateRows } from "@/lib/department-rows";
+import { fetchDimStores } from "@/lib/dim-stores-fetch";
+import { NotFoundError } from "@/lib/errors";
 
-const CURRENT_YEAR_START = "2025-01-01";
-const CURRENT_YEAR_END = "2025-12-31";
-const PRIOR_YEAR_START = "2024-01-01";
-const PRIOR_YEAR_END = "2024-12-31";
+// The drilldown shows the latest calendar year in the store's data and
+// compares it with the year before. Both years are read from the data,
+// so a regenerated canonical with a later window moves the page with it.
+
+function yearBounds(year: number): { start: string; end: string } {
+  return { start: `${year}-01-01`, end: `${year}-12-31` };
+}
+
+/** Latest calendar year with a row for the store, or null if it has none. */
+export function latestYearForStore(
+  items: Array<{ date: string; store_id: number }>,
+  storeId: number,
+): number | null {
+  let max: string | null = null;
+  for (const i of items) {
+    if (i.store_id === storeId && (max === null || i.date > max)) max = i.date;
+  }
+  return max === null ? null : Number(max.slice(0, 4));
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function periodLabelFor(year: number, dates: string[]): string {
+  if (dates.length === 0) return `Calendar ${year}`;
+  const sorted = [...dates].sort();
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  if (first === `${year}-01-01` && last === `${year}-12-31`) return `Calendar ${year}`;
+  const month = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1];
+  return `${month(first)} to ${month(last)} ${year}`;
+}
 
 export interface StoreData {
   storeId: number;
@@ -38,6 +67,11 @@ export interface StoreData {
   tradeAreaProfile: string;
   sqft: number;
   openDate: string;
+
+  currentYear: number;
+  priorYear: number;
+  /** "Calendar 2025", or the months covered when the year is partial. */
+  periodLabel: string;
 
   totalSales: number;
   totalTransactions: number;
@@ -137,22 +171,6 @@ function getMonthDayKey(dateStr: string): string {
   return dateStr.slice(5);
 }
 
-function formatBandValue(value: number, isCurrency: boolean): string {
-  if (isCurrency) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(value);
-  }
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
-}
-
-function describeAnomaly(item: AnomaliesRaw["items"][number]): string {
-  const isCurrency = item.rule_id.startsWith("revenue") || item.rule_id.startsWith("yoy");
-  return `actual ${formatBandValue(item.actual_value, isCurrency)} (expected ${formatBandValue(item.expected_low, isCurrency)}–${formatBandValue(item.expected_high, isCurrency)})`;
-}
-
 export function shapeStoreData(
   storeId: number,
   dimStores: DimStoreRaw[],
@@ -163,18 +181,21 @@ export function shapeStoreData(
 ): StoreData {
   const dimStore = dimStores.find((s) => s.store_id === storeId);
   if (!dimStore) {
-    throw new Error(`Store ${storeId} not found in dim_stores`);
+    throw new NotFoundError(`Store ${storeId} not found in dim_stores`);
   }
 
-  // Defensive date-scoping: the offline route handlers return the full
-  // fixture (both years) regardless of query params, so the shaper
-  // re-applies the year window itself. Online mode is already scoped
-  // by the upstream api but the redundant filter is cheap.
+  const currentYear =
+    latestYearForStore(currentYearMetrics.items, storeId) ??
+    latestYearForStore(priorYearMetrics.items, storeId) ??
+    new Date().getUTCFullYear();
+  const priorYear = currentYear - 1;
+  const current = yearBounds(currentYear);
+  const prior = yearBounds(priorYear);
+
+  // The inputs may hold more than one year (offline mode passes the full
+  // fixture), so the shaper applies the year window itself.
   const currentYearItems = currentYearMetrics.items.filter(
-    (i) =>
-      i.store_id === storeId &&
-      i.date >= CURRENT_YEAR_START &&
-      i.date <= CURRENT_YEAR_END,
+    (i) => i.store_id === storeId && i.date >= current.start && i.date <= current.end,
   );
   const totalSales = currentYearItems.reduce((sum, r) => sum + r.total_sales, 0);
   const totalTransactions = currentYearItems.reduce((sum, r) => sum + r.transaction_count, 0);
@@ -190,7 +211,7 @@ export function shapeStoreData(
 
   const priorYearByMonthDay = new Map<string, number>();
   for (const item of priorYearMetrics.items.filter(
-    (i) => i.store_id === storeId && i.date >= PRIOR_YEAR_START && i.date <= PRIOR_YEAR_END,
+    (i) => i.store_id === storeId && i.date >= prior.start && i.date <= prior.end,
   )) {
     priorYearByMonthDay.set(getMonthDayKey(item.date), item.total_sales);
   }
@@ -203,11 +224,10 @@ export function shapeStoreData(
       priorYearSales: priorYearByMonthDay.get(getMonthDayKey(item.date)) ?? null,
     }));
 
-  const deptItems = deptMetrics.items.filter(
-    (i) =>
-      i.store_id === storeId &&
-      i.date >= CURRENT_YEAR_START &&
-      i.date <= CURRENT_YEAR_END,
+  // Exact duplicate department rows are injected anomalies; drop them
+  // so the department mix does not count a department twice.
+  const deptItems = dropExactDuplicateRows(deptMetrics.items).filter(
+    (i) => i.store_id === storeId && i.date >= current.start && i.date <= current.end,
   );
   const deptTotalsMap = new Map<number, number>();
   for (const item of deptItems) {
@@ -248,6 +268,9 @@ export function shapeStoreData(
     tradeAreaProfile: dimStore.trade_area_profile,
     sqft: dimStore.sqft,
     openDate: dimStore.open_date,
+    currentYear,
+    priorYear,
+    periodLabel: periodLabelFor(currentYear, currentYearItems.map((i) => i.date)),
     totalSales,
     totalTransactions,
     avgLaborCostPct,
@@ -289,32 +312,21 @@ async function loadRawStoreInputs(storeId: number): Promise<RawStoreInputs> {
 
   const base = getBaseUrl();
 
-  const [dimStores, currentYear, priorYear, deptMetrics, anomalies] = await Promise.all([
-    (async () => {
-      const r = await fetch(`${base}/api/dim-stores`, { cache: "no-store" });
-      if (!r.ok) throw new Error(`dim-stores fetch failed: ${r.status}`);
-      trackResponse(r);
-      return r.json() as Promise<DimStoreRaw[]>;
-    })(),
-    fetchPaginated<StoreMetricsRaw["items"][number]>(
-      base,
-      `/api/store-metrics?store_id=${storeId}&start_date=${CURRENT_YEAR_START}&end_date=${CURRENT_YEAR_END}`,
-    ),
-    fetchPaginated<StoreMetricsRaw["items"][number]>(
-      base,
-      `/api/store-metrics?store_id=${storeId}&start_date=${PRIOR_YEAR_START}&end_date=${PRIOR_YEAR_END}`,
-    ),
-    fetchPaginated<DeptMetricsRaw["items"][number]>(
-      base,
-      `/api/department-metrics?store_id=${storeId}&start_date=${CURRENT_YEAR_START}&end_date=${CURRENT_YEAR_END}`,
-    ),
-    fetchPaginated<AnomaliesRaw["items"][number]>(
-      base,
-      `/api/anomalies?store_id=${storeId}`,
-    ),
+  // The store's full window first: the year the page shows comes from
+  // its latest date, and the department rows are fetched for that year.
+  const [dimStores, storeMetrics, anomalies] = await Promise.all([
+    fetchDimStores<DimStoreRaw>(base),
+    fetchPaginated<StoreMetricsRaw["items"][number]>(base, `/api/store-metrics?store_id=${storeId}`),
+    fetchPaginated<AnomaliesRaw["items"][number]>(base, `/api/anomalies?store_id=${storeId}`),
   ]);
+  const year = latestYearForStore(storeMetrics.items, storeId) ?? new Date().getUTCFullYear();
+  const { start, end } = yearBounds(year);
+  const deptMetrics = await fetchPaginated<DeptMetricsRaw["items"][number]>(
+    base,
+    `/api/department-metrics?store_id=${storeId}&start_date=${start}&end_date=${end}`,
+  );
 
-  return { dimStores, currentYear, priorYear, deptMetrics, anomalies };
+  return { dimStores, currentYear: storeMetrics, priorYear: storeMetrics, deptMetrics, anomalies };
 }
 
 export async function fetchStoreData(storeId: number): Promise<StoreData> {

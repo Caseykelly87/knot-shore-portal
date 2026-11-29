@@ -2,51 +2,56 @@ import Link from "next/link";
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 
 export const metadata = {
-  title: "ETL — Knot Shore Portal",
+  title: "ETL: Knot Shore Portal",
   description:
-    "Architecture overview of the ETL: source-adapter separation, canonical fixtures, detection rules.",
+    "How the ETL validates the sim output, builds the canonical files, sets its detection thresholds and measures detection.",
 };
 
 const ETL_FLOW_DIAGRAM = `
 graph LR
-  subgraph Source
-    SE[Simulation engine output<br/>daily/YYYY/MM/DD/]
-  end
-
-  subgraph Adapter["src/sim_ingest.py"]
-    A1[load_store_summaries]
-    A2[load_department_sales]
-    A3[load_dim_stores]
-    A1 --> SR[Typed records]
-    A2 --> SR
-    A3 --> SR
-  end
-
-  subgraph Transform["src/sim_transform.py"]
-    SR --> T1[build_store_daily_metrics]
-    SR --> T2[build_department_daily_metrics]
-  end
-
-  subgraph CLI["src/sim_cli.py"]
-    T1 --> P1[store_daily_metrics.parquet]
-    T2 --> P2[department_daily_metrics.parquet]
-    A3 --> P3[dim_stores.parquet]
-  end
-
-  subgraph Detect["src/detect_cli.py"]
-    P1 --> D1[Apply rules]
-    D1 --> P4[anomaly_flags.parquet]
-  end
-
-  SE --> A1
-  SE --> A2
-  SE --> A3
-
+  SE[Sim engine output<br/>daily/YYYY/MM/DD/] --> ING[sim_ingest.py<br/>parse to typed records]
+  ING --> VAL[sim_validate.py<br/>data quality rules]
+  VAL --> TR[sim_transform.py<br/>build frames]
+  TR --> P1[store_daily_metrics]
+  TR --> P2[department_daily_metrics]
+  TR --> P3[dim_stores]
+  P1 --> DET[detect_cli.py<br/>9 rules]
+  P2 --> DET
+  PR[promotions.csv] --> DET
+  DET --> P4[anomaly_flags]
+  LOG[anomaly_log.csv] --> EV[evaluate_detection.py]
+  P4 --> EV
+  EV --> DQ[detection_quality.json]
   P1 --> CAN[data/processed/canonical/]
   P2 --> CAN
   P3 --> CAN
   P4 --> CAN
+  DQ --> CAN
 `;
+
+const code = "bg-muted px-1 rounded";
+
+const BAND_RULES: Array<[string, string, string]> = [
+  ["revenue_band", "daily sales / base daily revenue", "[0.749, 1.566]"],
+  [
+    "labor_pct_band",
+    "labor cost as a share of sales, per store profile",
+    "0.1106 ± 0.0085, 0.1211 ± 0.0091, 0.1260 ± 0.0108",
+  ],
+  [
+    "avg_ticket_band",
+    "average basket, per store profile",
+    "$38.97 ± 7.0%, $28.71 ± 7.3%, $32.74 ± 7.5%",
+  ],
+  ["transactions_band", "transactions / (base revenue / profile ticket center)", "[0.761, 1.602]"],
+  ["yoy_comp", "sales / sales on the same weekday 364 days earlier", "[0.876, 1.245]"],
+  ["revenue_zscore_28d", "|z| of sales against the store's previous 28 days", "at least 2.43"],
+  [
+    "gross_margin_band",
+    "each department's margin; promoted and regular rows have separate bands",
+    "promoted [-0.111, 0.591], regular [0.262, 0.548]",
+  ],
+];
 
 export default function EtlPage() {
   return (
@@ -70,454 +75,228 @@ export default function EtlPage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">ETL</h1>
         <p className="text-lg text-muted-foreground">
-          The ingestion and detection pipeline. Reads sim engine output, validates schemas,
-          applies static-band detection rules, and writes the canonical parquet artifacts that
-          downstream layers consume.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          For the reasoning behind the choices this layer relies on, see the{" "}
-          <Link href="/about/decisions" className="underline hover:text-foreground">
-            Decisions
-          </Link>{" "}
-          page; for the bugs and surprises that shaped it, see{" "}
-          <Link href="/about/lessons" className="underline hover:text-foreground">
-            Lessons
-          </Link>
-          .
+          Two Python pipelines in one repo. The grocery pipeline turns the sim output into the
+          canonical files the API serves; the macro pipeline loads FRED, BLS and USDA ERS
+          series into a warehouse.
         </p>
       </header>
 
       <section className="space-y-4" id="role">
         <h2 className="text-2xl font-semibold tracking-tight">Role in the platform</h2>
         <p>
-          The ETL repo is the platform&apos;s data-shaping layer. It reads CSV files produced by
-          the sim engine, validates that the data is well-formed, transforms it into canonical
-          DataFrames, and writes parquet artifacts that become the API repo&apos;s fixture
-          inputs and the basis for everything downstream.
-        </p>
-        <p>
-          The repo houses two pipelines that share infrastructure but stay logically separate.
-          The <strong>grocery pipeline</strong> ingests the sim engine&apos;s CSV output,
-          shapes it into canonical parquets, and runs the static-band detection rules. The{" "}
-          <strong>macro pipeline</strong> extracts series from FRED, BLS, and ERS and upserts
-          them into Postgres. The two share configuration patterns, the structlog configurator,
-          exception types, and CI; they don&apos;t share data models or deployment cadence. A
-          regeneration of the grocery canonical doesn&apos;t touch the macro tables; a fresh
-          macro extract doesn&apos;t touch the canonical parquets. Same repo, separate runtimes
-          — chosen because the infrastructure overlap was real and splitting them would have
-          duplicated that infrastructure for negligible architectural benefit.
-        </p>
-        <p>
-          The grocery side is what feeds the dashboards in this portal. The canonical window is
-          the two full calendar years 2024-01-01 through 2025-12-31 — 731 days, since 2024 is a
-          leap year. The earlier half-year window&apos;s default was itself the subject of an
-          off-by-one documentation bug; see{" "}
-          <Link
-            href="/about/lessons#the-off-by-one-in-the-canonical-backfill-default"
-            className="underline hover:text-foreground"
-          >
-            The off-by-one in the canonical backfill default
-          </Link>
-          .
-        </p>
-      </section>
-
-      <section className="space-y-4" id="adapter-transform">
-        <h2 className="text-2xl font-semibold tracking-tight">
-          Source-adapter / transform separation
-        </h2>
-        <p>
-          The ETL&apos;s grocery ingestion is organized around a strict separation between
-          source-format-aware code and source-format-agnostic transform code.
-        </p>
-        <p>
-          <code className="bg-muted px-1 rounded">sim_ingest.py</code> owns all knowledge of the
-          sim engine&apos;s output format — CSV column names, type coercion rules, the directory
-          walk pattern, the typed records that are yielded for each row. Its public functions —{" "}
-          <code className="bg-muted px-1 rounded">load_store_summaries</code>,{" "}
-          <code className="bg-muted px-1 rounded">load_department_sales</code>,{" "}
-          <code className="bg-muted px-1 rounded">load_dim_stores</code> — are the boundary at
-          which the platform stops caring about CSV.
-        </p>
-        <p>
-          <code className="bg-muted px-1 rounded">sim_transform.py</code> doesn&apos;t import
-          anything that knows about CSV. Its functions take typed records and produce DataFrames
-          with deterministic sort orders. If the sim engine ever changed its output format — to
-          JSON, to a database, to streaming — only{" "}
-          <code className="bg-muted px-1 rounded">sim_ingest.py</code> would need to change.
-        </p>
-        <p>
-          This separation is the basic discipline of pipeline engineering. It looks like
-          duplication on small examples; it pays back when the source format changes or when a
-          new source needs to feed into the same transforms.
+          The grocery pipeline reads the sim engine&apos;s daily CSV tree, checks it against a
+          set of data quality rules, builds store-day and department-day parquet files, runs nine
+          anomaly rules and scores them against the sim&apos;s injection log. The five files in{" "}
+          <code className={code}>data/processed/canonical/</code> are what the API bundles and
+          the portal shows. The macro pipeline is separate and feeds the API&apos;s macro
+          endpoints and the sim engine&apos;s optional economic overlay.
         </p>
       </section>
 
       <section className="space-y-4" id="canonical-flow">
-        <h2 className="text-2xl font-semibold tracking-tight">The canonical fixture flow</h2>
-        <MermaidDiagram source={ETL_FLOW_DIAGRAM} id="etl-flow" />
+        <h2 className="text-2xl font-semibold tracking-tight">The grocery pipeline</h2>
+        <MermaidDiagram
+          source={ETL_FLOW_DIAGRAM}
+          id="etl-flow"
+          title="ETL grocery pipeline, from sim CSV files to the canonical files"
+        />
         <p>
-          The diagram traces the data&apos;s path through the ETL. The sim engine&apos;s CSV
-          output enters at the left; four parquet artifacts emerge at the right. Those four
-          artifacts together are the <em>canonical</em> — committed to the repo at{" "}
-          <code className="bg-muted px-1 rounded">data/processed/canonical/</code>, byte-
-          identically copied into the API repo&apos;s{" "}
-          <code className="bg-muted px-1 rounded">app/fixtures/</code>, and the source for the
-          portal&apos;s captured JSON snapshots.
+          <code className={code}>src/sim_ingest.py</code> is the only module that knows the
+          sim&apos;s folder layout and CSV format; it yields typed records.{" "}
+          <code className={code}>src/sim_transform.py</code> turns records into frames and never
+          touches a file. <code className={code}>scripts/build_canonical_fixtures.py</code> runs
+          the whole chain into a hidden staging folder and moves the five files into place only
+          after every step passes, so a failed run leaves the existing files untouched.
         </p>
-        <p>The canonical artifacts:</p>
-        <ul className="list-disc list-inside text-sm space-y-1">
-          <li>
-            <code className="bg-muted px-1 rounded">store_daily_metrics.parquet</code> — 5,848
-            rows. 8 stores × 731 days (the full calendar years 2024 and 2025). Per store-day:
-            total sales, transactions, basket size, labor cost percentage.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">department_daily_metrics.parquet</code> —
-            58,424 rows. ~8 stores × 10 departments × 731 days, less zero-filtered cells. Per
-            store-day-department: net sales, transactions, units, gross margin percentage.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">anomaly_flags.parquet</code> — 343 rows. Each
-            row is a flagged store-day with the rule that fired, the actual value, the expected
-            band, and a severity level. The flags spread across several rule kinds that write to
-            the same schema: the{" "}
-            <code className="bg-muted px-1 rounded">department_reconciliation</code>{" "}
-            structural rule contributes 141 over the department grain (each store-day&apos;s
-            department net_sales summed against the store total), the{" "}
-            <code className="bg-muted px-1 rounded">department_coverage</code>{" "}
-            structural-integrity rule 110, the{" "}
-            <code className="bg-muted px-1 rounded">gross_margin_band</code> per-department margin
-            rule 48, the{" "}
-            <code className="bg-muted px-1 rounded">transactions_band</code> statistical rule 22
-            over the store-day grain, the{" "}
-            <code className="bg-muted px-1 rounded">revenue_zscore_28d</code> rolling-baseline
-            rule 20, and{" "}
-            <code className="bg-muted px-1 rounded">yoy_comp</code> 2.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">dim_stores.parquet</code> — 8 rows of store
-            reference data: store name, address, city, ZIP, county FIPS, trade-area profile,
-            sqft, open date.
-          </li>
+        <p>
+          The committed canonical is the sim&apos;s default backfill (seed 42, 2024-01-01 to
+          2025-12-31): 5,848 store-days, 58,421 department rows, 8 stores and 476 anomaly flags.
+          Net sales are $225,516,853.87 in 2024 and $231,189,103.51 in 2025. The department
+          file is 59 rows short of 8 x 10 x 731 because the sim drops a department on 88
+          store-days and duplicates one on 29.
+        </p>
+      </section>
+
+      <section className="space-y-4" id="validation">
+        <h2 className="text-2xl font-semibold tracking-tight">Data quality checks</h2>
+        <p>
+          <code className={code}>src/sim_validate.py</code> runs after parsing and before
+          anything is written. A failure stops the run with exit code 1 and names the rule and
+          the file:
+        </p>
+        <ul className="list-disc list-outside pl-5 space-y-1">
+          <li>each daily CSV, found by an independent search, has as many data lines as rows were loaded from it;</li>
+          <li>every row&apos;s date matches its <code className={code}>daily/YYYY/MM/DD</code> folder;</li>
+          <li>a store-day appears once in the store summaries;</li>
+          <li>every store in dim_stores has a row on every date from the earliest to the latest in the tree;</li>
+          <li>the store-days in the department files equal those in the store summaries;</li>
+          <li>store sales and transactions, and department transactions and units, are present and not negative.</li>
         </ul>
+        <p>
+          Parsing also enforces required columns, typed cells, a field count equal to the
+          header&apos;s and known store ids. Two things are deliberately let through because the
+          sim injects them and detection is measured on finding them: repeated department rows
+          (logged as a warning) and a single missing department on a store-day.
+        </p>
       </section>
 
       <section className="space-y-4" id="reproducibility">
-        <h2 className="text-2xl font-semibold tracking-tight">Byte-identical regeneration</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">Reproducible output</h2>
         <p>
-          The{" "}
-          <Link
-            href="/about/operations#a-workflow-for-canonical-regeneration"
-            className="underline hover:text-foreground"
-          >
-            canonical regeneration workflow
-          </Link>
-          , run twice from a clean clone, produces byte-identical parquet files. Same SHA-256,
-          same row count, same column ordering, same page boundaries. The four canonical artifacts can be compared with{" "}
-          <code className="bg-muted px-1 rounded">cmp</code> after a fresh run and the
-          comparison returns no differences. This is the property that lets the same four
-          files live byte-identically in the API repo&apos;s{" "}
-          <code className="bg-muted px-1 rounded">app/fixtures/</code> directory — copy them
-          across, verify with <code className="bg-muted px-1 rounded">cmp</code>, and trust
-          that &quot;the canonical&quot; means the same thing in both repos.
-        </p>
-        <p>This requires three properties to hold together:</p>
-        <ul className="list-disc list-inside text-sm space-y-2">
-          <li>
-            <strong>Deterministic seeding upstream.</strong> The sim engine&apos;s per-date
-            seeding produces byte-identical CSV output for the same{" "}
-            <code className="bg-muted px-1 rounded">(global_seed, date)</code>. Without that,
-            nothing downstream can be deterministic.
-          </li>
-          <li>
-            <strong>Deterministic transformation.</strong> The ETL transforms operate on typed
-            in-memory records with explicit sort orders. No time-dependent operations, no
-            system-clock reads, no hash-set-based deduplication (which would have
-            insertion-order-dependent results). When a transform needs a sort, it sorts on an
-            explicit key.
-          </li>
-          <li>
-            <strong>Deterministic serialization.</strong> Parquet writes pin column order,
-            compression codec, and row-group size. The same DataFrame written twice produces
-            the same byte sequence — which is what makes &quot;byte-identical&quot; verifiable
-            rather than aspirational.
-          </li>
-        </ul>
-        <p>
-          The discipline pays back at the cross-repo boundary. The four parquets exist
-          byte-identically in the ETL repo&apos;s{" "}
-          <code className="bg-muted px-1 rounded">data/processed/canonical/</code> and the API
-          repo&apos;s <code className="bg-muted px-1 rounded">app/fixtures/</code>; an
-          unintentional drift would show up as a binary diff in a PR. See{" "}
-          <Link
-            href="/about/decisions#byte-identical-fixtures-across-repos"
-            className="underline hover:text-foreground"
-          >
-            Byte-identical fixtures across repos
-          </Link>{" "}
-          for the full rationale and the honest note on the highest-value automation that was
-          skipped.
+          The same sim output and the same pinned dependencies give byte-identical parquet
+          files; a second build of the canonical was identical for all five. Parquet embeds the
+          pandas and pyarrow versions, so different versions give different bytes. A test
+          re-runs detection over the committed metrics and requires the result to equal the
+          committed flags, so the thresholds and the data cannot drift apart.
         </p>
       </section>
 
       <section className="space-y-4" id="detection">
         <h2 className="text-2xl font-semibold tracking-tight">Detection rules</h2>
         <p>
-          Anomaly detection is heuristic, by design — five static-band rules over store-day
-          metrics, three department-grain rules (row-count coverage, per-department margin, and
-          cross-grain reconciliation against the store total), and one rolling-baseline rule
-          that learns a per-store expectation. All in{" "}
-          <code className="bg-muted px-1 rounded">detect_rules.py</code> with thresholds
-          declared in <code className="bg-muted px-1 rounded">rules.yaml</code>. Not ML. Not a
-          fitted model. The CLI{" "}
-          <code className="bg-muted px-1 rounded">detect_cli.py</code> applies the rules to the
-          canonical store-day and department-day parquets and writes a unified{" "}
-          <code className="bg-muted px-1 rounded">anomaly_flags.parquet</code>.
+          Nine rules in <code className={code}>src/detect_rules.py</code>, thresholds in{" "}
+          <code className={code}>config/detection_rules.yaml</code>. Each flag row carries the
+          actual value, the band edges and a severity score. Six rules read store-day metrics:
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <th className="py-2 pr-4 font-medium">Rule</th>
+                <th className="py-2 px-4 font-medium">Statistic</th>
+                <th className="py-2 pl-4 font-medium">Band</th>
+              </tr>
+            </thead>
+            <tbody>
+              {BAND_RULES.map(([rule, stat, band]) => (
+                <tr key={rule} className="border-b border-border/50 align-top">
+                  <td className="py-2 pr-4 font-mono text-xs">{rule}</td>
+                  <td className="py-2 px-4">{stat}</td>
+                  <td className="py-2 pl-4">{band}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Profile bands are listed suburban-family, urban-dense, value-market.
         </p>
         <p>
-          The five band rules: revenue band (±60% of the store&apos;s base daily revenue),
-          labor-cost-pct band (±5 percentage points), avg-ticket band (±20%), transactions band
-          (±45%), and yoy_comp (year-over-year revenue ratio outside [0.55, 1.40]). Each store carries a{" "}
-          <code className="bg-muted px-1 rounded">trade_area_profile</code> — suburban-family,
-          urban-dense, value-market — and bands are configured per profile. The yoy_comp rule
-          fires only where a T-365 baseline exists; otherwise it&apos;s silently skipped. The
-          rule that fires, the actual value, the expected band edges, and the severity score
-          all land in <code className="bg-muted px-1 rounded">anomaly_flags.parquet</code> so
-          downstream consumers can answer the &quot;why was this flagged&quot; question without
-          re-running detection.
+          The other three read the department grain and flag a store-day:{" "}
+          <code className={code}>department_coverage</code> when it does not have exactly 10
+          department rows or repeats a department, <code className={code}>gross_margin_band</code>{" "}
+          (in the table) when any department&apos;s margin is outside its band, and{" "}
+          <code className={code}>department_reconciliation</code> when department sales differ
+          from the store total by more than $1. The margin rule is promotion-aware: a department
+          row counts as promoted when <code className={code}>promotions.csv</code> has a
+          promotion for that department running that day, and promoted rows are held to a wide
+          band that admits the sim&apos;s loss leaders while regular rows are held to a tight
+          one. The year-over-year rule compares with 364 days earlier, the same weekday, because
+          a 365-day lag would compare a Saturday with a Friday.
+        </p>
+      </section>
+
+      <section className="space-y-4" id="thresholds">
+        <h2 className="text-2xl font-semibold tracking-tight">How the thresholds were set</h2>
+        <p>
+          One method for every band, in <code className={code}>scripts/derive_thresholds.py</code>:
+          take the 5,551 store-days the sim did not inject an anomaly into (for yoy_comp, the day
+          364 days earlier must be clean too), compute the rule&apos;s statistic per store-day
+          and per profile, take the 0.1st and 99.9th percentiles (the 99.8th percentile of |z|
+          for the z-score rule), and set the smallest band of the rule&apos;s own shape that
+          holds that range, rounded outward. Where a rule has no fixed center, the lower and upper
+          edges come from their own tails, so a 50% drop in sales still fires.
         </p>
         <p>
-          The <code className="bg-muted px-1 rounded">revenue_zscore_28d</code> rule complements
-          the static revenue band by learning a per-store expectation. For each store-day it
-          computes the 28-day trailing mean and standard deviation of total sales, then flags
-          any day with |z| ≥ 2.5; severity buckets at 2.5–3 (info), 3–4 (warning), and ≥ 4
-          (critical). It catches gradual-drift cases where a store&apos;s true expected revenue
-          has moved away from the static profile center but stays inside the wide static band —
-          a class of misses the band rules can&apos;t see by construction. Cold-start dates with
-          fewer than 14 days of history are skipped silently, the same way yoy_comp skips
-          missing T-365 baselines. On the canonical dataset the rule contributes 20 flags,
-          including the platform&apos;s first critical-severity row (store 4, 2024-09-24, |z| ≈
-          4.02).
+          So about 0.2% of ordinary store-days fall outside each value band by design. The
+          structural rules have nothing to derive: 10 departments is what the sim always emits,
+          and $1 sits below its smallest injected breach of $50. The bands carry no day-of-week
+          or seasonal adjustment, and they were fitted to this sim; real retail data would need
+          its own derivation.
+        </p>
+      </section>
+
+      <section className="space-y-4" id="evaluation">
+        <h2 className="text-2xl font-semibold tracking-tight">What the evaluation measures</h2>
+        <p>
+          <code className={code}>scripts/evaluate_detection.py</code> compares the flags with the
+          sim&apos;s <code className={code}>anomaly_log.csv</code> by store-day (297 injected
+          store-days). Only the three department rules have an injected counterpart, so only
+          they are scored: together they flag 295 of the 297 and none of the 5,551 clean
+          store-days. The two misses are injected negative margins on promoted rows that sit
+          inside the promotion band, where they look like loss leaders.
         </p>
         <p>
-          Heuristic is the right shape here. The data is synthetic and small: 8 stores, two
-          full calendar years of canonical. A fitted model would be measuring &quot;can a
-          learned classifier reproduce a learned distribution&quot; rather than &quot;can these
-          specific rules catch these specific injections.&quot; Static bands keep the question
-          transparent — every flag is auditable in YAML — and they meet the recall ≥ 0.35 and
-          false-positive rate ≤ 0.10 detection contract against the sim engine&apos;s ground
-          truth. The bands are deliberately wide because they don&apos;t adjust for
-          day-of-week or seasonal variance; the YAML notes this directly. Real retail data
-          with seasonality would produce massive false-positive rates against bands this wide,
-          at which point an empirical-baseline phase is necessary. See{" "}
-          <Link
-            href="/about/decisions#static-band-rules-over-ml-for-detection"
-            className="underline hover:text-foreground"
-          >
-            Static-band rules over ML for detection
+          The six value rules have nothing injected to find. Their flags are counted as
+          unlabelled outliers, split by whether the store-day happened to be injected; 61 clean
+          store-days are flagged only by them. Because the thresholds were derived from this
+          same labelled data, the report carries{" "}
+          <code className={code}>scope.thresholds_derived_from_this_data</code> and a{" "}
+          <code className={code}>scope.limits</code> sentence: the scored figures are a
+          regression check on this sim, not an accuracy estimate. A regression floor (recall at
+          least 0.35, false-positive rate at most 0.10) applies to the scored rules only. The{" "}
+          <Link href="/about/detection-quality" className="underline hover:text-foreground">
+            detection-quality page
           </Link>{" "}
-          for the rejected alternatives and the honest note on ML-as-engineering-theater.
-        </p>
-        <p>
-          The contract itself is verified by a separate evaluation script —{" "}
-          <code className="bg-muted px-1 rounded">scripts/evaluate_detection.py</code> — which
-          is the only file in the entire platform allowed to read the sim engine&apos;s
-          ground-truth log. The evaluation artifact is committed at{" "}
-          <code className="bg-muted px-1 rounded">
-            data/processed/canonical/detection_quality.json
-          </code>
-          . The boundary between detection code and ground-truth code is a deliberate social
-          contract; see{" "}
-          <Link
-            href="/about/decisions#anomaly-log-boundary"
-            className="underline hover:text-foreground"
-          >
-            Anomaly_log boundary
-          </Link>
-          .
+          renders the report.
         </p>
       </section>
 
       <section className="space-y-4" id="macro">
         <h2 className="text-2xl font-semibold tracking-tight">The macro pipeline</h2>
         <p>
-          A separate concern lives in the same repo:{" "}
-          <code className="bg-muted px-1 rounded">main.py</code>,{" "}
-          <code className="bg-muted px-1 rounded">extract.py</code>,{" "}
-          <code className="bg-muted px-1 rounded">transform.py</code>, and{" "}
-          <code className="bg-muted px-1 rounded">load.py</code> form an extract-transform-load
-          pipeline against three macro-economic data sources: FRED (Federal Reserve Economic
-          Data), BLS (Bureau of Labor Statistics), and ERS (USDA Economic Research Service).
-        </p>
-        <p>
-          The macro pipeline reads JSON from the FRED and BLS APIs (httpx with retry/backoff)
-          and CSV from the ERS bulk-download endpoint. It normalizes responses into a canonical{" "}
-          <code className="bg-muted px-1 rounded">(series_id, date, value, metadata)</code>{" "}
-          shape and idempotently upserts to Postgres via SQLAlchemy with parameterized queries.
-        </p>
-        <p>
-          The macro side leans on stdlib{" "}
-          <code className="bg-muted px-1 rounded">logging.info(...)</code> calls with{" "}
-          <code className="bg-muted px-1 rounded">extra=&#123;...&#125;</code> structured
-          fields rather than native structlog idioms. That style requires a bridge — without
-          it, the <code className="bg-muted px-1 rounded">extra</code> dict silently
-          disappears from the JSON output. The bridge in this repo is{" "}
-          <code className="bg-muted px-1 rounded">structlog.stdlib.ExtraAdder()</code>, added
-          to the shared processors list in{" "}
-          <code className="bg-muted px-1 rounded">observability.py</code>. Story:{" "}
-          <Link
-            href="/about/lessons#the-structlog-stdlib-bridge-that-nearly-didn-t-work"
-            className="underline hover:text-foreground"
-          >
-            The structlog/stdlib bridge that nearly didn&apos;t work
-          </Link>
-          .
+          <code className={code}>python -m src.main</code> pulls 10 FRED series, 13 BLS series
+          and 8 USDA ERS food-price forecasts into raw, staging and mart layers (SQLite by
+          default, Postgres through <code className={code}>DATABASE_URL</code>). Each FRED
+          series resumes from the latest date already loaded. Network errors and 5xx responses
+          are tried up to three times with jittered backoff; 4xx responses fail at once; the
+          FRED key is masked in every log line and error. Each source succeeds or fails on its
+          own: what succeeded is loaded, then the run exits 1 and lists the failures. A second
+          run with no upstream change loads nothing new.
         </p>
       </section>
 
       <section className="space-y-4" id="code-organization">
         <h2 className="text-2xl font-semibold tracking-tight">Code organization</h2>
         <p>
-          Source under <code className="bg-muted px-1 rounded">src/</code>. Tests under{" "}
-          <code className="bg-muted px-1 rounded">tests/</code>. Schema definitions and
-          exception classes are shared between the two pipelines. Module responsibilities:
+          Grocery: <code className={code}>sim_ingest.py</code>,{" "}
+          <code className={code}>sim_validate.py</code>,{" "}
+          <code className={code}>sim_transform.py</code>,{" "}
+          <code className={code}>sim_cli.py</code>,{" "}
+          <code className={code}>detect_rules.py</code>,{" "}
+          <code className={code}>detect_cli.py</code> and{" "}
+          <code className={code}>atomic_io.py</code> under <code className={code}>src/</code>;{" "}
+          <code className={code}>build_canonical_fixtures.py</code>,{" "}
+          <code className={code}>derive_thresholds.py</code> and{" "}
+          <code className={code}>evaluate_detection.py</code> under{" "}
+          <code className={code}>scripts/</code>. Macro: <code className={code}>main.py</code>,{" "}
+          <code className={code}>extract.py</code>, <code className={code}>transform.py</code>,{" "}
+          <code className={code}>load.py</code> and <code className={code}>marts.py</code>.
+          Shared: <code className={code}>config.py</code>,{" "}
+          <code className={code}>schemas.py</code>,{" "}
+          <code className={code}>exceptions.py</code> and{" "}
+          <code className={code}>observability.py</code> (structlog, with stdlib log records
+          bridged through <code className={code}>ExtraAdder</code>).
         </p>
-        <ul className="list-disc list-inside space-y-1 text-sm">
-          <li>
-            <code className="bg-muted px-1 rounded">sim_ingest.py</code> — source adapter for
-            the sim engine&apos;s CSV layout. Walks the date-tree directory structure, validates
-            schemas, yields typed records.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">sim_transform.py</code> — source-format-
-            agnostic transforms that produce canonical DataFrames.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">sim_cli.py</code> — composes adapter and
-            transform; writes the three primary parquet artifacts.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">detect_cli.py</code> +{" "}
-            <code className="bg-muted px-1 rounded">detect_rules.py</code> — applies rules from{" "}
-            <code className="bg-muted px-1 rounded">rules.yaml</code> to the canonical store-day
-            parquet and writes anomaly_flags.parquet.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">schemas.py</code> — column contracts and
-            typed records for both pipelines.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">exceptions.py</code> —{" "}
-            <code className="bg-muted px-1 rounded">SchemaValidationError</code>{" "}
-            (parse/type/referential failures) and{" "}
-            <code className="bg-muted px-1 rounded">ReconciliationError</code> (pipeline-level
-            mismatches: missing files, empty walks, row count mismatches).
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">main.py</code> — macro pipeline orchestrator.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">extract.py</code> — FRED, BLS, ERS clients
-            with httpx retry/backoff.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">transform.py</code> — macro response
-            normalization.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">load.py</code> — idempotent Postgres upsert.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">observability.py</code> — structlog
-            configuration shared between the grocery and macro pipelines.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">scripts/build_canonical_fixtures.py</code> —
-            runs sim_cli + detect_cli against a local sim engine output and produces the
-            committed canonical artifacts.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">scripts/evaluate_detection.py</code> —
-            measures detection recall and FPR against the sim engine&apos;s ground truth. The
-            only file in the platform that reads anomaly_log.csv.
-          </li>
-        </ul>
       </section>
 
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          The ETL has 287 tests. Coverage centers on the boundary contracts: schema validation
-          rejects malformed input with descriptive errors, the source adapter and transform are
-          isolated from each other (transform tests use synthetic typed records, not CSV
-          fixtures), and the canonical fixture builder produces byte-identical output across
-          successive runs.
-        </p>
-        <p>
-          Each pipeline has its own happy-path integration test that exercises the full chain
-          end-to-end against small synthetic fixtures (3 dates × 8 stores). The detection
-          rules have unit tests for each rule&apos;s edge cases, plus the recall/FPR contract
-          enforced by{" "}
-          <code className="bg-muted px-1 rounded">scripts/evaluate_detection.py</code>.
+          pytest on Python 3.12 with a 90% coverage floor in CI. No test makes a network call or
+          opens a live database: HTTP is stubbed and the warehouse tests run real SQL on
+          in-memory SQLite, so Postgres-only paths are not covered. Grocery tests cover each
+          data quality rule, each detection rule&apos;s edges, the promotion join, the atomic
+          publish and the check that fresh detection equals the committed flags.
         </p>
       </section>
 
       <section className="space-y-4" id="detection-roadmap">
-        <h2 className="text-2xl font-semibold tracking-tight">Detection layer forward work</h2>
-        <p>
-          The detection layer in its current shape — nine rules, a unified schema, eval-script
-          ground truth — is the working surface for the canonical window. Several extensions
-          have been considered and deferred. Each is shaped here as what it would do, why it
-          sits below the current line, and an honest sense of scope.
-        </p>
-        <ul className="list-disc list-outside ml-5 space-y-3 text-sm">
-          <li>
-            <strong>Vectorize the static-band rules.</strong> The five band rules currently
-            iterate with <code className="bg-muted px-1 rounded">for row in enriched.itertuples()</code>,
-            which is fine at canonical scale (5,848 store-day rows) but reads as iterative
-            against a code-base whose other hot paths are vectorized. A pandas/numpy rewrite —
-            column-wise comparison against the per-profile band bounds, severity assignment via{" "}
-            <code className="bg-muted px-1 rounded">np.select</code> — is roughly 80 lines and
-            exists more for pandas hygiene than for runtime performance at current scale.
-          </li>
-          <li>
-            <strong>Empirical baselines for the remaining band metrics.</strong> The{" "}
-            <code className="bg-muted px-1 rounded">revenue_zscore_28d</code> rule is the first
-            instance of the learned-baseline pattern. Extending it to labor_pct, avg_ticket, and
-            transactions would replace static thresholds with per-store learned expectations,
-            with the static bands staying as fallback for cold-start periods where fewer than 14
-            days of history exist. The shape mirrors the revenue rule: 28-day trailing mean and
-            stddev per store-metric, |z| ≥ 2.5 fires, severity buckets at 3 and 4.
-          </li>
-          <li>
-            <strong>Multivariate detection via Mahalanobis distance.</strong> Current rules
-            evaluate one metric at a time. A multivariate rule would compute the Mahalanobis
-            distance of the (revenue, transactions, avg_ticket) triple for each store-day
-            against the per-store covariance matrix and flag dates where the joint distribution
-            sits outside the expected ellipsoid — catching cases where no single metric is
-            outside band but the combination is implausible. Roughly 200 lines; needs at least
-            60 days of per-store history to fit covariances stably, so cold-start handling
-            mirrors the z-score rule.
-          </li>
-          <li>
-            <strong>Drift detection.</strong> The z-score rule catches per-day point anomalies
-            but does not detect when a store&apos;s baseline itself is shifting. A separate
-            drift layer would compare a recent rolling window (28 or 56 days) against a
-            longer-window expectation (180 days) and flag stores whose mean has moved by more
-            than a configured threshold. Operationally this is different work — &quot;the store
-            is changing&quot; rather than &quot;this day is anomalous&quot; — and it deserves
-            its own rule kind in the schema rather than a tweak to the z-score one.
-          </li>
-          <li>
-            <strong>Forecasting endpoint.</strong> A{" "}
-            <code className="bg-muted px-1 rounded">/forecasts</code> route returning 7-day and
-            30-day per-store revenue projections, served by ARIMA, Prophet, or a learned model.
-            Framed as deferred deliberately: forecasting is a different problem from anomaly
-            detection — different objective, different evaluation, different failure modes — and
-            bolting it onto the detection layer would muddy both. If it ships, it ships as its
-            own concern with its own contract.
-          </li>
+        <h2 className="text-2xl font-semibold tracking-tight">Detection: what would come next</h2>
+        <ul className="list-disc list-outside pl-5 space-y-1">
+          <li>Injected store-day value anomalies in the sim, so the six value rules could be scored at all.</li>
+          <li>Seasonal and day-of-week baselines, so the value bands could tighten.</li>
+          <li>Thresholds derived on one sim seed and evaluated on another, to separate fitting from measuring.</li>
         </ul>
       </section>
     </article>

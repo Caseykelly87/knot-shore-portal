@@ -36,6 +36,6 @@ describe("fetchDetectionQuality — offline branch", () => {
     expect(data.contract.passes).toBe(true);
     expect(data.contract.reasons).toEqual([]);
     expect(Object.keys(data.by_anomaly_type).length).toBeGreaterThan(0);
-    expect(data.total_flags).toBe(178);
+    expect(data.total_flags).toBe(476);
   });
 });

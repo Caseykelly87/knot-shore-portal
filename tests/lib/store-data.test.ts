@@ -5,7 +5,7 @@ describe("shapeStoreData", () => {
   const sampleDimStores = [
     {
       store_id: 1,
-      store_name: "Knot Shore — Kirkwood",
+      store_name: "Knot Shore - Kirkwood",
       address: "10250 Manchester Rd",
       city: "Kirkwood",
       zip: "63122",
@@ -123,7 +123,7 @@ describe("shapeStoreData", () => {
       sampleAnomalies,
     );
     expect(shaped.storeId).toBe(1);
-    expect(shaped.storeName).toBe("Knot Shore — Kirkwood");
+    expect(shaped.storeName).toBe("Knot Shore - Kirkwood");
     expect(shaped.city).toBe("Kirkwood");
     expect(shaped.tradeAreaProfile).toBe("suburban-family");
     expect(shaped.sqft).toBe(45000);
@@ -202,6 +202,88 @@ describe("shapeStoreData", () => {
     expect(shaped.anomalies[0].description).toContain("$80,000");
     expect(shaped.anomalies[0].description).toContain("$50,000");
     expect(shaped.anomalies[1].description).toContain("2,900");
+  });
+
+  it("names the calendar year its KPIs cover and the year it compares against", () => {
+    const shaped = shapeStoreData(
+      1,
+      sampleDimStores,
+      sampleStoreMetrics,
+      samplePriorYearMetrics,
+      sampleDeptMetrics,
+      sampleAnomalies,
+    );
+    expect(shaped.currentYear).toBe(2025);
+    expect(shaped.priorYear).toBe(2024);
+    // The sample holds July to December 2025 only.
+    expect(shaped.periodLabel).toBe("Jul to Dec 2025");
+  });
+
+  it("moves to a later year when the data does, and labels a partial year by its months", () => {
+    // A regenerated window that ends in June 2026: the page shows 2026
+    // so far against 2025, without any constant to update.
+    const items = [
+      { date: "2025-06-30", store_id: 1, total_sales: 100, transaction_count: 1 },
+      { date: "2026-01-01", store_id: 1, total_sales: 200, transaction_count: 2 },
+      { date: "2026-06-30", store_id: 1, total_sales: 300, transaction_count: 3 },
+      { date: "2027-01-01", store_id: 2, total_sales: 999, transaction_count: 9 },
+    ];
+    const metrics = { total: items.length, items };
+    const shaped = shapeStoreData(
+      1,
+      sampleDimStores,
+      metrics,
+      metrics,
+      { total: 0, items: [] },
+      { total: 0, items: [] },
+    );
+    expect(shaped.currentYear).toBe(2026);
+    expect(shaped.priorYear).toBe(2025);
+    expect(shaped.totalSales).toBe(500);
+    expect(shaped.periodLabel).toBe("Jan to Jun 2026");
+  });
+
+  it("formats margin and coverage flags in their own units, not dollars", () => {
+    // The drilldown and /exceptions share one formatter, so a store
+    // manager reads the same sentence on both pages.
+    const anomalies = {
+      total: 2,
+      items: [
+        {
+          date: "2025-03-02",
+          store_id: 1,
+          rule_id: "gross_margin_band",
+          actual_value: -0.1618,
+          expected_low: 0.15,
+          expected_high: 0.62,
+          distance_from_band: 0.3118,
+          severity_score: 1.33,
+          severity_level: "warning",
+        },
+        {
+          date: "2025-03-03",
+          store_id: 1,
+          rule_id: "department_coverage",
+          actual_value: 9,
+          expected_low: 10,
+          expected_high: 10,
+          distance_from_band: 1,
+          severity_score: 1,
+          severity_level: "warning",
+        },
+      ],
+    };
+    const shaped = shapeStoreData(
+      1,
+      sampleDimStores,
+      sampleStoreMetrics,
+      samplePriorYearMetrics,
+      sampleDeptMetrics,
+      anomalies,
+    );
+    const byRule = Object.fromEntries(shaped.anomalies.map((a) => [a.ruleId, a.description]));
+    expect(byRule.gross_margin_band).toBe("Actual -16.2% (expected 15.0%–62.0%)");
+    expect(byRule.department_coverage).toBe("9 department rows (expected 10)");
   });
 
   it("returns top 5 departments sorted by revenue", () => {

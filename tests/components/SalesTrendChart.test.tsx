@@ -5,9 +5,9 @@ import {
   deriveSeriesYears,
 } from "@/components/dashboard/SalesTrendChart";
 
-// The dashboard's default sales-trend window: H2 2025 against the same span
-// shifted to 2024. These rows let the tests assert the exact years the chart
-// must surface on the axis, in the tooltip, and in the legend.
+// A sample half-year window (H2 2025). These rows let the tests assert the
+// exact years the chart must surface on the axis, in the tooltip, and in
+// the legend.
 const h2Window = [
   { date: "2025-07-01" },
   { date: "2025-09-15" },

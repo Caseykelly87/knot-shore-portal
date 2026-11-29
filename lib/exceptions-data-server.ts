@@ -23,7 +23,7 @@ import {
   type DimStoreRaw,
 } from "@/lib/exceptions-data";
 import { fetchPaginated } from "@/lib/pagination";
-import { trackResponse } from "@/lib/data-source-state";
+import { fetchDimStores } from "@/lib/dim-stores-fetch";
 
 interface RawExceptionsInputs {
   anomalies: AnomaliesEnvelope;
@@ -44,17 +44,10 @@ async function loadRawExceptionsInputs(): Promise<RawExceptionsInputs> {
 
   const base = getBaseUrl();
 
-  const [anomaliesEnvelope, dimStoresRes] = await Promise.all([
+  const [anomaliesEnvelope, dimStores] = await Promise.all([
     fetchPaginated<AnomalyFlagRaw>(base, "/api/anomalies"),
-    fetch(`${base}/api/dim-stores`, { cache: "no-store" }),
+    fetchDimStores<DimStoreRaw>(base),
   ]);
-
-  if (!dimStoresRes.ok) {
-    throw new Error(`Exceptions data fetch failed: dimStores=${dimStoresRes.status}`);
-  }
-
-  trackResponse(dimStoresRes);
-  const dimStores = (await dimStoresRes.json()) as DimStoreRaw[];
 
   return {
     anomalies: {

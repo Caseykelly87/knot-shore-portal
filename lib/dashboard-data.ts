@@ -19,7 +19,6 @@
 import { getApiMode } from "@/lib/api-mode";
 import { getBaseUrl } from "@/lib/get-base-url";
 import { fetchPaginated } from "@/lib/pagination";
-import { trackResponse } from "@/lib/data-source-state";
 import {
   loadFullWindowStoreMetrics,
   type StoreMetricItem,
@@ -31,6 +30,7 @@ import {
   type DashboardPeriod,
   type DashboardPeriods,
 } from "@/lib/dashboard-periods";
+import { fetchDimStores } from "@/lib/dim-stores-fetch";
 
 const TOP_STORES_COUNT = 5;
 const TRADE_AREA_ORDER = ["suburban-family", "urban-dense", "value-market"] as const;
@@ -351,18 +351,11 @@ async function loadRawDashboardInputs(): Promise<RawDashboardInputs> {
 
   const base = getBaseUrl();
 
-  const [anomaliesEnvelope, storeMetrics, dimStoresRes] = await Promise.all([
+  const [anomaliesEnvelope, storeMetrics, dimStores] = await Promise.all([
     fetchPaginated<AnomalyItem>(base, "/api/anomalies"),
     loadFullWindowStoreMetrics(),
-    fetch(`${base}/api/dim-stores`, { cache: "no-store" }),
+    fetchDimStores<DimStoreRaw>(base),
   ]);
-
-  if (!dimStoresRes.ok) {
-    throw new Error(`Dashboard data fetch failed: dimStores=${dimStoresRes.status}`);
-  }
-
-  trackResponse(dimStoresRes);
-  const dimStores = (await dimStoresRes.json()) as DimStoreRaw[];
 
   const anomalies: AnomaliesRaw = {
     total: anomaliesEnvelope.total,

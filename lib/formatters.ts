@@ -22,3 +22,18 @@ export function formatCount(value: number): string {
 export function formatPercent(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
+
+const MONTH_ABBREVIATIONS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+// "2024-01-01", "2025-12-31" -> "Jan 2024 to Dec 2025". Used for labels
+// that describe the data window, so they follow the data instead of a
+// hardcoded range.
+export function formatMonthRange(startIso: string | null, endIso: string | null): string {
+  if (!startIso || !endIso) return "Full data window";
+  const [sy, sm] = startIso.split("-").map(Number);
+  const [ey, em] = endIso.split("-").map(Number);
+  return `${MONTH_ABBREVIATIONS[sm - 1]} ${sy} to ${MONTH_ABBREVIATIONS[em - 1]} ${ey}`;
+}

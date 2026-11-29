@@ -11,7 +11,7 @@ import type { ExceptionRow } from "@/lib/exceptions-data";
 function row(partial: Pick<ExceptionRow, "date" | "ruleId" | "severity">): ExceptionRow {
   return {
     storeId: 1,
-    storeName: "Knot Shore — Test",
+    storeName: "Knot Shore - Test",
     actualValue: 0,
     expectedLow: 0,
     expectedHigh: 0,

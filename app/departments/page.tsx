@@ -37,7 +37,7 @@ export default async function DepartmentsIndexPage() {
           Departments
         </h1>
         <p className="text-muted-foreground">
-          Knot Shore Grocery — performance across product departments
+          Knot Shore Grocery: performance across product departments
         </p>
       </header>
 

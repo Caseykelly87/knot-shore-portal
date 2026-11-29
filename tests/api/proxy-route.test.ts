@@ -6,12 +6,14 @@ import { GET as dashboardSummaryGET } from "@/app/api/dashboard-summary/route";
 import { GET as departmentMetricsGET } from "@/app/api/department-metrics/route";
 import { GET as dimStoresGET } from "@/app/api/dim-stores/route";
 import { GET as healthGET } from "@/app/api/health/route";
+import { GET as detectionQualityGET } from "@/app/api/insights/detection-quality/route";
 import { GET as storeMetricsGET } from "@/app/api/store-metrics/route";
 
 import {
   loadAnomaliesFixture,
   loadDashboardSummaryFixture,
   loadDepartmentMetricsFixture,
+  loadDetectionQualityFixture,
   loadDimStoresFixture,
   loadHealthFixture,
   loadStoreMetricsFixture,
@@ -19,14 +21,11 @@ import {
 import { registry } from "@/lib/metrics";
 
 /**
- * Parameterized coverage for the six /api/* GET handlers that now route
- * through makeProxyRoute. The six previously-duplicated handler bodies
- * collapsed to a single factory, but only one of the six (store-metrics)
- * had an existing handler test. This file brings the remaining five
- * into coverage by exercising the four canonical behaviors per route:
+ * Parameterized coverage for the seven /api/* GET handlers built from
+ * makeProxyRoute, exercising the four canonical behaviors per route:
  * offline serves the fixture, online success proxies the upstream,
  * online failure either falls back to the fixture with X-Data-Source:
- * fallback (the five data routes) or returns the structured 503 body
+ * fallback (the six data routes) or returns the structured 503 body
  * (the health route's onUpstreamFailure override), and x-request-id
  * is propagated to the response. A separate suite confirms the
  * portal_requests_total counter increments on each call.
@@ -86,6 +85,14 @@ const ROUTES: RouteCase[] = [
     path: "/api/store-metrics",
     upstreamUrlMatch: "/store-metrics",
     loadFixture: loadStoreMetricsFixture,
+    hasFallback: true,
+  },
+  {
+    name: "insights/detection-quality",
+    GET: detectionQualityGET,
+    path: "/api/insights/detection-quality",
+    upstreamUrlMatch: "/insights/detection-quality",
+    loadFixture: loadDetectionQualityFixture,
     hasFallback: true,
   },
   {
@@ -188,15 +195,31 @@ describe("proxy route handlers (parameterized)", () => {
       });
     }
 
-    it("propagates the incoming x-request-id to the response", async () => {
+    it("propagates a well-formed incoming x-request-id to the response", async () => {
       vi.stubEnv("API_MODE", "offline");
-      const incoming = "test-request-id-1234";
+      const incoming = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
       const req = new NextRequest(`http://localhost${route.path}`, {
         headers: { "x-request-id": incoming },
       });
       const res = await route.GET(req);
 
       expect(res.headers.get("x-request-id")).toBe(incoming);
+    });
+
+    it("replaces a malformed x-request-id instead of echoing it", async () => {
+      // The header is attacker-controlled input; anything that isn't a
+      // canonical UUID must be swapped for a fresh one, never reflected
+      // back or logged. Mirrors the upstream API's middleware rule.
+      vi.stubEnv("API_MODE", "offline");
+      const incoming = "not-a-uuid-<script>alert(1)</script>";
+      const req = new NextRequest(`http://localhost${route.path}`, {
+        headers: { "x-request-id": incoming },
+      });
+      const res = await route.GET(req);
+
+      const echoed = res.headers.get("x-request-id");
+      expect(echoed).not.toBe(incoming);
+      expect(echoed).toMatch(/^[0-9a-f-]{36}$/);
     });
 
     it("mints an x-request-id when the incoming request has none", async () => {
@@ -207,6 +230,58 @@ describe("proxy route handlers (parameterized)", () => {
       const minted = res.headers.get("x-request-id");
       expect(minted).toBeTruthy();
       expect(minted).toMatch(/^[0-9a-f-]{36}$/);
+    });
+  });
+
+  describe("upstream timeout", () => {
+    it("aborts a hanging upstream call and serves the fixture as a fallback", async () => {
+      vi.stubEnv("API_MODE", "online");
+      vi.stubEnv("API_BASE_URL", "http://upstream.test");
+      vi.stubEnv("API_TIMEOUT_MS", "20");
+      // A fetch that never answers on its own; it only settles when the
+      // signal the route passes is aborted.
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          (_url: string, init: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              init.signal!.addEventListener("abort", () => reject(init.signal!.reason));
+            }),
+        ),
+      );
+      const res = await anomaliesGET(new NextRequest("http://localhost/api/anomalies"));
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get("X-Data-Source")).toBe("fallback");
+      expect(await res.json()).toEqual(loadAnomaliesFixture());
+    });
+  });
+
+  describe("upstream client errors", () => {
+    it("passes a 400 for an inverted date range through instead of falling back", async () => {
+      // The API answers 400 when start_date is after end_date. That is
+      // the caller's error, not an outage, so the portal must relay it
+      // rather than serve the fixture as if the upstream were down.
+      vi.stubEnv("API_MODE", "online");
+      vi.stubEnv("API_BASE_URL", "http://upstream.test");
+      const detail = { detail: "start_date must be on or before end_date." };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response(JSON.stringify(detail), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          }),
+        ),
+      );
+      const req = new NextRequest(
+        "http://localhost/api/store-metrics?start_date=2025-02-01&end_date=2025-01-01",
+      );
+      const res = await storeMetricsGET(req);
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual(detail);
+      expect(res.headers.get("X-Data-Source")).toBeNull();
     });
   });
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "About — Knot Shore Portal",
+  title: "About: Knot Shore Portal",
   description: "Documentation hub for the Knot Shore Grocery analytics platform.",
 };
 
@@ -10,25 +10,25 @@ const REPOS = [
     href: "https://github.com/Caseykelly87/Knot-shore-grocery-simulation-engine",
     name: "knot-shore-grocery-simulation-engine",
     description:
-      "Synthetic data generator. Produces deterministic store and department-level daily retail data with injected anomalies.",
+      "Synthetic data generator. Writes byte-reproducible daily store and department data with injected anomalies and a log of each one.",
   },
   {
     href: "https://github.com/Caseykelly87/economic-data-etl",
     name: "economic-data-etl",
     description:
-      "Ingestion and detection pipeline. Reads sim engine output, validates schemas, applies detection rules, writes canonical parquet artifacts.",
+      "Validation, canonical files and detection. Checks the sim output, writes the canonical parquet files, runs nine rules with thresholds derived from clean store-days, and scores the rules that can be scored.",
   },
   {
     href: "https://github.com/Caseykelly87/economic-data-api",
     name: "economic-data-api",
     description:
-      "FastAPI service that exposes the canonical data over HTTP. Runs in fixture or live mode per data source.",
+      "FastAPI service for the canonical data and the macro series. Each grocery file is read live or from a bundled copy, and /health says which.",
   },
   {
     href: "https://github.com/Caseykelly87/knot-shore-portal",
     name: "knot-shore-portal",
     description:
-      "Next.js 14 portal — the dashboards and this documentation hub. Runs against bundled JSON fixtures (offline) or an upstream API (online).",
+      "Next.js 14 portal: the dashboards and this documentation hub. Runs against captured JSON fixtures (offline) or the API (online).",
   },
   {
     href: "https://github.com/Caseykelly87/knot-shore-platform",
@@ -43,7 +43,7 @@ const PAGES = [
     href: "/about/architecture",
     title: "Architecture",
     description:
-      "Platform-wide overview — what the platform does, how the four repos fit together, the data flow through each layer.",
+      "Platform-wide overview: what the platform does, how the repositories fit together, what it optimizes for and what it leaves out.",
     available: true,
   },
   {
@@ -57,49 +57,49 @@ const PAGES = [
     href: "/about/lessons",
     title: "Lessons",
     description:
-      "Bugs, gotchas, and surprises from the build — what happened, how it was handled, and what it taught.",
+      "Bugs, gotchas and surprises from the build: what happened, how it was handled and what it taught.",
     available: true,
   },
   {
     href: "/about/sim-engine",
     title: "Simulation engine",
     description:
-      "The synthetic data generator — determinism, anomaly injection, paired-year generation, key code structure.",
+      "The synthetic data generator: keyed random streams, the margin and inflation model, injected anomalies, commands.",
     available: true,
   },
   {
     href: "/about/etl",
     title: "ETL",
     description:
-      "The ingestion pipeline — source adapters, transforms, detection rules, the macro pipeline, the canonical fixture flow.",
+      "The pipelines: data quality checks, the canonical files, detection rules and how their thresholds were set, what the evaluation measures, the macro pipeline.",
     available: true,
   },
   {
     href: "/about/api",
     title: "API",
     description:
-      "The service layer — endpoint contracts, dual-mode operation, observability stack, schema discipline.",
+      "The service layer: per-file data sources, health, endpoints, status codes, schemas, observability.",
     available: true,
   },
   {
     href: "/about/portal",
     title: "Portal",
     description:
-      "The Next.js application — server-component data flow, URL-synced state, charts, theme system, this page itself.",
+      "The Next.js application: server-component data flow, what the portal computes, URL-synced state, charts.",
     available: true,
   },
   {
     href: "/about/detection-quality",
     title: "Detection quality",
     description:
-      "Measurement against ground truth — recall, false-positive rate, per-anomaly-type breakdown, and the platform's detection contract verdict.",
+      "Which rules can be scored against the injected anomalies and how they do, what the other rules flag, and the limits of the measurement.",
     available: true,
   },
   {
     href: "/about/operations",
     title: "Operations",
     description:
-      "What a production deployment would require beyond what is currently built — storage, scheduling, auth, caching, alerting, deploy strategy, data quality.",
+      "What a production deployment would need beyond what is built: storage, scheduling, auth, caching, alerting, deploys, data quality, detection calibration.",
     available: true,
   },
 ];
@@ -110,7 +110,7 @@ export default function AboutPage() {
       <header className="space-y-3">
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">About</h1>
         <p className="text-lg text-muted-foreground">
-          Documentation for the Knot Shore Grocery analytics platform — what it is, how
+          Documentation for the Knot Shore Grocery analytics platform: what it is, how
           it&apos;s structured, and the reasoning behind specific choices.
         </p>
       </header>
@@ -119,14 +119,13 @@ export default function AboutPage() {
         <p>
           This section is the engineering perspective on the platform. It covers what the
           platform is and how the pieces fit together, but the focus is on the choices behind
-          the code — what was decided, what was rejected, what the tradeoffs are, and what
+          the code: what was decided, what was rejected, what the trade-offs are, and what
           didn&apos;t work the first time.
         </p>
         <p>
           The platform is an end-to-end retail analytics stack for a fictional 8-store grocery
-          chain. It generates synthetic store and department data, ingests through an ETL with
-          anomaly detection, exposes the result through a service API, and renders dashboards in
-          this portal.
+          chain. It generates synthetic store and department data, validates it and runs anomaly
+          detection in an ETL, serves the result through an API, and shows it in this portal.
         </p>
         <p>
           Each page below covers a different scope. Start with{" "}
@@ -172,7 +171,7 @@ export default function AboutPage() {
               >
                 {repo.name}
               </a>
-              <span className="text-muted-foreground"> — {repo.description}</span>
+              <span className="text-muted-foreground">: {repo.description}</span>
             </li>
           ))}
         </ul>
@@ -186,8 +185,16 @@ export default function AboutPage() {
           >
             knot-shore-portal.vercel.app
           </a>{" "}
-          is the portal alone against bundled JSON fixtures — the offline-only preview. The
-          orchestration repo above is the full-stack path that wires the four services together.
+          is the portal alone against bundled JSON fixtures. The orchestration repo above is the
+          full-stack path that wires the four services together.
+        </p>
+      </section>
+
+      <section className="space-y-4" id="how-this-was-built">
+        <h2 className="text-2xl font-semibold tracking-tight">How this was built</h2>
+        <p>
+          I built this project with AI coding assistance. I set the direction, made the design
+          decisions and am responsible for the result.
         </p>
       </section>
     </article>

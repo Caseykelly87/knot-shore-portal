@@ -60,10 +60,18 @@ export async function fetchPaginated<T>(
     }
     trackResponse(res);
     const body = (await res.json()) as PaginatedEnvelope<T>;
+    if (res.headers.get("X-Data-Source") === "fallback") {
+      // A fallback page is the whole bundled fixture, not one page of
+      // it. Use it as the result rather than appending it to rows that
+      // came from the upstream.
+      return { total: body.total, limit: body.items.length, offset: 0, items: body.items };
+    }
     total = body.total;
     items.push(...body.items);
     if (items.length >= total || body.items.length === 0) break;
-    offset += PAGE_SIZE;
+    // Advance by the rows received, not the page size requested, so a
+    // server that returns a short page does not cause rows to be skipped.
+    offset += body.items.length;
   }
 
   return { total, limit: items.length, offset: 0, items };

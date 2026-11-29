@@ -38,30 +38,30 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Two-mode demo as first-class",
         problem:
-          "Configuration mistakes are common. A partial config — three of four paths set — shouldn't yield a half-broken API where some endpoints work and others 500. It should either work entirely or transparently fall back. Separately, the platform needs a coherent story for \"how do I see this run\" — a clone-and-demo path that works without infrastructure alongside a production path that uses live data.",
+          "The platform needs a clone-and-demo path that works without infrastructure alongside a production path that reads live data, and a deployment that is partly configured must not look fully configured.",
         decision:
-          "Both the API and the portal support offline mode (bundled fixtures) and online mode (live data) as production-ready paths. On the API, mode resolution is all-or-nothing: the four grocery file-path env vars (`STORE_METRICS_PATH`, `ANOMALY_FLAGS_PATH`, `DEPARTMENT_METRICS_PATH`, `DIM_STORES_PATH`) must all resolve to readable files for live mode to engage; otherwise the API serves bundled fixtures. The `resolved_*_path` properties on the Settings model check `Path(...).is_file()` per-property; `grocery_data_source` returns \"live\" only when all four resolve. The `/health` endpoint reports the current mode so an operator can see it. Neither mode is degraded; both serve the same dashboards with the same shape.",
+          "Both the API and the portal support offline mode (bundled fixtures) and online mode (live data). On the API each of the five grocery files resolves on its own: if its `*_PATH` variable (`STORE_METRICS_PATH`, `DEPARTMENT_METRICS_PATH`, `ANOMALY_FLAGS_PATH`, `DIM_STORES_PATH`, `DETECTION_QUALITY_PATH`) points at an existing file it is read live, otherwise the bundled copy is read. `/health` lists each file's source and whether it parses, plus an overall mode of `live`, `fixture` or `mixed`, and the startup log line warns whenever the mode is not `live`. The portal switches on `API_MODE`: offline imports its JSON fixtures, online proxies the API.",
         rejected:
-          "Per-endpoint mode resolution — would let some endpoints serve live data while others served fixtures, confusing to debug. Failing loudly on partial config — would block local dev where you might want to point only one path at a custom file. Live-only operation — operationally fragile for a demo.",
+          "All-or-nothing resolution (live only when every path is set), which silently served fixtures for a file that was configured correctly. Failing at startup on partial config, which would block local work that points one path at a custom file. Live-only operation, which is fragile for a demo.",
         cost:
-          "Two code paths to maintain in route handlers and config. Mode selection logic in two places (API config, portal route handlers). A misconfigured live deployment looks indistinguishable from an intentional fixture deployment unless you check `/health` — an operator who set three of four paths might not realize the API silently fell back.",
+          "Two code paths to maintain in the portal's fetchers and route handlers. A mixed deployment is legal, so correctness depends on someone reading `/health` or the startup warning.",
         revisitWhen:
-          "At any production scale where silent fallback would be a critical operational concern. Production deploys should be configured to fail loudly on missing config; the all-or-nothing pattern is a demo-mode convenience. If the maintenance burden of dual modes ever exceeds the demo-portability benefit, the modes can collapse to one.",
+          "At any scale where a mixed deployment would be a real incident: there, production should refuse to start unless the mode is `live`.",
         honestNote:
-          "The choice I rejected — \"fail loudly\" — would have been correct in production but wrong for a demo. The current behavior makes the dual-mode story cleaner for reviewers but is the wrong default for real use. The production-scale answer is [alerting on operational signals](/about/operations#alerting-on-operational-signals) rather than silent fallback.",
+          "Per-file fallback is the right default for a demo and a risky one for production. The production answer is [alerting on operational signals](/about/operations#alerting-on-operational-signals), keyed on `mode` not being `live`.",
       },
       {
         title: "Offline mode as the public-deploy default",
         problem:
           "The public deployment needed to work reliably for any reviewer landing on the URL. Pointing at a live API adds: a separate API deployment, CORS configuration, the API needing to be always-up, and a larger surface area for things that can break in production. None of that serves the goal of a deployment that just works.",
         decision:
-          "The deployed Vercel portal serves bundled JSON fixtures rather than fetching from the live API. The portal supports both modes via a `DataSource` abstraction with `LiveAPIDataSource` and `StaticFixtureDataSource` implementations; the mode is determined by environment variable at deploy time. The frontend code is identical across modes — the abstraction swaps implementations transparently.",
+          "The deployed Vercel portal runs with `API_MODE=offline` and serves JSON fixtures captured from the API, instead of calling a live API. Each page fetcher in `lib/` checks the mode: offline it imports the fixture files directly, so pages are prerendered at build time; online it goes through the portal's own `/api/*` route handlers, which proxy the API. The shapers and components are the same in both modes.",
         rejected:
-          "Live-only deployment — operationally fragile for a demo. Lazy-load fixtures from a CDN — adds complexity for no clear benefit. Server-side rendering against the API with build-time caching — works but defeats the point of demonstrating the dual-mode design.",
+          "Live-only deployment, which is fragile for a demo. Loading fixtures from a CDN, which adds moving parts for no benefit. Rendering against the API with build-time caching, which hides the dual-mode design instead of showing it.",
         cost:
-          "The deployed portal can't show real-time updates or demonstrate live-API failure modes. The fixtures are a snapshot — they don't reflect API changes until the canonical regeneration sequence runs and the fixtures are recommitted.",
+          "The deployed portal can't show real-time updates or live-API failure modes. The fixtures are a snapshot: they don't reflect API changes until the canonical regeneration sequence runs and the fixtures are recommitted.",
         revisitWhen:
-          "When demonstrating the platform to someone who wants to see live-API integration behavior. At that point, a separate online-mode deployment, or a `?mode=live` URL parameter that triggers live fetching, makes sense. For now offline mode is the better default for the public surface.",
+          "When someone wants to see live-API integration behaviour. At that point, a separate online-mode deployment, or a `?mode=live` URL parameter that triggers live fetching, makes sense. For now offline mode is the better default for the public surface.",
         honestNote:
           "The cleanest version of this design — where offline mode imports JSON fixtures directly via dynamic import instead of fetching the portal's own routes — was the second design. The first version had server data-fetcher modules calling `headers()` and self-fetching the portal's own `/api/*` routes, which broke in Vercel's partial-prerender. The refactor into mode-branching fetchers is what made the page statically prerenderable. The bug was the gift — without it, the design wouldn't have been pushed to the cleaner shape.",
       },
@@ -89,41 +89,41 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Static-band rules over ML for detection",
         problem:
-          "Anomaly detection on retail data has obvious appeal for ML — seasonal baselines, store-level fitted distributions, multivariate outlier scoring. But the actual constraints were narrower: the detection contract is recall at least 0.35 and false-positive rate at most 0.10 on injected anomalies; every flagged exception has to answer \"why was this flagged\" with an expected range the operator can read.",
+          "Anomaly detection on retail data invites ML: seasonal baselines, fitted per-store distributions, multivariate outlier scores. The actual constraints were narrower: every flag has to answer \"why was this flagged\" with a range an operator can read, and the data is 8 synthetic stores over two years.",
         decision:
-          "Anomaly detection uses rule-based logic with documented thresholds, not machine-learning models. Three rule kinds in `config/detection_rules.yaml`. Five static-band rules over the store-day grain: revenue band ±25%, labor_pct band ±5pp around the profile center, avg_ticket band ±20% around the profile center, transactions band ±25%, yoy_comp [0.85, 1.25]. One structural-integrity rule over the department grain — `department_coverage` — flags store-days whose department row count deviates from the canonical 10. One rolling-window rule — `revenue_zscore_28d` — flags store-days where revenue is at least 2.5 standard deviations from each store's trailing 28-day mean; it's still rule-based in the same sense (no model training, no fitted parameters) but learns its baseline from data rather than reading it from config, and fires only when at least 14 days of trailing history exist per store. Severity buckets come from distance past the expected range. Each store has a `trade_area_profile` (suburban-family, urban-dense, value-market) and the static-band thresholds are configured per profile. The yoy_comp rule fires only where a T-365 baseline exists; otherwise it's silently skipped. All three rule kinds write to the same `anomaly_flags` schema so downstream consumers triage them through a single surface. The rules are interpretable, debuggable, and meet the recall and false-positive contracts.",
+          "Detection is nine rules with thresholds in `config/detection_rules.yaml`, not a model. Six read store-day metrics: revenue, labor cost share, average ticket and transactions against bands (labor and ticket per store profile), sales against the same weekday 364 days earlier, and a z-score against the store's previous 28 days. Three read the department grain: exactly 10 department rows with no repeats, every department margin inside its band (promoted and regular rows have separate bands), and department sales adding up to the store total within $1. Every band is derived by `scripts/derive_thresholds.py` from the store-days with no injected anomaly, at 0.1% tails, so the values in the file are reproducible. All nine write the same `anomaly_flags` schema with the value and band edges that triggered them.",
         rejected:
-          "Per-store fitted baselines from historical data — there's no real historical data; this is synthetic. Seasonal decomposition or STL outlier detection — overkill for deterministic test inputs. Isolation Forest or autoencoders — would have looked impressive on a resume but would have been unjustifiable here.",
+          "Per-store fitted models or seasonal decomposition, which have no real history to learn from here. Isolation Forest or autoencoders, which would look impressive and explain nothing. Hand-picked round-number bands, which an earlier version used; they flooded false positives on ordinary busy days and had no stated basis.",
         cost:
-          "The static bands are deliberately wide because they don't adjust for day-of-week or seasonal variance, which produces some false positives on legitimate weekly cycles. Acceptable because the demo dataset is small and the detection contract is met. The `revenue_zscore_28d` rule is the first instance of the learned-baseline pattern the YAML config calls out as the future direction — empirical per-store expectations rather than configured per-profile thresholds — but it covers one metric only. Extending that pattern across labor_pct, avg_ticket, transactions, and yoy_comp is the next step where the static bands could be narrowed or replaced.",
+          "The value bands carry no day-of-week or seasonal adjustment, so they are wide, and about 0.2% of ordinary store-days fall outside each by design. They are fitted to this sim's clean days and would need their own derivation on real data. The sim injects no store-day value anomalies, so the six value rules cannot be scored at all; their flags are unlabelled outliers.",
         revisitWhen:
-          "Real retail data with seasonality and promotion calendars would produce false-positive rates against the static bands well above the 0.10 contract. The z-score rule is the seed of an empirical-baseline approach but covers one metric; a full baselines phase would extend it across the metric set.",
+          "Real retail data, where seasonality and promotions would need empirical baselines per store and metric instead of one band per profile.",
         honestNote:
-          "ML-based detection here would have been engineering theater. The platform handles 8 stores and two years of synthetic data. The rule-based approach is more honest than ML would have been, because the question is whether the rules' parameters match the simulator's parameters, which is a transparent test. ML would have hidden the question behind training data.",
+          "ML here would have been theater: a learned classifier reproducing a learned distribution on synthetic data. The honest weakness of the rules is different: their thresholds are derived from the same sim data they are evaluated on, which the detection report states in its scope.",
       },
       {
         title: "Detection contract thresholds",
         problem:
-          "The detection layer needed a pass/fail bar — a concrete definition of \"the detector is doing its job\" that `scripts/evaluate_detection.py` could check against the sim engine's ground-truth anomaly log on every canonical regeneration. Without a named threshold, \"good enough recall\" is an argument rather than a test, and a regression that quietly halved recall would pass unnoticed.",
+          "The detection layer needs a pass/fail bar that `scripts/evaluate_detection.py` can check on every regeneration, so that a change which quietly halves recall fails instead of passing unnoticed.",
         decision:
-          "The contract is global recall ≥ 0.35 AND false-positive rate ≤ 0.10; both must hold for the verdict to pass. Recall ≥ 0.35 says at least a third of injected anomalies must be caught; FPR ≤ 0.10 says no more than 10% of clean store-days may be falsely flagged. These are platform-design thresholds set when the detection layer was specified — targets the static-band rules should clear against deterministically injected anomalies — not industry standards or a benchmark borrowed from elsewhere. The canonical now clears both — recall 1.0 and false-positive rate 0.009 — and [the detection-quality page](/about/detection-quality) publishes that passing verdict. The bar held the whole way: when an earlier canonical missed the FPR half, the fix was to improve the detector until it cleared the threshold, not to loosen the threshold to make the verdict green.",
+          "A regression floor: recall at least 0.35 and false-positive rate at most 0.10, both required. It applies only to the three department rules that have injected anomalies to be scored against (coverage, reconciliation, margin); the API returns it with `covers`, `rule_ids` and a description saying it is not a measure of overall accuracy. The six value rules have no injected counterpart, so they get flag counts, not recall. On the current canonical the scored rules catch 295 of 297 injected store-days with no false positives, and [the detection-quality page](/about/detection-quality) shows the verdict only next to that scope.",
         rejected:
-          "Tighter thresholds (a higher recall floor, a lower FPR ceiling) — the platform shipped with the simpler static-band detector, and a tighter bar would have made shipping conditional on band-calibration work that wasn't yet scoped. A single-number contract (recall only or FPR only) — gameable in one direction: flag everything for perfect recall at a terrible FPR, or flag nothing for a perfect FPR. Pinning the numbers to an external industry benchmark — there's no comparable benchmark for 8 stores of synthetic data, and borrowing one would imply a rigor the measurement doesn't have.",
+          "Tighter numbers, which would mean nothing while the thresholds are fitted to the same data. A single-number bar, which is gameable: flag everything for perfect recall or nothing for a perfect false-positive rate. Applying the floor to all nine rules, which would mix rules that can be scored with rules that cannot and read as overall accuracy.",
         cost:
-          "0.35/0.10 is a floor, not a quality ceiling — a detector can clear both halves while still missing much of what matters: recall ≥ 0.35 only asks for a third of injected anomalies, and the FPR ceiling says nothing about the severity of what slips through. The canonical now passes both halves comfortably (recall 1.0, FPR 0.009), but the contract still measures whether the detector clears a deliberately modest bar, not whether it is as sharp as a production detector would need to be.",
+          "The floor is far below what the scored rules achieve, and because the bands were derived from this sim's clean store-days, clearing it says the detector still works on this sim, not that it would work on real data.",
         revisitWhen:
-          "Real retail data with seasonality and promotion calendars would force both numbers to be recalibrated against a higher false-positive baseline than synthetic data produces — the [baselines-for-real-data work](/about/operations#detection-calibration) the detection section flags as still open. And now that there's headroom (FPR sits at 0.009, well under the 0.10 ceiling), the floor and ceiling could both tighten to reflect the detector's measured performance rather than the modest bar it was first held to.",
+          "When thresholds are derived on one sim seed and evaluated on another, or on real data: then the floor can rise to reflect measured performance.",
         honestNote:
-          "0.35 and 0.10 are round numbers I picked as a first bar, not values derived from a cost model weighing a missed integrity_breach against a false alarm. They're defensible — a third of anomalies caught, a tenth of clean days falsely flagged — but the real tradeoff was never quantified. A production detector would set these from that cost model, not from what looked reasonable when the layer was specified. The part I'd defend without hesitation: when an earlier canonical cleared recall but missed the FPR half, I closed the gap by adding rules shaped to the anomalies that were slipping through, not by sliding the bar down to where the detector already sat.",
+          "0.35 and 0.10 are round numbers chosen as a first bar, not values from a cost model weighing a missed breach against a false alarm. The verdict covers only the rules that have injected anomalies to find; the value rules have nothing injected to find, so they are not scored.",
       },
       {
         title: "Paired-year canonical",
         decision:
           "The canonical fixtures contain both 2024 and 2025 data, not just the demo window.",
         rationale:
-          "Year-over-year comparison is a natural analytical question for stakeholder dashboards. The sim engine produces paired-year data natively (each run-command anchor generates the same calendar date one year prior). Including both years in the canonical lets the YoY chart on the store drilldown work without any new data sources or fetch patterns.",
+          "Year-over-year comparison is a natural question for these dashboards. Two full years (2024-01-01 to 2025-12-31) let the store drilldown chart 2025 against 2024, the dashboard compare the latest three months with the same months a year earlier, and the yoy_comp rule compare each day with the same weekday 364 days earlier.",
         cost:
-          "Canonical size doubles. Goes from ~250KB to ~500KB total. The yoy_comp anomaly rule fires for 2025 dates because there's now a 2024 baseline (extra 184 info-severity flags).",
+          "Canonical size doubles; the five canonical files total about 790KB. The yoy_comp rule only has a comparison day from 2024-12-30 onward, so it fires only in 2025 (18 store-days on the current canonical).",
         revisitWhen:
           "If a third year is needed, or if the canonical grows past ~50MB.",
       },
@@ -139,45 +139,45 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "A demo of the API needs working data. Three options: bundle test data and treat the API as standalone; require the user to run the full upstream pipeline first; keep data out of git and require a separate data-loading step.",
         decision:
-          "The same parquet files exist byte-identically in the ETL repo's canonical directory and the API repo's `app/fixtures/` directory. The portal's JSON snapshots are captured from the API and live in the portal's `fixtures/`. Each repo owns its own copy because each repo is independently cloneable; a clone-and-run demo against any single repo produces the same data as a coordinated multi-repo run. Verification is mechanical: `cmp` at each boundary.",
+          "The ETL's `data/processed/canonical/` and the API's `app/fixtures/` hold the same five files, byte for byte: four parquet files and `detection_quality.json`. The API pins each file's SHA-256 in `test_bundled_fixture_matches_canonical_sha256`, and the orchestration repo checks the two copies match. The portal holds no parquet: its `fixtures/` are JSON responses captured from the API, plus a hand-written `health.json`. Each repo carries a copy so it can be cloned and run alone.",
         rejected:
           "Storing in S3 or a database that the API populates on startup — too much infra for a demo. Generating fixtures on API boot from a checked-in sim engine seed — would couple the API to the sim engine as a runtime dependency. Keeping them out of git entirely — the canonical state would be invisible in PR diffs.",
         cost:
-          "Parquet files are binary; they don't diff well in PRs. The integrity depends on the two repos staying in sync — a regeneration in the ETL repo must be followed by a fixture copy to the API repo, or they drift. At ~500KB total for the canonical, the on-disk cost is negligible.",
+          "Parquet does not diff in PRs, and a regeneration must be copied through three repos in order: ETL, then API with new hash pins, then the portal's captured JSON. At about 790KB for the canonical, the disk cost is negligible.",
         revisitWhen:
-          "When the canonical dataset grows beyond a few MB, or if the platform adds a fifth repo that needs the data. Right now the largest fixture is around 600KB.",
+          "When the canonical grows past a few MB, or a sixth repo needs the data. The largest file, department_daily_metrics.parquet, is about 640KB.",
         honestNote:
-          "An earlier version of this entry said nothing automated enforced the byte-identity invariant. That's no longer true: the orchestration repo's `byte-identity.yml` workflow verifies SHA-256 equality between the ETL canonical and the API fixtures on every push, and `test_bundled_fixture_matches_canonical_sha256` pins the same hashes from the API side. A pre-commit hook would have been overkill given the canonical regeneration cadence; the CI check is the right granularity.",
+          "The checks are what make this work, not discipline: the API's hash test fails on a stale copy, the ETL's test fails if fresh detection differs from the committed flags, and the portal's contract test fails if the detection report and the flags describe different datasets.",
       },
       {
         title: "Anomaly_log boundary",
         problem:
           "Detection metrics (recall, false-positive rate) need ground truth. But if the detector knows the ground truth, it isn't detecting — it's looking up. The temptation to \"just join the anomaly log into the detection output\" is real because it makes evaluation trivial.",
         decision:
-          "The sim engine's `anomaly_log.csv` is internal QA ground truth. Only one file in the entire platform may read it: `scripts/evaluate_detection.py` in the ETL repo. The ETL package itself must remain importable and runnable without the log existing. A social contract enforced by file location, not by mechanism.",
+          "The sim engine's `anomaly_log.csv` is the answer key. Two files in the ETL read it, both under `scripts/`: `evaluate_detection.py`, to score the rules, and `derive_thresholds.py`, to leave injected store-days out when it sets the bands. The detection rules in `src/` never read it, and the package runs without it.",
         rejected:
           "Encrypting or obfuscating the log — no real benefit; the contract is for the engineer, not an attacker. Moving the log out of the repo entirely — would make CI testing harder. Splitting the sim engine into \"generator\" and \"diary writer\" subprocesses — overkill.",
         cost:
-          "Enforcement is purely social. Code review catches violations; nothing automated stops a future contributor from importing the log in detection code.",
+          "Enforcement is a convention: nothing automated stops detection code from importing the log. And the threshold script's use of it means the bands are fitted to this sim's clean days, so the evaluation is a regression check, not an accuracy estimate; the report says so in its scope.",
         revisitWhen:
           "If the team grows past one engineer, or if detection rules become complex enough that the temptation grows. At that point a stricter mechanical enforcement — a lint rule or a CI grep check — would be needed.",
         honestNote:
           "I felt the temptation. The eval script lives in `scripts/` specifically so I could rationalize \"but this is just for measurement\" without it leaking into the package. The boundary works because I named it and put the resolution in the directory structure, not because I had discipline.",
       },
       {
-        title: "Per-date deterministic seeding",
+        title: "Keyed random streams per seed, date, stage and store",
         problem:
-          "Synthetic data has to support paired-year regeneration — the 2024 window must be byte-identical when regenerated. It also has to support partial regeneration: re-running a single date in the middle of the canonical window can't shift the surrounding dates. And the detection metrics need stable inputs across runs so the recall and false-positive contracts hold.",
+          "The sim has to regenerate any single date without shifting the dates around it, give the same bytes for a date whether it was written by `run` or `backfill`, and keep stores and stages from sharing random draws.",
         decision:
-          "The sim engine seeds each generated day with `global_seed + date.toordinal()` rather than advancing a single RNG across dates. Per-date RNGs (sales, anomalies, realism) seed from this base, with anomaly injection offsetting by +1,000,000 and realism by +2,000,000 to keep the streams separate. Same date and same seed produces byte-identical output regardless of generation order — backfilling 2024-07-01 produces the same data whether it was generated as part of a 2024 backfill, a 2025 anchor's T-365 paired generation, or a single-day regeneration.",
+          "Every random number comes from `np.random.default_rng(SeedSequence([global_seed, date.toordinal(), stage, store_id]))` in `seeding.py`. `stage` is a named constant (Stage 1 noise, anomaly injection, promotion schedule); Stage 2 draws nothing and reuses Stage 1's noise. SeedSequence hashes the whole key, so neighbouring keys give unrelated streams. A date depends only on the seed and the date; adding or reordering a store leaves the others unchanged; seed 43 on one day shares no draws with seed 42 on the next. Output is written with LF line endings on every OS, so the bytes also match across platforms.",
         rejected:
-          "A single global RNG that walks forward in time — the obvious naive approach. Rejected because any single-date regeneration cascades through every following date; you can't fix a bug in 2025-08-15 without invalidating every date after it. Also rejected: hashing the date string for the seed. The `toordinal()` approach is cheaper, deterministic across Python versions, and produces a uniform integer space that the offset isolation pattern relies on.",
+          "A single RNG walking forward through the dates, where fixing one date changes every date after it. Adding offset constants to a per-date seed, which an earlier version did: offsets one apart collided with the next day's seed, and anomaly and realism streams overlapped across consecutive days.",
         cost:
-          "Slight overhead per date — a new RNG initialization per day. The offset constants look like magic numbers, and the first pair chosen actually collided (see the honest note).",
+          "The key always has four parts, because SeedSequence pads short keys with zeros and `[a]` would equal `[a, 0]`; chain-wide streams use store slot 0. Byte identity still depends on the numpy and pandas versions.",
         revisitWhen:
-          "If anomaly injection ever needs cross-date state — for example, \"exactly one anomaly per week per store\" — this scheme can't represent it without redesign.",
+          "If injection ever needs state across dates, such as exactly one anomaly per store per week, which independent per-date streams cannot express.",
         honestNote:
-          "I picked the original offset constants — +1,000,000 and +999,999 — without much thought, and the rationale I wrote for them (\"orders of magnitude apart so distributions don't accidentally overlap\") was post-hoc and, it turned out, wrong. Offsets one apart while date ordinals also step by one meant the realism stream for any date reused the anomaly stream's seed from the day before — a real cross-stream collision, every consecutive day pair. A later review pass caught it and moved realism to +2,000,000. The actual constraint was never \"orders of magnitude\"; it's that the gap between offsets has to exceed the span of date ordinals in play.",
+          "The first scheme was `global_seed + ordinal` with offsets of +1,000,000 and +999,999 per stream. Offsets one apart, with ordinals that also step by one, meant one stream on a given day reused another stream's seed from the day before. Hashing a structured key removes the arithmetic that made that collision possible.",
       },
       {
         title: "Mirror-don't-modify when adding new grains",
@@ -230,7 +230,7 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "No background job scheduling",
         decision:
-          "The macro pipeline is Airflow-DAG-ready but [no scheduler is configured](/about/operations#a-scheduler-for-the-macro-pipeline). Pipeline runs are manual.",
+          "The macro pipeline (`python -m src.main` in the ETL) is incremental and safe to rerun, but [no scheduler is configured](/about/operations#a-scheduler-for-the-macro-pipeline). Runs are manual.",
         rationale:
           "Adding Airflow or Prefect to the local development stack adds significant complexity (Docker Compose, Postgres for the scheduler, web UI). For a build that mostly runs the pipeline ad-hoc, the cost outweighs the benefit. Production deployment would handle scheduling at the infrastructure level.",
         cost: "Pipelines run on demand. No automated freshness guarantees.",
@@ -238,12 +238,13 @@ export const DECISIONS: DecisionCategory[] = [
           "If the platform is deployed in an environment that needs continuous data freshness.",
       },
       {
-        title: "No Redis or in-memory caching",
+        title: "No shared cache",
         decision:
-          "API endpoints read directly from parquet (memory-mapped) or Postgres (with connection pooling). No Redis, Memcached, or application-level cache.",
+          "No Redis, Memcached or response cache. The API keeps one in-memory copy of each grocery file, keyed on its path, modification time and size, so a rewritten file is read again on the next request; filtering and aggregation run on every request.",
         rationale:
-          "API responses at this data scale are typically sub-100ms. Adding cache infrastructure would optimize a non-bottleneck. For specific endpoints that aggregate large data (dashboard-summary scans 1,472 rows), [cache could help](/about/operations#an-lru-cache-on-parquet-reads) — but the wins are marginal until concurrent load increases.",
-        cost: "Some endpoints recompute on every request. At low concurrency, no observable issue.",
+          "At this data size a request is a few milliseconds of pandas work on an in-memory frame. A shared cache would optimize a non-bottleneck. The largest aggregation, /dashboard-summary for a year, scans 2,920 store-day rows.",
+        cost:
+          "Each API process holds its own copy of the files, and repeated identical queries recompute. Invisible at low concurrency.",
         revisitWhen:
           "If the API serves enough concurrent traffic that recomputation cost matters, or if response latency becomes user-visible.",
       },
@@ -261,7 +262,7 @@ export const DECISIONS: DecisionCategory[] = [
         rationale:
           "200 rows is large enough that a filtered query often fits one page (a single store-year is 365 rows, two pages; the typical store-day has 10 departments). When pagination IS needed, 200 rows is small enough to keep response payloads under 100KB. The cap is enforced via Pydantic validation; queries with limit > 200 return 422.",
         cost:
-          "Capture scripts and bulk readers must paginate. The portal's exception fixture is captured across 5 pages of 200.",
+          "Capture scripts and bulk readers must paginate; the portal's `fetchPaginated` does it for every online fetcher. The anomaly fixture (476 rows) is captured across 3 pages of 200.",
         revisitWhen:
           "If a future endpoint needs to return more than 200 rows in a single response and pagination is a meaningful UX cost.",
       },
@@ -297,7 +298,7 @@ export const DECISIONS: DecisionCategory[] = [
         rationale:
           "The API exposes the diagnostic data (actual, expected_low, expected_high, distance, severity_score). Composing that into prose is a presentation concern, not a data concern. Different consumers might want different prose conventions.",
         cost:
-          "The portal's exceptions data layer has a synthesizeDescription function with format-family-aware logic (currency, percent, count). It's tested with three sample rule families.",
+          "The portal carries a copy of the ETL's rule knowledge in `lib/rule-catalog.ts`: each rule's label, unit and a description of what it checks. `lib/anomaly-format.ts` turns a flag into a sentence with it, for /exceptions and the store drilldown alike. A test checks the catalog against the rule ids the API accepts and every rule id in the bundled flags, and each rule has a test that pins its sentence. A new ETL rule still needs a portal change to read well.",
         revisitWhen:
           "If a non-portal consumer needs descriptions and re-implements the synthesis. At that point, exposing description from the API may be cheaper.",
       },
@@ -311,7 +312,7 @@ export const DECISIONS: DecisionCategory[] = [
         title: "Recharts pinned to v2",
         decision: "package.json pins recharts to ^2. Not ^3 (the current major version).",
         rationale:
-          "Recharts v3 changed several core component APIs. The chart components in this portal use v2-style props (LineChart, Line, Tooltip, etc.). Upgrading would require rewriting every chart with no visual benefit.",
+          "Recharts 3 is a major release with breaking changes. The chart components have no rendering tests, so an upgrade would mean checking every chart by eye for no visual gain.",
         cost:
           "Stuck on v2. Cannot use v3-only features. Long-term maintenance risk if v2 stops receiving security patches.",
         revisitWhen:
@@ -326,7 +327,7 @@ export const DECISIONS: DecisionCategory[] = [
         rejected:
           "React state with manual URL serialization — would have needed both-way sync logic. A state library like Jotai or Zustand — overkill for one page's filter state. Search params with a `useState` mirror — creates two sources of truth.",
         cost:
-          "More code than `useState` would require. The hook (`use-exceptions-filters.ts`) is around 70 lines vs. 20 for local state. The page must be wrapped in `<Suspense>` because `useSearchParams` is a Next.js 14 client-only API. Every filter change re-renders the page (cheap because the filter logic is pure and the dataset is 343 rows). The URL gets long when many filters are active.",
+          "More code than `useState`: the hook (`use-exceptions-filters.ts`) is about 80 lines against 20 for local state. The page needs a `<Suspense>` wrapper because `useSearchParams` is client-only. Every filter change re-renders the page, which is cheap because the filter logic is pure and the dataset is 476 rows. The URL gets long with many filters.",
         revisitWhen:
           "When filter state becomes complex enough that URLs become hostile — 15+ params with serialized objects. At that point a state library plus a URL-sync layer makes sense.",
         honestNote:
@@ -337,7 +338,7 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "Filter changes should feel instant. Round-tripping every filter change to the server makes the UI feel sluggish even on fast connections.",
         decision:
-          "The `/exceptions` page fetches all 343 anomalies on page load — paginated through the API's 200-row cap in online mode, one fixture in offline mode — then filters client-side via `applyFilters`. The dataset is small enough that re-filtering on every keystroke is imperceptible.",
+          "The `/exceptions` page fetches all 476 anomalies on page load (paged through the API's 200-row cap in online mode, one fixture in offline mode), then filters client-side with `applyFilters`. At this size re-filtering on every change is imperceptible.",
         rejected:
           "Server-side filtering with debounced fetches — would handle larger datasets but adds latency and complexity for a small table. Hybrid (paginate on server, filter on client within the page) — wastes work on both sides.",
         cost:
@@ -378,33 +379,34 @@ export const DECISIONS: DecisionCategory[] = [
     description: "Decisions about how the code itself is written and maintained.",
     entries: [
       {
-        title: "Conventional Commits everywhere",
+        title: "Conventional Commits",
         decision:
-          "All commit messages follow Conventional Commits: feat:, fix:, refactor:, docs:, test:, chore:, ci: prefixes with optional scope.",
+          "Commit messages use Conventional Commits prefixes (feat:, fix:, refactor:, docs:, test:, chore:, build:, data:) with an optional scope, and the body says why when it is not obvious.",
         rationale:
-          "Searchable git history, automation-friendly (changelog generation), readable for reviewers. Every repo's commit log is consistent.",
+          "A searchable history where the kind of change is visible from the subject line.",
         cost:
-          "Discipline; not enforced by tooling. Occasional ambiguity about which prefix applies (refactor vs chore).",
-        revisitWhen: "Never.",
+          "Not enforced by tooling, and the older history is not uniform: some earlier commits use plain sentences.",
+        revisitWhen:
+          "If a changelog is ever generated from the history, at which point a commit-message check in CI earns its place.",
       },
       {
-        title: "Test-driven development across all repos",
+        title: "Tests first where they pin behaviour",
         decision:
-          "New behavior is implemented test-first. New bugs start with a failing test that reproduces them.",
+          "New behaviour and every bug fix start, where it makes sense, with a failing test that states the rule in business terms; then the change. I won't claim the test always came first.",
         rationale:
           "Tests written after implementation tend to test the implementation rather than the behavior. Test-first forces the question 'what should this code do?' before 'how should this code do it?'",
         cost:
-          "Slower for trivial code (where the test setup outweighs the implementation). For non-trivial code, test-first is faster than write-then-test.",
+          "Slower for trivial code, where the setup outweighs the change.",
         revisitWhen: "Never.",
       },
       {
         title: "ExtraAdder in the structlog stdlib bridge",
         decision:
-          "All three Python repos include structlog.stdlib.ExtraAdder() in their shared_processors list, between PositionalArgumentsFormatter() and timestamper.",
+          "The Python repos that log through the stdlib bridge (the ETL and the API) include `structlog.stdlib.ExtraAdder()` in their shared processors.",
         rationale:
-          "Without ExtraAdder, calls like logging.info('foo', extra={'k': 'v'}) silently drop the extra dict. The macro pipeline in the ETL repo deliberately uses this hybrid pattern (prose message + structured extra fields), so the processor must be present. The other two repos don't currently use the pattern, but their configurators are kept identical for consistency.",
+          "Without it, `logging.info('msg', extra={'k': 'v'})` silently drops the extra fields. The ETL's macro pipeline uses that pattern (a prose message plus structured fields), and library code in both repos logs through the stdlib.",
         cost:
-          "Three configurator files that must be kept in sync. Periodic verification that they remain identical.",
+          "Two configurators to keep aligned.",
         revisitWhen: "Never.",
       },
       {
@@ -414,7 +416,7 @@ export const DECISIONS: DecisionCategory[] = [
         rationale:
           "Next.js App Router bundles each route handler into a separate webpack chunk. Without globalThis caching, each route handler would create its own Registry instance, and metric increments from different routes wouldn't aggregate. The globalThis pattern is the documented Next.js workaround.",
         cost:
-          "The lib/metrics.ts file has a small amount of typing weirdness (window types extended with __portalMetrics). Slightly less ergonomic than a simple module-level singleton.",
+          "`lib/metrics.ts` casts `globalThis` to a type with the `__portalMetrics` slot, which is less ergonomic than a plain module singleton. On a serverless host every instance still has its own counters.",
         revisitWhen: "If Next.js changes its bundling model. Until then, this is required.",
       },
       {
@@ -430,13 +432,13 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "The dual-mode pattern — offline serves bundled fixtures, online proxies the upstream with a fixture fallback on failure — was a deliberate platform decision (see \"Two-mode demo as first-class\"). I implemented it once correctly in the first /api/* route handler, then copy-pasted the same ~60-line shape into each of the next five handlers. The same thing happened with pagination: the canonical 200-row-walker landed in lib/store-data.ts; lib/store-metrics-loader.ts and lib/exceptions-data-server.ts each grew their own inline paginators with the same shape; lib/dashboard-data.ts skipped pagination entirely and asked the upstream for limit=5000, which it caps at 200 and rejects with 422.",
         decision:
-          "Extracted lib/proxy-route.ts's makeProxyRoute<T>(config) factory and lib/pagination.ts's fetchPaginated<T>(base, path). Each /api/* route file is now ~7 lines — a config object naming path, upstreamPath, fixture loader, and (for /api/health) an onUpstreamFailure override for the operational-signal 503 body that should never silently degrade to a fixture. Each portal-side fetcher that needs more than 200 rows from the upstream calls fetchPaginated; the four previously-paginated callsites all go through the shared implementation. The dashboard fetcher that lacked pagination entirely picks it up in the same change.",
+          "Extracted `lib/proxy-route.ts`'s `makeProxyRoute<T>(config)` factory and `lib/pagination.ts`'s `fetchPaginated<T>(base, path)`. Each `/api/*` route file is a config object naming its path, upstream path and fixture loader; `/api/health` adds a 503 body for an unreachable upstream (health is never replaced by a fixture) and a transform that drops path fields. The factory validates the request id, times out a hanging upstream and falls back to the fixture only when the upstream cannot be reached; error statuses pass through. Every online fetcher that needs more than 200 rows calls `fetchPaginated`, which advances by the rows it received and takes a fallback page as the whole result. The store dimension has its own small helper, `lib/dim-stores-fetch.ts`.",
         rejected:
           "Leave the duplication and add a unit test per route handler — would have caught the dashboard bug in the test gap (only store-metrics had a handler test, so the other five were uncovered), but adding five more 90-line copies of the existing test would have made the next refactor harder, not easier. Extract only the proxy pattern and leave pagination alone — would have left the dashboard bug in place and the three pagination copies in place; the abstraction effort doesn't earn its keep without addressing both. Move the X-Data-Source: fallback header to a separate observability channel — the response header is the right signal, just needs a reader; the ModeIndicator extension reads it.",
         cost:
           "Two new modules to maintain — lib/proxy-route.ts and lib/pagination.ts — plus a thin per-request flag module (lib/data-source-state.ts) that surfaces fallback to the indicator. The proxy-route abstraction is portal-specific; if a non-Next.js consumer ever needed similar behavior the factory shape wouldn't transfer directly. lib/data-source-state.ts uses React's cache() through a fallback for environments where the vitest React build doesn't expose it, which is an extra five lines of polyfill that wouldn't exist if test and runtime shared a React build.",
         revisitWhen:
-          "If the upstream cap moves off 200, lib/pagination.ts's PAGE_SIZE constant moves with it; the rest of the module is shape-stable. If route-specific behavior accumulates (per-route caching, per-route auth boundaries, per-route response transforms), the config object grows and the factory's ergonomics start fighting the use case — at that point splitting back to per-route handlers or threading more behavior into the config becomes the right shape.",
+          "If the upstream cap moves off 200, lib/pagination.ts's PAGE_SIZE constant moves with it; the rest of the module is shape-stable. If route-specific behaviour keeps accumulating in the config object (it already carries a fallback body and a response transform), splitting back to per-route handlers becomes the better shape.",
         honestNote:
           "External code review caught both the dashboard bug and the broader duplication pattern that produced it. I had written the second through sixth route handlers without noticing the shape was already three copies deep; the rule-of-three line was crossed quietly. The lesson isn't \"extract aggressively from day one\" — premature abstractions have their own tax — but \"when you've written the same shape three times, that's the cue to extract before writing the fourth.\" The bug in lib/dashboard-data.ts was the consequence of skipping that cue.",
       },
