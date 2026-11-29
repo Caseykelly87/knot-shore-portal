@@ -29,17 +29,16 @@ Endpoints captured (matches the TypeScript capture-fixtures.ts):
   /dashboard-summary           single,    fixed 2025 window
   /department-metrics          paginated, full canonical
   /dim-stores                  array,     8 store rows
-  /insights/detection-quality  single,    recall/FPR measurement + verdict
+  /insights/detection-quality  single,    scored/unscored rules + floor verdict
 
 Paginated endpoints are captured at the full canonical window with no
 date filter; dashboard-summary is the one deliberate exception, pinned
-to calendar 2025 as a fixed KPI canary. See scripts/README.md for the regeneration workflow and
-post-capture verification steps.
+to calendar 2025 as a fixed KPI canary. See scripts/README.md for the
+regeneration workflow and post-capture verification steps.
 
-DB env vars are forced to a non-routable host so the API never reaches a
-database. /health is deliberately not captured: under this configuration
-the API reports the macro pipeline as unreachable and includes its own
-fixtures directory, neither of which describes the portal. The portal's
+Database settings are removed from the environment; no captured endpoint
+reads the macro database. /health is deliberately not captured: it
+describes the API process, not the portal. The portal's
 fixtures/health.json is maintained by hand; see scripts/README.md.
 """
 
@@ -54,13 +53,11 @@ API_REPO = os.environ.get("API_REPO")
 if not API_REPO:
     sys.exit("Set API_REPO to the economic-data-api checkout (the folder containing app/).")
 
-# Force the DB to a non-routable host so the API never reaches a database.
-# These must be set BEFORE the API's pydantic settings load.
-os.environ["DB_HOST"] = "127.0.0.1"
-os.environ["DB_PORT"] = "1"
-os.environ["DB_NAME"] = "unused"
-os.environ["DB_USER"] = "unused"
-os.environ["DB_PASSWORD"] = "unused"
+# The macro database is optional in the API and none of the captured
+# endpoints use it, so make sure no database settings leak in from the
+# environment.
+for var in ("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD"):
+    os.environ.pop(var, None)
 
 # Point GROCERY_FIXTURES_DIR at the API's bundled parquets explicitly.
 os.environ["GROCERY_FIXTURES_DIR"] = str(Path(API_REPO) / "app" / "fixtures")
@@ -71,6 +68,7 @@ for var in (
     "ANOMALY_FLAGS_PATH",
     "DEPARTMENT_METRICS_PATH",
     "DIM_STORES_PATH",
+    "DETECTION_QUALITY_PATH",
 ):
     os.environ.pop(var, None)
 
@@ -159,7 +157,7 @@ def main() -> None:
     size = write_json("insights-detection-quality.json", detection_quality)
     print(
         f"  insights-detection-quality.json {size:>6,} bytes  "
-        f"verdict={'PASS' if detection_quality['contract']['passes'] else 'FAIL'}"
+        f"floor={'holds' if detection_quality['contract']['passes'] else 'broken'}"
     )
 
 
