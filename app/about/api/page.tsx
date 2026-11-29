@@ -2,21 +2,21 @@ import Link from "next/link";
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 
 export const metadata = {
-  title: "API — Knot Shore Portal",
+  title: "API: Knot Shore Portal",
   description:
-    "Architecture overview of the API: dual-mode operation, endpoint contracts, schema discipline, observability.",
+    "How the API serves the canonical files and macro data: per-file sources, health, endpoints, status codes, schemas and observability.",
 };
 
 const REQUEST_LIFECYCLE_DIAGRAM = `
 graph LR
-  C[Client request] --> M1[RequestLoggingMiddleware<br/>generate or accept X-Request-ID]
+  C[Client request] --> M1[RequestLoggingMiddleware<br/>accept a UUID X-Request-ID or mint one]
   M1 --> M2[Bind contextvars<br/>structlog]
   M2 --> R[FastAPI router]
   R --> SVC[Service layer<br/>app/services/grocery.py]
-  SVC --> CFG{resolved_*_path<br/>config property}
+  SVC --> CFG{grocery_file<br/>per file}
   CFG -->|env var set + file exists| LIVE[Live parquet]
   CFG -->|otherwise| FX[Bundled fixture<br/>app/fixtures/]
-  LIVE --> P[pandas read]
+  LIVE --> P[read, cached on<br/>path, mtime, size]
   FX --> P
   P --> F[filter + paginate]
   F --> SCHEMA[Pydantic v2 serialize]
@@ -46,9 +46,8 @@ export default function ApiPage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">API</h1>
         <p className="text-lg text-muted-foreground">
-          The HTTP service layer. Exposes canonical grocery data and macro-economic data through
-          a small set of FastAPI endpoints. Operates in either fixture or live mode per data
-          source.
+          The HTTP service layer: FastAPI endpoints for the canonical grocery data and the macro
+          series, with each grocery file read live or from a bundled copy.
         </p>
         <p className="text-sm text-muted-foreground">
           For the reasoning behind the choices this layer relies on, see the{" "}
@@ -73,10 +72,12 @@ export default function ApiPage() {
           hit the endpoints directly.
         </p>
         <p>
-          The grocery side reads from parquet files (memory-mapped, fast). The macro side reads
-          from Postgres via SQLAlchemy with connection pooling. The two sides are independent
-          but live in the same FastAPI app for shared middleware, observability, and deployment
-          surface.
+          The grocery side reads five files: four parquet files and the detection-quality
+          JSON. Each is cached in memory under its path, modification time and size, so a file
+          rewritten in place is read again on the next request. The macro side reads the
+          ETL&apos;s Postgres marts through SQLAlchemy and is optional: without database
+          settings the macro endpoints answer 503 and everything else works. Both sides share
+          one FastAPI app for middleware, logging and metrics.
         </p>
       </section>
 
@@ -84,8 +85,8 @@ export default function ApiPage() {
         <h2 className="text-2xl font-semibold tracking-tight">Dual-mode operation</h2>
         <p>
           The dual-mode design exists for an operational reason. A demo platform needs to work
-          for any reviewer landing on the URL — no infrastructure to set up, no config to fill
-          in, just data. A real production deployment needs to work against live data sources
+          for any reviewer landing on the URL, with no infrastructure to set up and no config to fill
+          in. A real production deployment needs to work against live data sources
           with mounted parquet volumes or pointed at a regenerated canonical. The same code
           serves both shapes. Configuration is the only thing that changes between them, and
           neither mode is a degraded fallback.
@@ -171,24 +172,26 @@ export default function ApiPage() {
           because the portal never reads macro data.
         </p>
         <p>
-          The bundled fixtures themselves are byte-identical to the ETL repo&apos;s canonical
-          parquets — same file size, same SHA-256, same row count. The integrity is verifiable
-          by <code className="bg-muted px-1 rounded">cmp</code> at the repo boundary. See{" "}
+          The bundled files in <code className="bg-muted px-1 rounded">app/fixtures/</code> are
+          copies of the ETL&apos;s committed canonical files. A test pins the SHA-256 of each
+          (the JSON hashed with line endings normalized), and{" "}
+          <code className="bg-muted px-1 rounded">scripts/check_etl_contract.py</code> checks the
+          constants the API copies from the ETL, such as the rule ids and column lists, against
+          an ETL checkout. See{" "}
           <Link
             href="/about/decisions#two-mode-demo-as-first-class"
             className="underline hover:text-foreground"
           >
             Two-mode demo as first-class
           </Link>{" "}
-          for the full decision, including the honest note that &quot;fail loudly&quot; would
-          be the correct production default; and{" "}
+          and{" "}
           <Link
             href="/about/decisions#byte-identical-fixtures-across-repos"
             className="underline hover:text-foreground"
           >
             Byte-identical fixtures across repos
-          </Link>{" "}
-          for the canonical-fixture flow.
+          </Link>
+          .
         </p>
       </section>
 
@@ -197,22 +200,20 @@ export default function ApiPage() {
         <MermaidDiagram source={REQUEST_LIFECYCLE_DIAGRAM} id="api-request-lifecycle" title="Lifecycle of one API request, from middleware to response" />
         <p>
           Every request passes through{" "}
-          <code className="bg-muted px-1 rounded">RequestLoggingMiddleware</code> (a Starlette{" "}
-          <code className="bg-muted px-1 rounded">BaseHTTPMiddleware</code> defined in{" "}
-          <code className="bg-muted px-1 rounded">app/main.py</code>) that establishes an{" "}
-          <code className="bg-muted px-1 rounded">X-Request-ID</code> (generated if absent,
-          preserved if provided), binds it to structlog&apos;s contextvars, and ensures every
-          subsequent log line carries the correlation ID. The route handler dispatches to a
-          service-layer function; the service reads via the{" "}
-          <code className="bg-muted px-1 rounded">resolved_*_path</code> property; pandas
-          filters and paginates; Pydantic serializes; the response includes the request ID in
-          its headers. The parquet read happens on every request — fine at fixture scale; the
-          production-scale answer is{" "}
+          <code className="bg-muted px-1 rounded">RequestLoggingMiddleware</code> in{" "}
+          <code className="bg-muted px-1 rounded">app/main.py</code>. It accepts an incoming{" "}
+          <code className="bg-muted px-1 rounded">X-Request-ID</code> only when it is a
+          canonical UUID and mints one otherwise, binds it to structlog&apos;s context so every
+          log line carries it, and catches unhandled errors itself, so a 500 still gets the
+          request id, the CORS headers and its log line. The route checks its query
+          parameters, the service reads the file through the cache, pandas filters and pages,
+          and Pydantic serializes. The cache holds one copy per file; the next step at larger
+          scale is described in{" "}
           <Link
             href="/about/operations#an-lru-cache-on-parquet-reads"
             className="underline hover:text-foreground"
           >
-            an LRU cache on parquet reads
+            caching and scale
           </Link>
           .
         </p>
@@ -239,7 +240,7 @@ export default function ApiPage() {
           <EndpointRow
             method="GET"
             path="/dim-stores"
-            body="Reference data for the 8 stores. Flat array (no pagination — small payload)."
+            body="Reference data for the 8 stores. Flat array, not paginated."
           />
           <EndpointRow
             method="GET"
@@ -254,7 +255,7 @@ export default function ApiPage() {
           <EndpointRow
             method="GET"
             path="/insights/detection-quality"
-            body="Detection-quality measurement: global and per-anomaly-type recall, false-positive rate, flag rate, and the pass/fail verdict against the detection contract. The portal's /about/detection-quality page renders it."
+            body="The ETL's detection report: scored rules with recall and false positives, unscored rules with flag counts, the scope and limits of the measurement, and a regression-floor verdict for the scored rules only. The portal's /about/detection-quality page renders it."
           />
         </div>
         <h3 className="text-lg font-semibold">Macro</h3>
@@ -285,7 +286,7 @@ export default function ApiPage() {
           <EndpointRow
             method="GET"
             path="/metrics"
-            body="Prometheus text format. Custom registry; counters for service calls and grocery_data_source mode."
+            body="Prometheus text: HTTP request metrics from the instrumentator, plus counters for service calls and the grocery mode."
           />
         </div>
         <p>
@@ -293,7 +294,7 @@ export default function ApiPage() {
           <code className="bg-muted px-1 rounded">limit</code> query parameter. Larger queries
           paginate; Pydantic validation rejects{" "}
           <code className="bg-muted px-1 rounded">limit &gt; 200</code> with a 422. The cap
-          serves two purposes — keeping any single response payload under 100KB and forcing
+          serves two purposes: keeping any single response payload under 100KB and forcing
           bulk readers to paginate explicitly. See{" "}
           <Link
             href="/about/decisions#200-row-api-limit"
@@ -302,6 +303,17 @@ export default function ApiPage() {
             200-row API limit
           </Link>
           .
+        </p>
+        <p>
+          Status codes beyond 200: <code className="bg-muted px-1 rounded">400</code> when{" "}
+          <code className="bg-muted px-1 rounded">start_date</code> is after{" "}
+          <code className="bg-muted px-1 rounded">end_date</code> on any ranged endpoint,{" "}
+          <code className="bg-muted px-1 rounded">422</code> for a parameter that fails
+          validation (an unknown <code className="bg-muted px-1 rounded">rule_id</code>, a limit
+          above 200), and <code className="bg-muted px-1 rounded">503</code> when a dependency
+          is missing: a macro endpoint with no database configured, or a grocery file that does
+          not exist. The portal relays these as they are; it falls back to its own fixtures
+          only when the upstream cannot be reached at all.
         </p>
       </section>
 
@@ -334,7 +346,7 @@ export default function ApiPage() {
             are declared as <code className="bg-muted px-1 rounded">str</code> in the schema,
             even though the parquet stores them as int64. The service layer coerces via{" "}
             <code className="bg-muted px-1 rounded">f&quot;&#123;value:05d&#125;&quot;</code>{" "}
-            at the contract boundary. They&apos;re identifiers, not numbers — arithmetic on a
+            at the contract boundary. They&apos;re identifiers, not numbers; arithmetic on a
             ZIP code is meaningless.
           </li>
           <li>
@@ -366,8 +378,8 @@ export default function ApiPage() {
           on <code className="bg-muted px-1 rounded">X-Request-ID</code>. The configurator
           uses an <code className="bg-muted px-1 rounded">ExtraAdder</code> bridge to pick up
           stdlib <code className="bg-muted px-1 rounded">logging.info(...)</code> calls that
-          carry <code className="bg-muted px-1 rounded">extra=&#123;...&#125;</code> dicts —
-          without that, <code className="bg-muted px-1 rounded">extra</code> silently
+          carry <code className="bg-muted px-1 rounded">extra=&#123;...&#125;</code> dicts;
+          without it, <code className="bg-muted px-1 rounded">extra</code> silently
           disappears from output. Story:{" "}
           <Link
             href="/about/lessons#the-structlog-stdlib-bridge-that-nearly-didn-t-work"
@@ -378,16 +390,15 @@ export default function ApiPage() {
           .
         </p>
         <p>
-          Prometheus metrics exposed at <code className="bg-muted px-1 rounded">/metrics</code>{" "}
-          on a custom registry (not the global default). Three custom counters and a
-          histogram: <code className="bg-muted px-1 rounded">service_call_total</code>{" "}
-          (per service function),{" "}
-          <code className="bg-muted px-1 rounded">grocery_data_source_total</code> (per
-          service function, labeled <code className="bg-muted px-1 rounded">live</code> or{" "}
-          <code className="bg-muted px-1 rounded">fixtures</code> so an operator can see mode
-          changes over time), and a service-call latency histogram. The custom registry
-          isolates the platform&apos;s metrics from any third-party library that might write
-          to the global default registry at import time.
+          Prometheus metrics at <code className="bg-muted px-1 rounded">/metrics</code>. HTTP
+          request counts, latencies and in-flight requests come from
+          prometheus-fastapi-instrumentator. Two counters are the API&apos;s own:{" "}
+          <code className="bg-muted px-1 rounded">service_call_total</code>, per grocery service
+          function, and <code className="bg-muted px-1 rounded">grocery_data_source_total</code>,
+          labelled with the overall grocery mode (<code className="bg-muted px-1 rounded">live</code>,{" "}
+          <code className="bg-muted px-1 rounded">fixture</code> or{" "}
+          <code className="bg-muted px-1 rounded">mixed</code>), so a deployment meant to be
+          live that starts counting fixture requests is visible.
         </p>
       </section>
 
@@ -399,51 +410,42 @@ export default function ApiPage() {
         </p>
         <ul className="list-disc list-inside space-y-1 text-sm">
           <li>
-            <code className="bg-muted px-1 rounded">app/main.py</code> — FastAPI app
-            construction; in-file{" "}
-            <code className="bg-muted px-1 rounded">RequestLoggingMiddleware</code>; CORS
-            middleware registration; router includes; startup logging.
+            <code className="bg-muted px-1 rounded">app/main.py</code>: app construction,
+            request middleware, CORS, routers, <code className="bg-muted px-1 rounded">/health</code>{" "}
+            and the error handlers.
           </li>
           <li>
-            <code className="bg-muted px-1 rounded">app/api/routes/</code> — one router per
+            <code className="bg-muted px-1 rounded">app/api/routes/</code>: one router per
             endpoint family (anomalies, dashboard, department_metrics, dim_stores, insights,
-            metrics, series, store_metrics).
+            metrics, series, store_metrics); <code className="bg-muted px-1 rounded">app/api/dates.py</code>{" "}
+            holds the shared date-range check.
           </li>
           <li>
-            <code className="bg-muted px-1 rounded">app/services/grocery.py</code> — grocery
-            service functions. Each function reads via{" "}
-            <code className="bg-muted px-1 rounded">settings.resolved_*_path</code>, filters
-            via pandas, returns Pydantic models.
+            <code className="bg-muted px-1 rounded">app/services/</code>:{" "}
+            <code className="bg-muted px-1 rounded">grocery.py</code> (cached file reads,
+            filtering, paging), <code className="bg-muted px-1 rounded">insights.py</code> (the
+            detection report and its verdict), <code className="bg-muted px-1 rounded">economic.py</code>{" "}
+            (macro queries).
           </li>
           <li>
-            <code className="bg-muted px-1 rounded">app/services/economic.py</code> — macro
-            service functions; reads from Postgres via SQLAlchemy.
+            <code className="bg-muted px-1 rounded">app/schemas/</code>: Pydantic v2 response
+            models.
           </li>
           <li>
-            <code className="bg-muted px-1 rounded">app/schemas/grocery.py</code> +{" "}
-            <code className="bg-muted px-1 rounded">app/schemas/economic.py</code> — Pydantic v2
-            response models.
+            <code className="bg-muted px-1 rounded">app/core/</code>:{" "}
+            <code className="bg-muted px-1 rounded">config.py</code> (settings and per-file
+            source resolution), <code className="bg-muted px-1 rounded">errors.py</code> (the 503
+            error), <code className="bg-muted px-1 rounded">logging_config.py</code>,{" "}
+            <code className="bg-muted px-1 rounded">metrics.py</code>.
           </li>
           <li>
-            <code className="bg-muted px-1 rounded">app/core/config.py</code> — pydantic-
-            settings. The <code className="bg-muted px-1 rounded">resolved_*_path</code>{" "}
-            properties handle the fixture-vs-live decision.
+            <code className="bg-muted px-1 rounded">app/db/</code> and{" "}
+            <code className="bg-muted px-1 rounded">app/models/</code>: the optional SQLAlchemy
+            engine and the macro tables.
           </li>
           <li>
-            <code className="bg-muted px-1 rounded">app/core/logging_config.py</code> —
-            structlog configurator with ExtraAdder.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">app/core/metrics.py</code> — custom
-            Prometheus metrics on a custom registry.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">app/db/session.py</code> — SQLAlchemy
-            engine factory.
-          </li>
-          <li>
-            <code className="bg-muted px-1 rounded">app/fixtures/</code> — bundled canonical
-            parquets, byte-identical to the ETL canonical.
+            <code className="bg-muted px-1 rounded">app/fixtures/</code>: the five bundled
+            canonical files.
           </li>
         </ul>
       </section>
@@ -451,17 +453,14 @@ export default function ApiPage() {
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          In the API&apos;s pytest suite, endpoint tests patch the service layer and assert on response
-          shapes; this isolates them from filesystem state and makes them fast. Service-layer
-          tests use small synthetic DataFrames to verify filter and pagination logic. Health-
-          check tests cover the four-path live-mode contract: the data source label is{" "}
-          <code className="bg-muted px-1 rounded">live</code> only when all four grocery paths
-          point at readable files.
-        </p>
-        <p>
-          The Pydantic schemas are themselves a form of test: any service function that returns
-          data not matching its declared schema fails serialization, surfacing the contract
-          violation immediately.
+          pytest on Python 3.12 with a 90% coverage floor in CI. Grocery tests run the real
+          services against the bundled files, including a file rewritten in place between
+          requests and a file that cannot be parsed; macro tests run the real queries on
+          in-memory SQLite with the warehouse schemas attached, so Postgres-only behaviour is
+          not covered. Contract tests pin the bundled files&apos; hashes and the constants copied
+          from the ETL. The 400 on inverted ranges is tested, and{" "}
+          <code className="bg-muted px-1 rounded">/health</code> for combinations of file
+          sources and database state.
         </p>
       </section>
     </article>
