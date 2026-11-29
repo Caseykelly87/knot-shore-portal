@@ -109,10 +109,13 @@ export default async function DetectionQualityPage() {
       <section className="space-y-4" id="boundary">
         <h2 className="text-2xl font-semibold tracking-tight">How the numbers are produced</h2>
         <p>
-          <code className="bg-muted px-1 rounded">scripts/evaluate_detection.py</code> in the
-          ETL repo is the only file in the platform that reads{" "}
+          Two scripts in the ETL repo read{" "}
           <code className="bg-muted px-1 rounded">anomaly_log.csv</code>, the sim engine&apos;s
-          record of every injected anomaly. The detection rules in{" "}
+          record of every injected anomaly.{" "}
+          <code className="bg-muted px-1 rounded">scripts/derive_thresholds.py</code> uses it to
+          leave injected store-days out of the data the bands are fitted to, and{" "}
+          <code className="bg-muted px-1 rounded">scripts/evaluate_detection.py</code> uses it to
+          score the flags against the injected anomalies. The detection rules in{" "}
           <code className="bg-muted px-1 rounded">src/detect_rules.py</code> read only the
           operational data, the same store-day and department-day files the API serves. The
           boundary is a convention, not a check: the script sits in{" "}
