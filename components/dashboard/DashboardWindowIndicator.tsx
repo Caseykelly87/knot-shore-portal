@@ -37,7 +37,7 @@ export function DashboardWindowIndicator({
 }: DashboardWindowIndicatorProps) {
   if (!windowStartDate || !windowEndDate) return null;
 
-  const windowText = `Knot Shore Grocery — ${formatMonthYear(windowStartDate)} through ${formatMonthYear(windowEndDate)}`;
+  const windowText = `Knot Shore Grocery, ${formatMonthYear(windowStartDate)} through ${formatMonthYear(windowEndDate)}`;
 
   return (
     <div className="space-y-2">

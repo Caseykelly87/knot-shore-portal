@@ -10,7 +10,7 @@ import type { StoresIndexEntry } from "@/lib/stores-index-data";
 const fixtureEntries: StoresIndexEntry[] = [
   {
     storeId: 1,
-    storeName: "Knot Shore — Alpha",
+    storeName: "Knot Shore - Alpha",
     tradeAreaProfile: "suburban-family",
     totalSales: 100,
     totalTransactions: 50,
@@ -19,7 +19,7 @@ const fixtureEntries: StoresIndexEntry[] = [
   },
   {
     storeId: 2,
-    storeName: "Knot Shore — Bravo",
+    storeName: "Knot Shore - Bravo",
     tradeAreaProfile: "urban-dense",
     totalSales: 300,
     totalTransactions: 20,
@@ -28,7 +28,7 @@ const fixtureEntries: StoresIndexEntry[] = [
   },
   {
     storeId: 3,
-    storeName: "Knot Shore — Charlie",
+    storeName: "Knot Shore - Charlie",
     tradeAreaProfile: "value-market",
     totalSales: 200,
     totalTransactions: 80,
@@ -65,9 +65,9 @@ describe("StoresIndexClient", () => {
   it("renders all entries and defaults to Total Sales descending", () => {
     render(<StoresIndexClient entries={fixtureEntries} />);
     expect(renderedHeadings()).toEqual([
-      "Knot Shore — Bravo",
-      "Knot Shore — Charlie",
-      "Knot Shore — Alpha",
+      "Knot Shore - Bravo",
+      "Knot Shore - Charlie",
+      "Knot Shore - Alpha",
     ]);
     const activeButton = screen.getByRole("button", { name: /Total Sales/ });
     expect(activeButton).toHaveAttribute("aria-pressed", "true");
@@ -87,9 +87,9 @@ describe("StoresIndexClient", () => {
     render(<StoresIndexClient entries={fixtureEntries} />);
     fireEvent.click(screen.getByRole("button", { name: /Exceptions/ }));
     expect(renderedHeadings()).toEqual([
-      "Knot Shore — Charlie",
-      "Knot Shore — Alpha",
-      "Knot Shore — Bravo",
+      "Knot Shore - Charlie",
+      "Knot Shore - Alpha",
+      "Knot Shore - Bravo",
     ]);
   });
 
@@ -97,9 +97,9 @@ describe("StoresIndexClient", () => {
     render(<StoresIndexClient entries={fixtureEntries} />);
     fireEvent.click(screen.getByRole("button", { name: /Total Sales/ }));
     expect(renderedHeadings()).toEqual([
-      "Knot Shore — Alpha",
-      "Knot Shore — Charlie",
-      "Knot Shore — Bravo",
+      "Knot Shore - Alpha",
+      "Knot Shore - Charlie",
+      "Knot Shore - Bravo",
     ]);
   });
 
@@ -107,9 +107,9 @@ describe("StoresIndexClient", () => {
     render(<StoresIndexClient entries={fixtureEntries} />);
     fireEvent.click(screen.getByRole("button", { name: /Store Name/ }));
     expect(renderedHeadings()).toEqual([
-      "Knot Shore — Alpha",
-      "Knot Shore — Bravo",
-      "Knot Shore — Charlie",
+      "Knot Shore - Alpha",
+      "Knot Shore - Bravo",
+      "Knot Shore - Charlie",
     ]);
   });
 

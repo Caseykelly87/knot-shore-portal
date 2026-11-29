@@ -11,7 +11,7 @@ export default async function StoresIndexPage() {
           Stores
         </h1>
         <p className="text-muted-foreground">
-          Knot Shore Grocery — {entries.length} store locations
+          Knot Shore Grocery: {entries.length} store locations
         </p>
       </header>
 

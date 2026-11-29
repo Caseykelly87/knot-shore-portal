@@ -30,8 +30,8 @@ describe("shapeDashboardData", () => {
   };
 
   const sampleDimStores = [
-    { store_id: 1, store_name: "Knot Shore — Kirkwood" },
-    { store_id: 2, store_name: "Knot Shore — Chesterfield" },
+    { store_id: 1, store_name: "Knot Shore - Kirkwood" },
+    { store_id: 2, store_name: "Knot Shore - Chesterfield" },
   ];
 
   it("aggregates totals across all store-metrics rows", () => {
@@ -52,8 +52,8 @@ describe("shapeDashboardData", () => {
   it("computes top stores by total revenue across the window", () => {
     const shaped = shapeDashboardData(sampleAnomalies, sampleStoreMetrics, sampleDimStores);
     expect(shaped.topStores).toEqual([
-      { storeId: "2", storeName: "Knot Shore — Chesterfield", totalSales: 670 },
-      { storeId: "1", storeName: "Knot Shore — Kirkwood", totalSales: 360 },
+      { storeId: "2", storeName: "Knot Shore - Chesterfield", totalSales: 670 },
+      { storeId: "1", storeName: "Knot Shore - Kirkwood", totalSales: 360 },
     ]);
   });
 
@@ -129,8 +129,8 @@ describe("shapeDashboardData", () => {
   it("composes storeNames from dim_stores", () => {
     const shaped = shapeDashboardData(sampleAnomalies, sampleStoreMetrics, sampleDimStores);
     expect(shaped.storeNames).toEqual({
-      1: "Knot Shore — Kirkwood",
-      2: "Knot Shore — Chesterfield",
+      1: "Knot Shore - Kirkwood",
+      2: "Knot Shore - Chesterfield",
     });
   });
 

@@ -3,9 +3,9 @@ import { shapeDepartmentData } from "@/lib/department-data";
 
 describe("shapeDepartmentData", () => {
   const sampleDimStores = [
-    { store_id: 1, store_name: "Knot Shore — Alpha", trade_area_profile: "suburban-family" },
-    { store_id: 2, store_name: "Knot Shore — Bravo", trade_area_profile: "urban-dense" },
-    { store_id: 3, store_name: "Knot Shore — Charlie", trade_area_profile: "value-market" },
+    { store_id: 1, store_name: "Knot Shore - Alpha", trade_area_profile: "suburban-family" },
+    { store_id: 2, store_name: "Knot Shore - Bravo", trade_area_profile: "urban-dense" },
+    { store_id: 3, store_name: "Knot Shore - Charlie", trade_area_profile: "value-market" },
   ];
 
   const sampleMetrics = {
@@ -47,7 +47,7 @@ describe("shapeDepartmentData", () => {
     expect(shaped.byStore).toHaveLength(2);
     expect(shaped.byStore.map((s) => s.storeId)).toEqual([2, 1]);
     expect(shaped.byStore[0].totalSales).toBe(420);
-    expect(shaped.byStore[0].storeName).toBe("Knot Shore — Bravo");
+    expect(shaped.byStore[0].storeName).toBe("Knot Shore - Bravo");
     expect(shaped.byStore[0].tradeAreaProfile).toBe("urban-dense");
   });
 
@@ -91,7 +91,7 @@ describe("shapeDepartmentData", () => {
 
 describe("shapeDepartmentData PoP/YoY deltas", () => {
   const sampleDimStores = [
-    { store_id: 1, store_name: "Knot Shore — Alpha", trade_area_profile: "suburban-family" },
+    { store_id: 1, store_name: "Knot Shore - Alpha", trade_area_profile: "suburban-family" },
   ];
 
   // An 18-month window (2024-07-01 to 2025-12-31), so the period helper

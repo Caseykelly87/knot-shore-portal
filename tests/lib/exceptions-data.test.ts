@@ -88,11 +88,11 @@ describe("shapeExceptionsData", () => {
   };
 
   const sampleDimStores = [
-    { store_id: 1, store_name: "Knot Shore — Kirkwood" },
-    { store_id: 2, store_name: "Knot Shore — Chesterfield" },
-    { store_id: 3, store_name: "Knot Shore — Oakville" },
-    { store_id: 4, store_name: "Knot Shore — Central West End" },
-    { store_id: 5, store_name: "Knot Shore — Soulard" },
+    { store_id: 1, store_name: "Knot Shore - Kirkwood" },
+    { store_id: 2, store_name: "Knot Shore - Chesterfield" },
+    { store_id: 3, store_name: "Knot Shore - Oakville" },
+    { store_id: 4, store_name: "Knot Shore - Central West End" },
+    { store_id: 5, store_name: "Knot Shore - Soulard" },
   ];
 
   it("returns all rows from the input", () => {
@@ -103,7 +103,7 @@ describe("shapeExceptionsData", () => {
   it("attaches store_name to each row from dim_stores", () => {
     const shaped = shapeExceptionsData(sampleAnomalies, sampleDimStores);
     const kirkwoodRow = shaped.rows.find((r) => r.storeId === 1);
-    expect(kirkwoodRow?.storeName).toBe("Knot Shore — Kirkwood");
+    expect(kirkwoodRow?.storeName).toBe("Knot Shore - Kirkwood");
   });
 
   it("falls back to synthesized name when store missing from dim_stores", () => {

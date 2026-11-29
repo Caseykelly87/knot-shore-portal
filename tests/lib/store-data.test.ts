@@ -5,7 +5,7 @@ describe("shapeStoreData", () => {
   const sampleDimStores = [
     {
       store_id: 1,
-      store_name: "Knot Shore — Kirkwood",
+      store_name: "Knot Shore - Kirkwood",
       address: "10250 Manchester Rd",
       city: "Kirkwood",
       zip: "63122",
@@ -123,7 +123,7 @@ describe("shapeStoreData", () => {
       sampleAnomalies,
     );
     expect(shaped.storeId).toBe(1);
-    expect(shaped.storeName).toBe("Knot Shore — Kirkwood");
+    expect(shaped.storeName).toBe("Knot Shore - Kirkwood");
     expect(shaped.city).toBe("Kirkwood");
     expect(shaped.tradeAreaProfile).toBe("suburban-family");
     expect(shaped.sqft).toBe(45000);
