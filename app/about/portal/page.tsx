@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 
 export const metadata = {
-  title: "Portal — Knot Shore Portal",
+  title: "Portal: Knot Shore Portal",
   description:
     "Architecture overview of the portal: server-component data flow, URL-synced state, offline/online routing.",
 };
@@ -11,10 +11,10 @@ const PORTAL_DATA_FLOW_DIAGRAM = `
 graph LR
   B[Browser request] --> SC[Server component<br/>app/page.tsx]
   SC --> F[fetchDashboardData]
-  F --> RH[Portal route handler<br/>app/api/store-metrics/route.ts]
-  RH --> MODE{API_MODE?}
-  MODE -->|offline| FX[fixtures/*.json]
-  MODE -->|online| UP[Upstream API]
+  F --> MODE{API_MODE?}
+  MODE -->|offline| FX[import fixtures/*.json]
+  MODE -->|online| RH[Portal route handler<br/>app/api/*/route.ts]
+  RH --> UP[Upstream API]
   FX --> SH[Pure shape transformer]
   UP --> SH
   SH --> SC
@@ -65,20 +65,18 @@ export default function PortalPage() {
       <section className="space-y-4" id="role">
         <h2 className="text-2xl font-semibold tracking-tight">Role in the platform</h2>
         <p>
-          The portal is the platform&apos;s user-facing surface. Stakeholders interact with the
-          data here: a daily dashboard at <code className="bg-muted px-1 rounded">/</code>, a
-          per-store drilldown at <code className="bg-muted px-1 rounded">/stores/[id]</code>,
-          an exception triage interface at{" "}
-          <code className="bg-muted px-1 rounded">/exceptions</code>. Plus this{" "}
-          <code className="bg-muted px-1 rounded">/about</code> hub for architectural
-          documentation.
+          The portal is the platform&apos;s user-facing surface: the dashboard at{" "}
+          <code className="bg-muted px-1 rounded">/</code>, store and department indexes with a
+          drilldown each, exception triage at{" "}
+          <code className="bg-muted px-1 rounded">/exceptions</code>, and this{" "}
+          <code className="bg-muted px-1 rounded">/about</code> hub.
         </p>
         <p>
           The portal can run in offline mode (against bundled JSON fixtures) or online mode
           (against an upstream API). Both modes serve the same dashboards with the same shape;
           neither is a degraded fallback. A clone-and-run demo against fixtures looks the same
-          as a live deployment against an API. The public Vercel deployment runs offline mode
-          by default — see{" "}
+          as a live deployment against an API. The public Vercel deployment runs offline mode;
+          see{" "}
           <Link
             href="/about/decisions#offline-mode-as-the-public-deploy-default"
             className="underline hover:text-foreground"
@@ -151,17 +149,18 @@ export default function PortalPage() {
           comes from the ETL through the API, and the detection-quality verdict is the
           API&apos;s. Aggregation does happen here: the transformers sum store-day and
           department-day rows into KPI totals, average labor and margin percentages, PoP and
-          YoY deltas, store and department rankings, and trade-area summaries. The API&apos;s{" "}
+          YoY deltas, store and department rankings, and trade-area summaries. Before summing
+          department rows they drop exact duplicate rows, because the sim injects duplicated
+          department rows as anomalies and the API serves them as they are. The API&apos;s{" "}
           <code className="bg-muted px-1 rounded">/dashboard-summary</code> endpoint is used
           only by the contract test, as an independent check that the portal&apos;s totals
           match.
         </p>
         <p>
           The data-shaping transformer is always pure (no I/O, no side effects, deterministic
-          input-to-output) and always unit-tested. The fetcher is server-only and not
-          unit-tested directly; its behavior is verified in integration via the page render.
-          The split makes the testable surface as small as possible while exercising the
-          interesting logic. See{" "}
+          input-to-output) and always unit-tested. The fetchers are server-only; the online
+          paths that page through the API or depend on its fallback header have tests against
+          a fake upstream, and the rest are exercised by rendering the page. See{" "}
           <Link
             href="/about/decisions#charts-as-client-components-pages-as-server-components"
             className="underline hover:text-foreground"
@@ -205,8 +204,8 @@ export default function PortalPage() {
         </p>
         <p>
           Filter application itself runs client-side after one fetch. The exceptions page
-          fetches all 343 anomalies on page load — paginated through the API&apos;s 200-row
-          cap in online mode, one fixture in offline mode — then re-filters in memory on every
+          fetches all 476 anomalies on page load (paged through the API&apos;s 200-row cap in
+          online mode, one fixture in offline mode), then re-filters in memory on every
           filter change. At this dataset size the re-filter is imperceptible; at a million
           rows it would freeze the browser. The decision is explicit that the choice
           won&apos;t scale, and that&apos;s the right call at current scale. See{" "}
@@ -228,23 +227,24 @@ export default function PortalPage() {
           is sub-100ms; on a slow connection it can be seconds. A skeleton-loader pattern
           fills the visual gap and signals &quot;data is coming.&quot; Without one, the page
           is blank during the fetch, which is operationally indistinguishable from a broken
-          page. The skeletons are not decorative — they&apos;re feedback. Each page has its
-          own skeleton component matching the eventual layout (KPI card outlines, chart
-          rectangles, table row placeholders) so the visual shape is stable across the
-          transition.
+          page. The dashboard, the exceptions page and the two drilldowns have skeletons
+          matching their eventual layout (KPI card outlines, chart rectangles, table rows); the
+          store and department indexes render quickly enough without one.
         </p>
         <p>
           A global <code className="bg-muted px-1 rounded">app/global-error.tsx</code>{" "}
           boundary catches unhandled exceptions in any route. It logs the actual error to the
           console with a <code className="bg-muted px-1 rounded">useEffect</code>-deferred{" "}
           <code className="bg-muted px-1 rounded">console.error</code>. The boundary
-          originally went in to diagnose a Vercel deploy bug that surfaced only in production
-          — local dev streamed dynamically and never hit the problematic path. Without the
+          originally went in to diagnose a Vercel deploy bug that surfaced only in production;
+          local dev streamed dynamically and never hit the problematic path. Without the
           boundary, Vercel&apos;s logs showed only an opaque digest. With it, the error
           turned into a specific TypeError that pointed at the bug in seconds. The boundary
           stayed in place after the bug was fixed because that&apos;s exactly when this
           diagnostic is load-bearing — when something else is unexpectedly broken in
-          production. Full story:{" "}
+          production. The store and department drilldowns also have their own error
+          boundaries: they answer 404 only when the id is not in the data and send any other
+          failure, such as the upstream API being down, to the error boundary. Full story:{" "}
           <Link
             href="/about/lessons#the-vercel-deploy-bug-that-became-an-architectural-improvement"
             className="underline hover:text-foreground"
@@ -326,8 +326,13 @@ export default function PortalPage() {
           <code className="bg-muted px-1 rounded">lib/</code>: a pure shape transformer (types,
           filters, mapping; importable from anywhere) plus a server-only fetcher (the{" "}
           <code className="bg-muted px-1 rounded">-server.ts</code> file with{" "}
-          <code className="bg-muted px-1 rounded">headers()</code> imports). The shape
-          transformers are the unit-test surface; the fetchers are exercised in integration.
+          <code className="bg-muted px-1 rounded">headers()</code> imports). Shared pieces:{" "}
+          <code className="bg-muted px-1 rounded">rule-catalog.ts</code> (rule ids, labels,
+          units and descriptions), <code className="bg-muted px-1 rounded">anomaly-format.ts</code>,{" "}
+          <code className="bg-muted px-1 rounded">department-rows.ts</code> (duplicate rows),{" "}
+          <code className="bg-muted px-1 rounded">pagination.ts</code>,{" "}
+          <code className="bg-muted px-1 rounded">dim-stores-fetch.ts</code> and{" "}
+          <code className="bg-muted px-1 rounded">proxy-route.ts</code>.
         </p>
         <p>
           Cross-route infrastructure also lives in{" "}
@@ -364,14 +369,11 @@ export default function PortalPage() {
       <section className="space-y-4" id="charts">
         <h2 className="text-2xl font-semibold tracking-tight">Charts</h2>
         <p>
-          Recharts, pinned to major version 2 (<code className="bg-muted px-1 rounded">^2.15.4</code>). The pin
-          is load-bearing, not housekeeping. Recharts v3 changed several core component APIs
-          (<code className="bg-muted px-1 rounded">LineChart</code> children, tooltip shape);
-          upgrading would require rewriting every chart for no visual benefit. The chart
-          components are also deliberately not unit-tested — recharts internals are too
-          fragile to assert against across versions — so visual review is the only safety
-          net. That makes the version pin part of the test strategy, not separate from it. An
-          afternoon was lost discovering this:{" "}
+          Recharts, pinned to major version 2 (<code className="bg-muted px-1 rounded">^2.15.4</code>).
+          Recharts 3 is a major release with breaking changes, and the chart components have no
+          rendering tests (asserting against SVG internals is brittle), so a major upgrade
+          would mean checking every chart by eye. That makes the pin part of the test
+          strategy. An           afternoon was lost discovering this:{" "}
           <Link
             href="/about/lessons#the-recharts-v3-release-that-broke-everything-for-an-afternoon"
             className="underline hover:text-foreground"
@@ -394,83 +396,42 @@ export default function PortalPage() {
           the client component is responsible for rendering only.
         </p>
         <p>
-          Theme tokens are used throughout: chart strokes reference{" "}
-          <code className="bg-muted px-1 rounded">hsl(var(--primary))</code>, axis labels use{" "}
-          <code className="bg-muted px-1 rounded">
-            stroke=&quot;hsl(var(--muted-foreground))&quot;
-          </code>
-          , tooltip backgrounds use{" "}
-          <code className="bg-muted px-1 rounded">hsl(var(--popover))</code>. Color choices
-          that carry meaning (severity dots, trade-area badges) use semantic colors directly
-          because their meaning shouldn&apos;t shift with the theme.
+          Axes and grid lines use the theme token{" "}
+          <code className="bg-muted px-1 rounded">hsl(var(--muted-foreground))</code>; data
+          series use the brand palette variables (for example{" "}
+          <code className="bg-muted px-1 rounded">var(--brand-kelp-green)</code> for the
+          current year and <code className="bg-muted px-1 rounded">var(--brand-sea-glass)</code>{" "}
+          for the prior year). Colors that carry meaning, such as severity dots, are fixed so
+          their meaning does not shift. Diagrams on these about pages use Mermaid, bundled as a
+          dependency and rendered in strict mode.
         </p>
       </section>
 
       <section className="space-y-4" id="engineering-deferred">
-        <h2 className="text-2xl font-semibold tracking-tight">Engineering items deferred</h2>
-        <p>
-          A handful of small items surfaced during the most recent code review and sit below
-          the line because each is genuinely small. None of them changes behavior the user
-          sees; documenting them keeps the picture accurate for a future reader.
-        </p>
+        <h2 className="text-2xl font-semibold tracking-tight">Known small items</h2>
         <ul className="list-disc list-outside ml-5 space-y-3 text-sm">
           <li>
             <strong>
-              <code className="bg-muted px-1 rounded">lib/api-mode.ts</code> comment is out of
-              step with its body.
-            </strong>{" "}
-            The header comment claims the mode is read once at module load; the implementation
-            reads <code className="bg-muted px-1 rounded">process.env.API_MODE</code> on every
-            call. Either cache the value at module-load time (matches the comment, costs
-            nothing) or rewrite the comment to match the call-time read. Trivial either way.
-          </li>
-          <li>
-            <strong>
               <code className="bg-muted px-1 rounded">scripts/capture-fixtures.ts</code> assumes
-              a JSON body on every response.
+              a JSON body.
             </strong>{" "}
-            The script deliberately lets a 503 status through to surface upstream issues
-            clearly, then calls <code className="bg-muted px-1 rounded">.json()</code> on the
-            response — which would throw without a useful message if the upstream returned 503
-            with an HTML body. A defensive content-type check before the JSON parse would print
-            the raw body for diagnosis instead.
+            It calls <code className="bg-muted px-1 rounded">.json()</code> on every response,
+            so an upstream error page in HTML fails with a parse error instead of showing the
+            body. The in-process <code className="bg-muted px-1 rounded">regenerate_offline_fixtures.py</code>{" "}
+            is the script used to refresh the fixtures.
           </li>
           <li>
             <strong>
-              <code className="bg-muted px-1 rounded">pino-pretty</code> is loaded via{" "}
-              <code className="bg-muted px-1 rounded">require()</code> with an inline
-              eslint-disable.
+              <code className="bg-muted px-1 rounded">pino-pretty</code> is loaded with{" "}
+              <code className="bg-muted px-1 rounded">require()</code> and an inline
+              eslint-disable
             </strong>{" "}
-            The pattern is correct for a dev-only transport that should not be bundled into
-            production, but it leaves an inline disable at the top of the logger module.
-            Isolating the <code className="bg-muted px-1 rounded">require()</code> in a thin{" "}
-            <code className="bg-muted px-1 rounded">logger-pretty-transport.ts</code> module
-            would push the disable to a single file the rest of the code-base does not see.
-            Cosmetic, but it cleans up the logger&apos;s top-of-file.
+            so the dev-only transport is never bundled into production.
           </li>
           <li>
-            <strong>
-              <code className="bg-muted px-1 rounded">dim-stores</code> fetches duplicated
-              across five data modules.
-            </strong>{" "}
-            <code className="bg-muted px-1 rounded">lib/store-data.ts</code>,{" "}
-            <code className="bg-muted px-1 rounded">lib/dashboard-data.ts</code>,{" "}
-            <code className="bg-muted px-1 rounded">lib/exceptions-data-server.ts</code>,{" "}
-            <code className="bg-muted px-1 rounded">lib/stores-index-data.ts</code> and{" "}
-            <code className="bg-muted px-1 rounded">lib/department-data.ts</code> each contain a
-            small inline online-mode fetch for{" "}
-            <code className="bg-muted px-1 rounded">/api/dim-stores</code>. Three copies is the
-            rule-of-three threshold called out in{" "}
-            <Link
-              href="/about/lessons#rule-of-three-caught-late"
-              className="underline hover:text-foreground"
-            >
-              Rule of three caught late
-            </Link>
-            . I set a fourth callsite as the trigger for folding them into a shared{" "}
-            <code className="bg-muted px-1 rounded">fetchJson&lt;T&gt;</code> helper alongside
-            the existing proxy-route and pagination extractions. There are now five, so that
-            extraction is due.
+            <strong>Department names are a constant</strong> in{" "}
+            <code className="bg-muted px-1 rounded">lib/dim-departments.ts</code>, matching the
+            sim&apos;s ten departments.
           </li>
         </ul>
       </section>
@@ -478,16 +439,17 @@ export default function PortalPage() {
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          The portal has 271 tests via Vitest. Coverage emphasizes the pure shape transformers
-          (each <code className="bg-muted px-1 rounded">lib/*-data.ts</code> module&apos;s
-          transformer has a dedicated test file with edge-case fixtures). The presentational
-          components — charts, headers, KPI cards, the exception table — are not unit tested;
-          rendering correctness is verified by inspecting the page in a browser.
+          The portal has 302 tests via Vitest. Coverage centers on the pure shape
+          transformers, each with hand-computed expectations, and on a contract test that runs
+          the captured fixtures through every shaper and checks the results against the
+          API&apos;s own aggregates. Route handlers, the online fetchers that page or fall
+          back, the detection-quality page and keyboard access to the exceptions table have
+          their own tests. Charts and most presentational components are not unit tested;
+          they are checked by inspecting the pages.
         </p>
         <p>
-          The split is deliberate. Unit-testing recharts components via Vitest is fragile (SVG
-          internals, layout-dependent assertions); the cost outweighs the benefit. Pure logic
-          gets dense unit coverage; rendering gets visual review.
+          The split is deliberate: assertions on Recharts SVG output are brittle, so logic gets
+          dense unit coverage and rendering gets visual review.
         </p>
       </section>
     </article>
