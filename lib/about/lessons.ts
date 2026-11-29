@@ -105,7 +105,7 @@ export const LESSONS: LessonEntry[] = [
     ],
     whatItTaught: [
       "Charts are the part of a React app most likely to silently break on dependency updates because their failure mode is \"renders nothing\" rather than \"throws an error.\" Caret-range version pins on chart libraries are riskier than caret-range on most other deps.",
-      "The decision to not unit-test the charts is now load-bearing in a way I didn't fully appreciate at the time — visual review is the only safety net. A visual regression test (Percy, Chromatic) or even Playwright screenshot diffs would have caught this at PR time instead of at \"wait, why is the chart empty\" time. The portal now has eight components that draw with recharts, across five pages, and still no visual test; that gap is the honest cost of the pin.",
+      "The decision to not unit-test the charts is now load-bearing in a way I didn't fully appreciate at the time: visual review is the only safety net. A visual regression test (Percy, Chromatic) or even Playwright screenshot diffs would have caught this at PR time instead of at \"wait, why is the chart empty\" time. The portal now has eight components that draw with recharts, across five pages, and still no visual test; that gap is the honest cost of the pin.",
     ],
   },
   {
