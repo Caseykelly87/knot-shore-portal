@@ -114,7 +114,7 @@ export const DECISIONS: DecisionCategory[] = [
         revisitWhen:
           "When thresholds are derived on one sim seed and evaluated on another, or on real data: then the floor can rise to reflect measured performance.",
         honestNote:
-          "0.35 and 0.10 are round numbers chosen as a first bar, not values from a cost model weighing a missed breach against a false alarm. An earlier version of this page presented the verdict as if it covered every rule. It never could: the value rules have nothing injected to find.",
+          "0.35 and 0.10 are round numbers chosen as a first bar, not values from a cost model weighing a missed breach against a false alarm. The verdict covers only the rules that have injected anomalies to find; the value rules have nothing injected to find, so they are not scored.",
       },
       {
         title: "Paired-year canonical",
@@ -396,7 +396,7 @@ export const DECISIONS: DecisionCategory[] = [
         rationale:
           "Tests written after implementation tend to test the implementation rather than the behavior. Test-first forces the question 'what should this code do?' before 'how should this code do it?'",
         cost:
-          "Slower for trivial code, where the setup outweighs the change. Some older tests asserted their own setup or pinned wrong values; they have been rewritten or removed as they were found.",
+          "Slower for trivial code, where the setup outweighs the change.",
         revisitWhen: "Never.",
       },
       {
