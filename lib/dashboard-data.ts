@@ -1,7 +1,7 @@
 /**
  * Server-side dashboard data fetcher and shaper.
  *
- * fetchDashboardData() runs on the server (called from app/page.tsx),
+ * fetchDashboardData() runs on the server (called from app/(dashboard)/page.tsx),
  * issues parallel fetches to the portal's own /api/* route handlers
  * (which route between fixtures and upstream api based on api mode),
  * and returns a single shaped object the dashboard page renders.

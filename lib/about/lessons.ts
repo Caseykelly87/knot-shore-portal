@@ -146,15 +146,15 @@ export const LESSONS: LessonEntry[] = [
   {
     title: "The streaming bug where 404 returned 200",
     whatHappened: [
-      "The `/stores/[id]` page calls `notFound()` from `next/navigation` when the id is not a store in the data. (It used to do the same on any fetch failure; those now go to the route's error boundary instead.) The behavior is supposed to be: render the closest `not-found.tsx` UI and serve a 404 HTTP status.",
-      "What actually happened in Next.js 14 RSC streaming: the not-found UI rendered correctly, but the HTTP response status was 200. The client got the right page; the response code was wrong.",
-      "Why it happened: known Next.js 14 RSC streaming behavior. When `notFound()` is called after streaming has already started (which it has, in any server component that does anything before the validation), the response headers are already sent. Next.js can't retroactively change the status code.",
+      "The `/stores/[id]` and `/departments/[id]` pages call `notFound()` from `next/navigation` when the id is not in the data. The not-found UI rendered correctly, but the HTTP status was 200, even for an id like `abc` that is rejected before any data is fetched.",
+      "Cause: a `loading.tsx` file makes Next wrap the page in a Suspense boundary, and the response starts streaming, with a 200, before the page runs. Once the headers are sent, `notFound()` can only swap the UI. The drilldowns had their own `loading.tsx`, and the root `app/loading.tsx` also wrapped them.",
     ],
     howIHandledIt: [
-      "Accepted as a known limitation. The UI behavior is correct; the status code mismatch is documented. It could be fixed by doing the ID validation in middleware before any server-component code runs, but that adds complexity for a minor cosmetic issue.",
+      "Removed the two drilldown `loading.tsx` files and moved the dashboard and its skeleton into the `app/(dashboard)` route group, so no loading boundary sits on or above either drilldown. With nothing streaming ahead of it, `notFound()` sets a real 404. A test walks from each drilldown folder up to `app/` and fails if any `loading.tsx` is there.",
+      "The price is that a drilldown has no skeleton while the server renders it. In offline mode that render reads bundled files and is quick. In online mode it waits on the API.",
     ],
     whatItTaught: [
-      "Sometimes the right answer is \"this is a known issue with the framework, the user-visible behavior is correct, and the fix would cost more than the bug is worth.\" Wrote it down rather than fix it. The next person who finds this behavior will see the documentation and know that I considered it and decided to leave it.",
+      "A loading file is a streaming decision, not only a visual one, and it also applies to every route below it. I first called this a framework limitation and wrote it down; the cause was my own boundary, and I found it by removing one file at a time and checking the status with curl.",
     ],
   },
 ];

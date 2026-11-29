@@ -9,7 +9,7 @@ export const metadata = {
 
 const PORTAL_DATA_FLOW_DIAGRAM = `
 graph LR
-  B[Browser request] --> SC[Server component<br/>app/page.tsx]
+  B[Browser request] --> SC["Server component<br/>app/(dashboard)/page.tsx"]
   SC --> F[fetchDashboardData]
   F --> MODE{API_MODE?}
   MODE -->|offline| FX[import fixtures/*.json]
@@ -227,9 +227,11 @@ export default function PortalPage() {
           is sub-100ms; on a slow connection it can be seconds. A skeleton-loader pattern
           fills the visual gap and signals &quot;data is coming.&quot; Without one, the page
           is blank during the fetch, which is operationally indistinguishable from a broken
-          page. The dashboard, the exceptions page and the two drilldowns have skeletons
-          matching their eventual layout (KPI card outlines, chart rectangles, table rows); the
-          store and department indexes render quickly enough without one.
+          page. The dashboard and the exceptions page have skeletons matching their eventual
+          layout (KPI card outlines, chart rectangles, table rows). The store and department
+          indexes render quickly enough without one. The two drilldowns have none on purpose:
+          a loading boundary starts the response before the page can reject an unknown id, so
+          an unknown store or department would come back as a 200.
         </p>
         <p>
           A global <code className="bg-muted px-1 rounded">app/global-error.tsx</code>{" "}
@@ -254,12 +256,9 @@ export default function PortalPage() {
           .
         </p>
         <p>
-          One known framework-level rough edge: the{" "}
-          <code className="bg-muted px-1 rounded">/stores/[id]</code> page&apos;s{" "}
-          <code className="bg-muted px-1 rounded">notFound()</code> call renders the
-          not-found UI correctly but returns HTTP 200, not 404. RSC streaming has already
-          flushed response headers by the time the validation fails. The UI behavior is
-          right; the status code mismatch is documented as an accepted limitation. See{" "}
+          An unknown store or department id answers a real 404 with the not-found page. That
+          holds because no <code className="bg-muted px-1 rounded">loading.tsx</code> sits on
+          or above either drilldown, and a test checks it. Full story:{" "}
           <Link
             href="/about/lessons#the-streaming-bug-where-404-returned-200"
             className="underline hover:text-foreground"
