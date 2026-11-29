@@ -1,24 +1,40 @@
 import type { Metadata } from "next";
-import { DM_Sans, Libre_Baskerville, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import { ModeIndicator } from "@/components/ModeIndicator";
 import { TopNav } from "@/components/TopNav";
 import "./globals.css";
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
+// The three typefaces are self-hosted from their npm font packages
+// (Latin subset), so `next build` never has to reach a font CDN.
+const dmSans = localFont({
+  src: "../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
+  weight: "100 1000",
+  style: "normal",
   variable: "--font-dm-sans",
   display: "swap",
 });
 
-const libreBaskerville = Libre_Baskerville({
-  subsets: ["latin"],
-  weight: ["400", "700"],
+const libreBaskerville = localFont({
+  src: [
+    {
+      path: "../node_modules/@fontsource/libre-baskerville/files/libre-baskerville-latin-400-normal.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../node_modules/@fontsource/libre-baskerville/files/libre-baskerville-latin-700-normal.woff2",
+      weight: "700",
+      style: "normal",
+    },
+  ],
   variable: "--font-libre-baskerville",
   display: "swap",
 });
 
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
+const playfairDisplay = localFont({
+  src: "../node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2",
+  weight: "400 900",
+  style: "normal",
   variable: "--font-playfair-display",
   display: "swap",
 });
