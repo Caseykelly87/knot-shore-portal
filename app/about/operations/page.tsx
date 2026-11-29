@@ -212,6 +212,24 @@ const SECTIONS: OperationsSection[] = [
         ),
       },
       {
+        heading: "Fallback state in the footer",
+        body: (
+          <p>
+            In online mode the footer reads &quot;Live Data&quot; even while a data page is
+            showing the bundled fixtures because the API is unreachable. The footer is
+            rendered by the root layout in the same server pass as the page, before the
+            page&apos;s fetches have returned, so it cannot yet see the fallback header that
+            those fetches record. The log line{" "}
+            <code className="bg-muted px-1 rounded">upstream_unreachable</code> and the{" "}
+            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code> header on
+            the <code className="bg-muted px-1 rounded">/api/*</code> responses are the
+            reliable signals. Fixing the footer means deferring it until the page&apos;s data
+            has settled, which needs a registry of in-flight fetches; I judged that too much
+            machinery for a demo indicator.
+          </p>
+        ),
+      },
+      {
         heading: "Log aggregation",
         body: (
           <p>
