@@ -132,7 +132,21 @@ export function ExceptionTable({ rows, onRowSelect }: ExceptionTableProps) {
                   <td className="px-4 py-3 text-muted-foreground text-xs" title={row.ruleId}>
                     {ruleLabel(row.ruleId)}
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{row.description}</td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {/* The row is clickable for pointer users; this button is the
+                        keyboard and screen-reader way to open the same detail sheet. */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRowSelect(row);
+                      }}
+                      aria-label={`Show details: ${ruleLabel(row.ruleId)}, ${row.storeName}, ${formatDate(row.date)}`}
+                      className="text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-sea-glass rounded-sm"
+                    >
+                      {row.description}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
