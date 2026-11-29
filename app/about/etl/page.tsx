@@ -249,7 +249,7 @@ export default function EtlPage() {
           and 8 USDA ERS food-price forecasts into raw, staging and mart layers (SQLite by
           default, Postgres through <code className={code}>DATABASE_URL</code>). Each FRED
           series resumes from the latest date already loaded. Network errors and 5xx responses
-          are retried up to three times with jittered backoff; 4xx responses fail at once; the
+          are tried up to three times with jittered backoff; 4xx responses fail at once; the
           FRED key is masked in every log line and error. Each source succeeds or fails on its
           own: what succeeded is loaded, then the run exits 1 and lists the failures. A second
           run with no upstream change loads nothing new.
