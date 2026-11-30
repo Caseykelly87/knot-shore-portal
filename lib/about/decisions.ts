@@ -110,9 +110,9 @@ export const DECISIONS: DecisionCategory[] = [
         rejected:
           "Tighter numbers, which would mean nothing while the thresholds are fitted to the same data. A single-number bar, which is gameable: flag everything for perfect recall or nothing for a perfect false-positive rate. Applying the floor to all nine rules, which would mix rules that can be scored with rules that cannot and read as overall accuracy.",
         cost:
-          "The floor is far below what the scored rules achieve, and because the bands were derived from this sim's clean store-days, clearing it says the detector still works on this sim, not that it would work on real data.",
+          "The floor is far below what the scored rules achieve, and because the bands were derived from this sim's clean store-days, clearing it says the detector still works on this sim, not that it would work on real data. The same thresholds also score 313 of 313 injected store-days with no false positives on a holdout seed, but the floor is computed from the training seed only, and the holdout draws its anomalies from the same configuration.",
         revisitWhen:
-          "When thresholds are derived on one sim seed and evaluated on another, or on real data: then the floor can rise to reflect measured performance.",
+          "When the evaluation uses a sim configuration with a different anomaly mix, rate or size range, or real data: then the floor can rise to reflect measured performance. A second seed alone does not change that, because every seed shares the configuration.",
         honestNote:
           "0.35 and 0.10 are round numbers chosen as a first bar, not values from a cost model weighing a missed breach against a false alarm. The verdict covers only the rules that have injected anomalies to find; the value rules have nothing injected to find, so they are not scored.",
       },

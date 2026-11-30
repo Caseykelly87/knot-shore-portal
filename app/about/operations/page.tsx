@@ -447,8 +447,13 @@ const SECTIONS: OperationsSection[] = [
           <p>
             Every band is set from the sim&apos;s clean store-days at 0.1% tails, using the
             injection log to know which days are clean. So the scored figures are a regression
-            check on this sim, not an estimate for new data. The honest next step is to derive
-            on one sim seed and evaluate on another; for real retail data, per-store seasonal
+            check on this sim, not an estimate for new data. A holdout seed (43) is scored on
+            the bands fitted on the training seed (42): the scored rules catch 313 of 313
+            injected store-days and flag none of its 5,535 clean store-days. That tests
+            against fitting to specific injected rows, and it does not test other anomaly
+            types, rates or size ranges, because the sim draws those from the same
+            configuration for every seed. The honest next step is an evaluation set whose
+            configuration differs from the fit; for real retail data, per-store seasonal
             and day-of-week baselines would replace the single band per profile, and the
             derivation would run on a held-out period.
           </p>
