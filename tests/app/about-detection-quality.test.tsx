@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { DetectionQuality } from "@/lib/types";
 import { loadDetectionQualityFixture } from "@/lib/fixture-loader";
+import { ruleLabel } from "@/lib/rule-catalog";
 
 vi.mock("@/lib/detection-quality-data", () => ({
   fetchDetectionQuality: vi.fn(),
@@ -161,7 +162,18 @@ describe("/about/detection-quality page", () => {
     mockFetch.mockResolvedValue(loadDetectionQualityFixture());
     const { container } = render(await DetectionQualityPage());
 
-    expect(container.textContent).not.toMatch(/overall (accuracy|recall)|\bPASS\b|detection accuracy of/i);
+    expect(container.textContent).not.toMatch(
+      /overall (accuracy|recall|rate)|\bPASS\b|detection accuracy of|\bproofs?\b|\bproves?\b|validated|generali[sz]/i,
+    );
+  });
+
+  it("keeps the same banned wording out of the page when the holdout is absent", async () => {
+    mockFetch.mockResolvedValue(buildPayload());
+    const { container } = render(await DetectionQualityPage());
+
+    expect(container.textContent).not.toMatch(
+      /overall (accuracy|recall|rate)|\bPASS\b|detection accuracy of|\bproofs?\b|\bproves?\b|validated|generali[sz]/i,
+    );
   });
 
   it("shows the canonical numbers when serving the bundled fixture", async () => {
@@ -178,5 +190,198 @@ describe("/about/detection-quality page", () => {
       .getAllByRole("row")
       .find((r) => r.textContent?.includes("Gross margin band"))!;
     expect(margin).toHaveTextContent("67 / 69");
+  });
+});
+
+
+describe("/about/detection-quality page, holdout block", () => {
+  beforeEach(() => {
+    mockFetch.mockReset();
+  });
+
+  function holdoutOf(fixture: DetectionQuality) {
+    const h = fixture.holdout;
+    if (!h) throw new Error("the bundled fixture has no holdout block");
+    return h;
+  }
+
+  function cellsOf(table: HTMLElement, rowText: string): string[] {
+    const row = within(table)
+      .getAllByRole("row")
+      .find((r) => r.textContent?.includes(rowText));
+    if (!row) throw new Error(`no row containing ${rowText}`);
+    return within(row)
+      .getAllByRole("cell")
+      .map((c) => c.textContent ?? "");
+  }
+
+  it("labels the holdout as fitted on the training seed and scored unchanged on the holdout seed", async () => {
+    const fixture = loadDetectionQualityFixture();
+    mockFetch.mockResolvedValue(fixture);
+    render(await DetectionQualityPage());
+
+    expect(screen.getByTestId("holdout-basis")).toHaveTextContent(
+      `The thresholds were fitted on the training seed (${fixture.scope.training_seed}) and scored unchanged on the holdout seed (${holdoutOf(fixture).seed}).`,
+    );
+  });
+
+  it("shows both seeds' scored totals and false-positive rates from the payload", async () => {
+    const fixture = loadDetectionQualityFixture();
+    const h = holdoutOf(fixture);
+    mockFetch.mockResolvedValue(fixture);
+    render(await DetectionQualityPage());
+
+    const table = screen.getByTestId("holdout-summary-table");
+    const caught = cellsOf(table, "Injected store-days caught");
+    expect(caught[1]).toBe(
+      `${fixture.global.matched_pairs} / ${fixture.global.injected_pairs}`,
+    );
+    expect(caught[2]).toBe(`${h.global.matched_pairs} / ${h.global.injected_pairs}`);
+    const clean = cellsOf(table, "Clean store-days flagged");
+    expect(clean[1]).toBe(
+      `${fixture.false_positives} / ${fixture.negative_universe.toLocaleString("en-US")}`,
+    );
+    expect(clean[2]).toBe(`${h.false_positives} / ${h.negative_universe.toLocaleString("en-US")}`);
+    expect(cellsOf(table, "False-positive rate").slice(1)).toEqual([
+      `${(fixture.false_positive_rate * 100).toFixed(1)}%`,
+      `${(h.false_positive_rate * 100).toFixed(1)}%`,
+    ]);
+  });
+
+  it("lists every scored rule with caught over injected and false positives on both seeds", async () => {
+    const fixture = loadDetectionQualityFixture();
+    const h = holdoutOf(fixture);
+    mockFetch.mockResolvedValue(fixture);
+    render(await DetectionQualityPage());
+
+    const table = screen.getByTestId("holdout-scored-table");
+    for (const [rule, training] of Object.entries(fixture.scored_rules)) {
+      const held = h.scored_rules[rule];
+      const cells = cellsOf(table, ruleLabel(rule));
+      expect(cells[1]).toBe(`${training.true_positives} / ${training.target_store_days}`);
+      expect(cells[2]).toBe(String(training.false_positives));
+      expect(cells[3]).toBe(`${held.true_positives} / ${held.target_store_days}`);
+      expect(cells[4]).toBe(String(held.false_positives));
+    }
+    expect(within(table).getAllByRole("row")).toHaveLength(
+      1 + Object.keys(fixture.scored_rules).length,
+    );
+  });
+
+  it("shows the unscored rules' counts and unlabelled outliers for both seeds, with no recall", async () => {
+    const fixture = loadDetectionQualityFixture();
+    const h = holdoutOf(fixture);
+    mockFetch.mockResolvedValue(fixture);
+    render(await DetectionQualityPage());
+
+    const table = screen.getByTestId("holdout-unscored-table");
+    expect(within(table).queryByText(/^recall/i)).toBeNull();
+    const rev = cellsOf(table, "Revenue band");
+    expect(rev[1]).toBe(
+      `${fixture.unscored_rules.revenue_band.flagged_store_days} / ${fixture.unscored_rules.revenue_band.on_clean_store_days}`,
+    );
+    expect(rev[2]).toBe(
+      `${h.unscored_rules.revenue_band.flagged_store_days} / ${h.unscored_rules.revenue_band.on_clean_store_days}`,
+    );
+    expect(screen.getByTestId("holdout-unlabelled")).toHaveTextContent(
+      `${fixture.unlabelled_outlier_store_days} on the training seed, ${h.unlabelled_outlier_store_days} on the holdout seed`,
+    );
+  });
+
+  it("shows the bundled fixture's headline numbers", async () => {
+    mockFetch.mockResolvedValue(loadDetectionQualityFixture());
+    render(await DetectionQualityPage());
+
+    const table = screen.getByTestId("holdout-summary-table");
+    expect(cellsOf(table, "Injected store-days caught").slice(1)).toEqual(["295 / 297", "313 / 313"]);
+    expect(cellsOf(table, "Clean store-days flagged").slice(1)).toEqual(["0 / 5,551", "0 / 5,535"]);
+    const scored = screen.getByTestId("holdout-scored-table");
+    expect(cellsOf(scored, "Department coverage")[3]).toBe("120 / 120");
+    expect(cellsOf(scored, "Department reconciliation")[3]).toBe("133 / 133");
+    expect(cellsOf(scored, "Gross margin band")[3]).toBe("60 / 60");
+  });
+
+  it("states what the holdout shows and what it does not", async () => {
+    mockFetch.mockResolvedValue(loadDetectionQualityFixture());
+    render(await DetectionQualityPage());
+
+    const reading = screen.getByTestId("holdout-reading");
+    expect(reading).toHaveTextContent(
+      "not fitted to the specific injected rows or to the clean days of the training seed",
+    );
+    expect(reading).toHaveTextContent(
+      "other kinds of anomaly, other injection rates or other size ranges, because the simulator draws those from the same configuration for every seed",
+    );
+    expect(reading).toHaveTextContent("The regression floor above is computed from the training seed only.");
+  });
+
+  it("shows the report's limits text whole", async () => {
+    const fixture = loadDetectionQualityFixture();
+    mockFetch.mockResolvedValue(fixture);
+    render(await DetectionQualityPage());
+
+    expect(screen.getByTestId("limits").textContent).toContain(fixture.scope.limits as string);
+  });
+
+  it("takes the verdict from the training seed only, even beside a poor holdout", async () => {
+    const fixture = loadDetectionQualityFixture();
+    const h = holdoutOf(fixture);
+    mockFetch.mockResolvedValue({
+      ...fixture,
+      holdout: {
+        ...h,
+        global: { injected_pairs: 100, matched_pairs: 1, recall: 0.01 },
+        false_positive_rate: 0.9,
+        false_positives: 900,
+      },
+    });
+    render(await DetectionQualityPage());
+
+    const banner = screen.getByTestId("verdict-banner");
+    expect(banner).toHaveAttribute("data-passes", "true");
+    expect(within(banner).getByText("Holds")).toBeInTheDocument();
+    expect(within(banner).getByTestId("verdict-scope")).toHaveTextContent("only.");
+    expect(screen.getByTestId("holdout-summary-table")).toHaveTextContent("1 / 100");
+  });
+
+  it.each([
+    ["absent", {}],
+    ["null", { holdout: null }],
+  ])("renders the training results and one no-holdout line when holdout is %s", async (_name, extra) => {
+    mockFetch.mockResolvedValue(buildPayload(extra));
+    render(await DetectionQualityPage());
+
+    expect(screen.getByTestId("holdout-absent")).toHaveTextContent(
+      "No holdout was reported for this build",
+    );
+    expect(screen.queryByTestId("holdout-summary-table")).toBeNull();
+    expect(screen.queryByTestId("holdout-reading")).toBeNull();
+    expect(screen.getByTestId("scored-table")).toBeInTheDocument();
+    expect(screen.getByTestId("verdict-banner")).toBeInTheDocument();
+  });
+
+  it("does not claim an out-of-sample check when the report says the thresholds were refit", async () => {
+    const fixture = loadDetectionQualityFixture();
+    mockFetch.mockResolvedValue({
+      ...fixture,
+      holdout: { ...holdoutOf(fixture), thresholds_refit: true },
+    });
+    render(await DetectionQualityPage());
+
+    expect(screen.getByTestId("holdout-basis")).toHaveTextContent("not an out-of-sample check");
+    expect(screen.getByTestId("holdout-basis").textContent).not.toMatch(/scored unchanged/);
+  });
+
+  it("renders a holdout when the scope has no window or training seed", async () => {
+    const fixture = loadDetectionQualityFixture();
+    const scope = { ...fixture.scope };
+    delete scope.window;
+    delete scope.training_seed;
+    mockFetch.mockResolvedValue({ ...fixture, scope });
+    render(await DetectionQualityPage());
+
+    expect(screen.getByTestId("holdout-basis")).toHaveTextContent(
+      "fitted on the training seed and scored unchanged on the holdout seed (43)",
+    );
   });
 });

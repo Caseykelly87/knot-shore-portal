@@ -106,6 +106,8 @@ export default async function DetectionQualityPage() {
         </p>
       </section>
 
+      <HoldoutSection data={data} />
+
       <section className="space-y-4" id="boundary">
         <h2 className="text-2xl font-semibold tracking-tight">How the numbers are produced</h2>
         <p>
@@ -137,6 +139,10 @@ export default async function DetectionQualityPage() {
             sim and say nothing about accuracy on real retail data.
           </p>
         )}
+        <p>
+          The regression floor and the training figures come from the training seed only. The
+          holdout figures are shown beside them and do not feed the verdict.
+        </p>
         <p>
           The page renders <code className="bg-muted px-1 rounded">detection_quality.json</code>,
           written by the ETL&apos;s{" "}
@@ -305,5 +311,205 @@ function AnomalyTypeTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+const GROUP_TH = "py-2 px-4 font-medium text-right border-l border-border/50";
+
+function seedLabel(seed: number | null | undefined): string {
+  return seed === null || seed === undefined ? "" : ` (${seed})`;
+}
+
+function pairs(matched: number, injected: number): string {
+  return `${formatCount(matched)} / ${formatCount(injected)}`;
+}
+
+function HoldoutSection({ data }: { data: DetectionQuality }) {
+  const holdout = data.holdout;
+  if (!holdout) {
+    return (
+      <section className="space-y-4" id="holdout">
+        <h2 className="text-2xl font-semibold tracking-tight">Holdout seed</h2>
+        <p data-testid="holdout-absent">
+          No holdout was reported for this build, so only the training results above are shown.
+        </p>
+      </section>
+    );
+  }
+
+  const trainingSeed = data.scope.training_seed;
+  const scored = Object.entries(data.scored_rules);
+  const unscored = Object.entries(data.unscored_rules);
+  const span = data.scope.window ?? holdout.window;
+
+  return (
+    <section className="space-y-4" id="holdout" data-testid="holdout">
+      <h2 className="text-2xl font-semibold tracking-tight">The same thresholds on a holdout seed</h2>
+      {holdout.thresholds_refit ? (
+        <p data-testid="holdout-basis">
+          The report says the thresholds were refit on the holdout seed
+          {seedLabel(holdout.seed)}, so these figures are not an out-of-sample check.
+        </p>
+      ) : (
+        <p data-testid="holdout-basis">
+          The thresholds were fitted on the training seed{seedLabel(trainingSeed)} and scored
+          unchanged on the holdout seed{seedLabel(holdout.seed)}. Both seeds cover{" "}
+          {span.start} to {span.end}. The two seeds inject different anomalies on different
+          dates, stores and departments, and have their own clean days.
+        </p>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" data-testid="holdout-summary-table">
+          <caption className="text-left text-xs text-muted-foreground pb-2">
+            The three scored rules together, on each seed.
+          </caption>
+          <thead>
+            <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
+              <th className="py-2 pr-4 font-medium">Measure</th>
+              <th className={TH}>Training{seedLabel(trainingSeed)}</th>
+              <th className={GROUP_TH}>Holdout{seedLabel(holdout.seed)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <SummaryRow
+              label="Injected store-days caught"
+              training={pairs(data.global.matched_pairs, data.global.injected_pairs)}
+              holdout={pairs(holdout.global.matched_pairs, holdout.global.injected_pairs)}
+            />
+            <SummaryRow
+              label="Recall on those store-days"
+              training={formatPercent(data.global.recall)}
+              holdout={formatPercent(holdout.global.recall)}
+            />
+            <SummaryRow
+              label="Clean store-days flagged"
+              training={pairs(data.false_positives, data.negative_universe)}
+              holdout={pairs(holdout.false_positives, holdout.negative_universe)}
+            />
+            <SummaryRow
+              label="False-positive rate"
+              training={formatPercent(data.false_positive_rate)}
+              holdout={formatPercent(holdout.false_positive_rate)}
+            />
+          </tbody>
+        </table>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" data-testid="holdout-scored-table">
+          <caption className="text-left text-xs text-muted-foreground pb-2">
+            Each scored rule: injected store-days caught, and false positives.
+          </caption>
+          <thead>
+            <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
+              <th className="py-2 pr-4 font-medium">Rule</th>
+              <th className={TH}>Training caught / injected</th>
+              <th className={TH}>Training false positives</th>
+              <th className={GROUP_TH}>Holdout caught / injected</th>
+              <th className={TH}>Holdout false positives</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scored.map(([rule, training]) => {
+              const held = holdout.scored_rules[rule];
+              return (
+                <tr key={rule} className="border-b border-border/50">
+                  <td className="py-2 pr-4" title={rule}>{ruleLabel(rule)}</td>
+                  <td className="py-2 px-4 text-right tabular-nums">
+                    {pairs(training.true_positives, training.target_store_days)}
+                  </td>
+                  <td className="py-2 px-4 text-right tabular-nums">
+                    {formatCount(training.false_positives)}
+                  </td>
+                  <td className="py-2 px-4 text-right tabular-nums border-l border-border/50">
+                    {held ? pairs(held.true_positives, held.target_store_days) : "n/a"}
+                  </td>
+                  <td className="py-2 px-4 text-right tabular-nums">
+                    {held ? formatCount(held.false_positives) : "n/a"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" data-testid="holdout-unscored-table">
+          <caption className="text-left text-xs text-muted-foreground pb-2">
+            The rules with nothing injected to score against: store-days flagged, and how many of
+            those were clean. Counts only, no recall.
+          </caption>
+          <thead>
+            <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
+              <th className="py-2 pr-4 font-medium">Rule</th>
+              <th className={TH}>Training flagged / on clean</th>
+              <th className={GROUP_TH}>Holdout flagged / on clean</th>
+            </tr>
+          </thead>
+          <tbody>
+            {unscored.map(([rule, training]) => {
+              const held = holdout.unscored_rules[rule];
+              return (
+                <tr key={rule} className="border-b border-border/50">
+                  <td className="py-2 pr-4" title={rule}>{ruleLabel(rule)}</td>
+                  <td className="py-2 px-4 text-right tabular-nums">
+                    {formatCount(training.flagged_store_days)} / {formatCount(training.on_clean_store_days)}
+                  </td>
+                  <td className="py-2 px-4 text-right tabular-nums border-l border-border/50">
+                    {held
+                      ? `${formatCount(held.flagged_store_days)} / ${formatCount(held.on_clean_store_days)}`
+                      : "n/a"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-muted-foreground" data-testid="holdout-unlabelled">
+        Clean store-days flagged only by the unscored rules: {formatCount(data.unlabelled_outlier_store_days)}{" "}
+        on the training seed, {formatCount(holdout.unlabelled_outlier_store_days)} on the holdout
+        seed.
+      </p>
+
+      <div
+        className="rounded-lg border border-border bg-card p-5 space-y-2 text-sm"
+        data-testid="holdout-reading"
+      >
+        <p>
+          <span className="font-medium">What the holdout shows.</span> The thresholds were not
+          fitted to the specific injected rows or to the clean days of the training seed. A
+          second seed with different injected rows and different clean days is scored on the same
+          thresholds, so the training results are not just a fit to that one draw.
+        </p>
+        <p>
+          <span className="font-medium">What it does not show.</span> It says nothing about
+          other kinds of anomaly, other injection rates or other size ranges, because the
+          simulator draws those from the same configuration for every seed. It is still the sim,
+          not real retail data. The regression floor above is computed from the training seed
+          only.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function SummaryRow({
+  label,
+  training,
+  holdout,
+}: {
+  label: string;
+  training: string;
+  holdout: string;
+}) {
+  return (
+    <tr className="border-b border-border/50">
+      <td className="py-2 pr-4">{label}</td>
+      <td className="py-2 px-4 text-right tabular-nums">{training}</td>
+      <td className="py-2 px-4 text-right tabular-nums border-l border-border/50">{holdout}</td>
+    </tr>
   );
 }
