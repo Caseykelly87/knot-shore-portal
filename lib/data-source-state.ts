@@ -3,9 +3,10 @@
  *
  * The /api/* route handlers set `X-Data-Source: fallback` on responses
  * where online mode degraded to the bundled fixture (upstream
- * unreachable). The ModeIndicator surfaces that condition to the
- * operator so a degraded page does not render as "Live Data" without
- * any visible signal that the data isn't actually live.
+ * unreachable). Server-side fetchers record that observation here, and
+ * the ModeIndicator reads it to show "Live Data (Fallback)". See the order
+ * caveat below: in the root layout the footer reads the flag before a
+ * page's fetches return, so on data pages it still shows "Live Data".
  *
  * React's `cache()` creates a per-request memoized function — within a
  * single server-side request, every call to the cached factory returns
