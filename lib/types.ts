@@ -161,6 +161,37 @@ export interface DetectionQualityScope {
   global_and_false_positive_rate_cover: "scored_rules";
   thresholds_derived_from_this_data?: boolean | null;
   limits?: string | null;
+  /** Dates the training evaluation covers. Absent or null on older reports. */
+  window?: DetectionQualityWindow | null;
+  /** Sim seed the thresholds were fitted on. Absent or null on older reports. */
+  training_seed?: number | null;
+}
+
+export interface DetectionQualityWindow {
+  start: string;
+  end: string;
+}
+
+/**
+ * The same evaluation run on a second sim seed, with the thresholds left
+ * as fitted on the training seed. Absent or null when the report was built
+ * without a holdout tree. It has no bearing on the regression-floor verdict.
+ */
+export interface DetectionQualityHoldout {
+  seed: number;
+  window: DetectionQualityWindow;
+  thresholds_refit: boolean;
+  global: DetectionQualityGlobal;
+  by_anomaly_type: Record<string, DetectionQualityAnomalyTypeStats>;
+  false_positive_rate: number;
+  false_positives: number;
+  negative_universe: number;
+  flag_rate: number;
+  total_flags: number;
+  total_metric_rows: number;
+  scored_rules: Record<string, DetectionQualityScoredRule>;
+  unscored_rules: Record<string, DetectionQualityUnscoredRule>;
+  unlabelled_outlier_store_days: number;
 }
 
 export interface DetectionQualityContract {
@@ -186,5 +217,6 @@ export interface DetectionQuality {
   unscored_rules: Record<string, DetectionQualityUnscoredRule>;
   unlabelled_outlier_store_days: number;
   scope: DetectionQualityScope;
+  holdout?: DetectionQualityHoldout | null;
   contract: DetectionQualityContract;
 }
