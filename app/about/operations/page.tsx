@@ -39,7 +39,7 @@ const SECTIONS: OperationsSection[] = [
         heading: "Postgres for the macro pipeline",
         body: (
           <p>
-            SQLAlchemy abstracts the dialect, so no code changes are needed — only{" "}
+            SQLAlchemy abstracts the dialect, so no code changes are needed, only{" "}
             <code className="bg-muted px-1 rounded">DATABASE_URL</code> configuration.
             Migrations would be managed via Alembic (already a SQLAlchemy convention). The
             macro pipeline&apos;s tests run against in-memory SQLite, which forces the SQL
@@ -74,7 +74,7 @@ const SECTIONS: OperationsSection[] = [
         heading: "A scheduler for the macro pipeline",
         body: (
           <p>
-            Airflow, Prefect, Dagster, or GitHub Actions cron — the choice depends on
+            Airflow, Prefect, Dagster, or GitHub Actions cron; the choice depends on
             existing org tooling. The pipeline is &quot;DAG-ready&quot; in the sense that
             it has clear inputs, outputs, and state, but the actual DAG definition would
             live in the orchestrator&apos;s config.
@@ -102,7 +102,7 @@ const SECTIONS: OperationsSection[] = [
         heading: "Authentication",
         body: (
           <p>
-            Reverse-proxy auth (auth handled by the infrastructure layer — NGINX,
+            Reverse-proxy auth (auth handled by the infrastructure layer, NGINX,
             Cloudflare Access, OAuth proxy) is the simplest path for an analytical demo
             platform. Application-layer auth (FastAPI&apos;s OAuth2 dependency, JWT) is the
             next step if per-user state becomes necessary.
@@ -127,7 +127,7 @@ const SECTIONS: OperationsSection[] = [
             >
               Authentication at the infrastructure layer
             </Link>{" "}
-            decision card — that card explains why nothing in the platform reads a principal
+            decision card; that card explains why nothing in the platform reads a principal
             today, and the middleware shape above is the specific surface that absorbs one when
             it&apos;s added.
           </p>
@@ -174,8 +174,9 @@ const SECTIONS: OperationsSection[] = [
         body: (
           <p>
             Vercel does this already for static pages; the dashboard and exceptions pages
-            now serve as static after the offline-mode refactor. The remaining dynamic
-            routes (<code className="bg-muted px-1 rounded">/stores/[id]</code>) could be
+            are static in offline mode. The dynamic routes (the store and department
+            drilldowns, <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
+            <code className="bg-muted px-1 rounded">/departments/[id]</code>) could be
             CDN-cached with revalidation.
           </p>
         ),
@@ -207,7 +208,25 @@ const SECTIONS: OperationsSection[] = [
         body: (
           <p>
             The Prometheus metrics need somewhere to be scraped to. Grafana Cloud, Datadog,
-            a self-hosted Prometheus + Grafana stack — the choice depends on org tooling.
+            a self-hosted Prometheus + Grafana stack; the choice depends on org tooling.
+          </p>
+        ),
+      },
+      {
+        heading: "Fallback state in the footer",
+        body: (
+          <p>
+            In online mode the footer reads &quot;Live Data&quot; even while a data page is
+            showing the bundled fixtures because the API is unreachable. The footer is
+            rendered by the root layout in the same server pass as the page, before the
+            page&apos;s fetches have returned, so it cannot yet see the fallback header that
+            those fetches record. The log line{" "}
+            <code className="bg-muted px-1 rounded">upstream_unreachable</code> and the{" "}
+            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code> header on
+            the <code className="bg-muted px-1 rounded">/api/*</code> responses are the
+            reliable signals. Fixing the footer means deferring it until the page&apos;s data
+            has settled, which needs a registry of in-flight fetches; I judged that too much
+            machinery for a demo indicator.
           </p>
         ),
       },
@@ -329,7 +348,7 @@ const SECTIONS: OperationsSection[] = [
         body: (
           <p>
             Currently rollback is &quot;git revert and redeploy.&quot; Production needs a
-            faster path — keeping the prior deploy warm for rapid traffic shift.
+            faster path, keeping the prior deploy warm for rapid traffic shift.
           </p>
         ),
       },
@@ -339,7 +358,7 @@ const SECTIONS: OperationsSection[] = [
     title: "Data quality",
     intro: (
       <p>
-        The detection rules are themselves a kind of data quality monitor — flagging when a
+        The detection rules are themselves a kind of data quality monitor, flagging when a
         store&apos;s metrics deviate from expected bands. But this is business-anomaly
         detection, not data integrity monitoring.
       </p>
@@ -428,8 +447,13 @@ const SECTIONS: OperationsSection[] = [
           <p>
             Every band is set from the sim&apos;s clean store-days at 0.1% tails, using the
             injection log to know which days are clean. So the scored figures are a regression
-            check on this sim, not an estimate for new data. The honest next step is to derive
-            on one sim seed and evaluate on another; for real retail data, per-store seasonal
+            check on this sim, not an estimate for new data. A holdout seed (43) is scored on
+            the bands fitted on the training seed (42): the scored rules catch 313 of 313
+            injected store-days and flag none of its 5,535 clean store-days. That tests
+            against fitting to specific injected rows, and it does not test other anomaly
+            types, rates or size ranges, because the sim draws those from the same
+            configuration for every seed. The honest next step is an evaluation set whose
+            configuration differs from the fit; for real retail data, per-store seasonal
             and day-of-week baselines would replace the single band per profile, and the
             derivation would run on a held-out period.
           </p>
@@ -451,7 +475,7 @@ export default function OperationsPage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">Operations</h1>
         <p className="text-lg text-muted-foreground">
-          The platform is a demo. It works end-to-end, it deploys, the data is realistic — but
+          The platform is a demo. It works end-to-end, it deploys, the data is realistic, but
           it&apos;s deliberately incomplete for production use. This page documents what would
           change in a real deployment, layer by layer. Some of these are infrastructure
           additions (a database, a scheduler); some are operational practices (alerting,
@@ -494,7 +518,7 @@ export default function OperationsPage() {
         <p>
           None of these are missing in a critical sense. The platform is a demo, and the demo
           works. Each gap is named because production scope is real work that the demo
-          deliberately doesn&apos;t include — naming them up front prevents &quot;why
+          deliberately doesn&apos;t include; naming them up front prevents &quot;why
           doesn&apos;t this do X&quot; questions and signals that the scope was bounded
           deliberately. A reviewer who reads this page should come away with the same
           understanding I had when building: this is what the platform is, and this is what it

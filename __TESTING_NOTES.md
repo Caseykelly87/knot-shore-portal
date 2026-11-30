@@ -78,7 +78,9 @@ partway, or reports a fallback.
 **Pages:** `about-detection-quality.test.tsx` checks the verdict is only
 shown with its scope and that no overall accuracy figure appears;
 `drilldown-errors.test.tsx` checks a drilldown answers 404 only for an id
-that is not in the data; `about-anchor-links.test.ts` checks every link to
+that is not in the data; `drilldown-status.test.ts` checks no
+`loading.tsx` sits on or above a drilldown, which would turn the 404 into a
+200; `about-anchor-links.test.ts` checks every link to
 a decision, lesson or operations item points at an anchor that exists.
 
 ## Conventions

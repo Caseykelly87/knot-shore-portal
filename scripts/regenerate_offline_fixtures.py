@@ -95,11 +95,16 @@ def capture_paginated(client: TestClient, path: str) -> dict:
         res = client.get(url)
         res.raise_for_status()
         body = res.json()
+        page = body["items"]
         total = body["total"]
-        items.extend(body["items"])
-        if len(items) >= total or not body["items"]:
+        items.extend(page)
+        # Stop when everything has arrived, or when a page comes back
+        # short or empty: the server has no more rows to give.
+        if len(items) >= total or len(page) < PAGE_SIZE:
             break
-        offset += PAGE_SIZE
+        # Advance by the rows received, as fetchPaginated does in the
+        # portal, so a page shorter than requested cannot skip rows.
+        offset += len(page)
     return {"total": total, "limit": len(items), "offset": 0, "items": items}
 
 

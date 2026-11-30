@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Prometheus metrics endpoint. Returns the portal's registry contents
- * in Prometheus text exposition format. Unauthenticated by convention —
+ * in Prometheus text exposition format. Unauthenticated by convention;
  * production deploys should restrict access via firewall, reverse proxy,
  * or service mesh.
  */

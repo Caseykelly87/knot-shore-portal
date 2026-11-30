@@ -3,9 +3,10 @@
  *
  * The /api/* route handlers set `X-Data-Source: fallback` on responses
  * where online mode degraded to the bundled fixture (upstream
- * unreachable). The ModeIndicator surfaces that condition to the
- * operator so a degraded page doesn't render as "Live Data" without
- * any visible signal that the data isn't actually live.
+ * unreachable). Server-side fetchers record that observation here, and
+ * the ModeIndicator reads it to show "Live Data (Fallback)". See the order
+ * caveat below: in the root layout the footer reads the flag before a
+ * page's fetches return, so on data pages it still shows "Live Data".
  *
  * React's `cache()` creates a per-request memoized function — within a
  * single server-side request, every call to the cached factory returns
@@ -19,13 +20,12 @@
  * so production gets the real per-request scoping and tests get a
  * single-process memo that resets between tests via `vi.resetModules()`.
  *
- * Order caveat: React server components in App Router can be resolved
- * concurrently. If the ModeIndicator renders before the page's data
- * fetcher observes the fallback header, the indicator shows "Live Data"
- * for that render and reflects the fallback on the next one. The
- * common case — non-streaming responses where the page render completes
- * before the layout's footer streams — is reliable; the edge case is
- * a single-render lag that resolves on the next request.
+ * Order caveat: the root layout renders the footer in the same server
+ * pass as the page, and the page's fetches have not returned by then. The
+ * indicator therefore reads the flag before any fetcher has set it, and
+ * shows "Live Data" even when the page is on fixtures. The flag is only
+ * visible to code that runs after a fetch has settled. The operations
+ * page lists this as a known limit.
  */
 
 import * as React from "react";

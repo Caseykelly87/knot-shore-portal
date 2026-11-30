@@ -82,7 +82,7 @@ To run against a live API, start [`economic-data-api`](https://github.com/Caseyk
 API_MODE=online API_BASE_URL=http://localhost:8000 pnpm dev
 ```
 
-The footer reads "Live Data". If a call to the API fails, the portal shows the fixtures and the footer reads "Live Data (Fallback)" instead. One request id follows each `/api/*` request into the API's logs.
+The footer reads "Live Data". If a call to the API fails, the portal shows the fixtures, but the footer still reads "Live Data": it renders before the page's fetches return. The `upstream_unreachable` log line and the `X-Data-Source: fallback` header on the `/api/*` responses are the reliable signals. One request id follows each `/api/*` request into the API's logs.
 
 ## Operating modes
 

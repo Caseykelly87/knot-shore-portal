@@ -9,7 +9,7 @@ export const metadata = {
 
 const PORTAL_DATA_FLOW_DIAGRAM = `
 graph LR
-  B[Browser request] --> SC[Server component<br/>app/page.tsx]
+  B[Browser request] --> SC["Server component<br/>app/(dashboard)/page.tsx"]
   SC --> F[fetchDashboardData]
   F --> MODE{API_MODE?}
   MODE -->|offline| FX[import fixtures/*.json]
@@ -97,22 +97,22 @@ export default function PortalPage() {
         <ul className="list-disc list-inside space-y-2 text-sm">
           <li>
             <strong>A store manager</strong> checks yesterday&apos;s exceptions for their
-            store — a focused view filtered to one store, sorted by severity, with the
+            store: a focused view filtered to one store, sorted by severity, with the
             actual-vs-expected band visible on each flag.
           </li>
           <li>
-            <strong>A regional manager</strong> reviews the network-wide exception trend —
+            <strong>A regional manager</strong> reviews the network-wide exception trend:
             counts by day, severity mix, which stores are over-flagging this week. The
             dashboard&apos;s KPI cards and trend chart serve this read.
           </li>
           <li>
-            <strong>An analyst</strong> investigates specific anomalies via the drilldown —
+            <strong>An analyst</strong> investigates specific anomalies via the drilldown:
             click an exception, land on the store, look at year-over-year and the department
             mix for context.
           </li>
         </ul>
         <p>
-          Several features are deliberately absent — no admin dashboard, no{" "}
+          Several features are deliberately absent: no admin dashboard, no{" "}
           <Link
             href="/about/operations#authentication"
             className="underline hover:text-foreground"
@@ -227,9 +227,11 @@ export default function PortalPage() {
           is sub-100ms; on a slow connection it can be seconds. A skeleton-loader pattern
           fills the visual gap and signals &quot;data is coming.&quot; Without one, the page
           is blank during the fetch, which is operationally indistinguishable from a broken
-          page. The dashboard, the exceptions page and the two drilldowns have skeletons
-          matching their eventual layout (KPI card outlines, chart rectangles, table rows); the
-          store and department indexes render quickly enough without one.
+          page. The dashboard and the exceptions page have skeletons matching their eventual
+          layout (KPI card outlines, chart rectangles, table rows). The store and department
+          indexes render quickly enough without one. The two drilldowns have none on purpose:
+          a loading boundary starts the response before the page can reject an unknown id, so
+          an unknown store or department would come back as a 200.
         </p>
         <p>
           A global <code className="bg-muted px-1 rounded">app/global-error.tsx</code>{" "}
@@ -241,7 +243,7 @@ export default function PortalPage() {
           boundary, Vercel&apos;s logs showed only an opaque digest. With it, the error
           turned into a specific TypeError that pointed at the bug in seconds. The boundary
           stayed in place after the bug was fixed because that&apos;s exactly when this
-          diagnostic is load-bearing — when something else is unexpectedly broken in
+          diagnostic is load-bearing, when something else is unexpectedly broken in
           production. The store and department drilldowns also have their own error
           boundaries: they answer 404 only when the id is not in the data and send any other
           failure, such as the upstream API being down, to the error boundary. Full story:{" "}
@@ -254,12 +256,9 @@ export default function PortalPage() {
           .
         </p>
         <p>
-          One known framework-level rough edge: the{" "}
-          <code className="bg-muted px-1 rounded">/stores/[id]</code> page&apos;s{" "}
-          <code className="bg-muted px-1 rounded">notFound()</code> call renders the
-          not-found UI correctly but returns HTTP 200, not 404. RSC streaming has already
-          flushed response headers by the time the validation fails. The UI behavior is
-          right; the status code mismatch is documented as an accepted limitation. See{" "}
+          An unknown store or department id answers a real 404 with the not-found page. That
+          holds because no <code className="bg-muted px-1 rounded">loading.tsx</code> sits on
+          or above either drilldown, and a test checks it. Full story:{" "}
           <Link
             href="/about/lessons#the-streaming-bug-where-404-returned-200"
             className="underline hover:text-foreground"
@@ -290,14 +289,14 @@ export default function PortalPage() {
           it&apos;s not enforced by tooling but it&apos;s the convention.
         </p>
         <p>
-          This split was the second design, not the first. The discovery story —{" "}
+          The story of how I found this split,{" "}
           <Link
             href="/about/lessons#the-next-headers-error-that-revealed-the-server-client-boundary"
             className="underline hover:text-foreground"
           >
             The next/headers error that revealed the server/client boundary
-          </Link>{" "}
-          — covers why the framework needs this partition at bundle time rather than runtime,
+          </Link>
+          , covers why the framework needs this partition at bundle time rather than runtime,
           and why the error message reads as a runtime mystery until that lands. The decision
           itself is documented at{" "}
           <Link
@@ -355,7 +354,7 @@ export default function PortalPage() {
           primitives under <code className="bg-muted px-1 rounded">components/ui/</code>. The
           department list is hardcoded as a TypeScript constant in{" "}
           <code className="bg-muted px-1 rounded">lib/dim-departments.ts</code> rather than
-          fetched through the API — see{" "}
+          fetched through the API; see{" "}
           <Link
             href="/about/decisions#department-names-embedded-portal-side"
             className="underline hover:text-foreground"
@@ -439,8 +438,9 @@ export default function PortalPage() {
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          The portal has 302 tests via Vitest. Coverage centers on the pure shape
-          transformers, each with hand-computed expectations, and on a contract test that runs
+          The portal is tested with Vitest; the current count is whatever{" "}
+          <code className="bg-muted px-1 rounded">pnpm vitest run</code> reports. Coverage
+          centers on the pure shape transformers, each with hand-computed expectations, and on a contract test that runs
           the captured fixtures through every shaper and checks the results against the
           API&apos;s own aggregates. Route handlers, the online fetchers that page or fall
           back, the detection-quality page and keyboard access to the exceptions table have

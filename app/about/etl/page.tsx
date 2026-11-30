@@ -234,11 +234,23 @@ export default function EtlPage() {
           <code className={code}>scope.thresholds_derived_from_this_data</code> and a{" "}
           <code className={code}>scope.limits</code> sentence: the scored figures are a
           regression check on this sim, not an accuracy estimate. A regression floor (recall at
-          least 0.35, false-positive rate at most 0.10) applies to the scored rules only. The{" "}
+          least 0.35, false-positive rate at most 0.10) applies to the scored rules only, and
+          it is computed from the training seed alone. The{" "}
           <Link href="/about/detection-quality" className="underline hover:text-foreground">
             detection-quality page
           </Link>{" "}
           renders the report.
+        </p>
+        <p>
+          The same script can score a second sim tree. The thresholds are fitted on seed 42 and
+          scored unchanged on seed 43 (<code className={code}>--training-seed</code>,{" "}
+          <code className={code}>--holdout-sim-output-root</code> and{" "}
+          <code className={code}>--holdout-seed</code>), and the report carries the result in a{" "}
+          <code className={code}>holdout</code> block: the three scored rules catch 313 of 313
+          injected store-days and flag none of 5,535 clean store-days. The thresholds come from
+          seed 42&apos;s clean days, so that shows they were not fitted to seed 43&apos;s injected
+          rows or clean days. It does not test other anomaly types, rates or size ranges, because the simulator draws
+          those from the same configuration for every seed.
         </p>
       </section>
 
@@ -296,7 +308,7 @@ export default function EtlPage() {
         <ul className="list-disc list-outside pl-5 space-y-1">
           <li>Injected store-day value anomalies in the sim, so the six value rules could be scored at all.</li>
           <li>Seasonal and day-of-week baselines, so the value bands could tighten.</li>
-          <li>Thresholds derived on one sim seed and evaluated on another, to separate fitting from measuring.</li>
+          <li>A holdout whose sim configuration differs from the training one (other anomaly mix, rates and size ranges), since seeds alone share it.</li>
         </ul>
       </section>
     </article>
