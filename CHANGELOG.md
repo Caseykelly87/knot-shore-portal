@@ -11,6 +11,9 @@ All notable changes to this project are recorded here. The format follows
   not-found page. The two drilldowns have no `loading.tsx`, and the dashboard
   and its skeleton moved into the `app/(dashboard)` route group so no loading
   boundary sits above a drilldown. A test fails if one is added.
+- The offline detection-quality fixture is regenerated from the API's holdout
+  report; no other fixture changed.
+- The ETL, decisions and operations pages describe the holdout evaluation.
 - The about pages describe the current design instead of what an earlier
   version did, and no longer quote a test count.
 - Em and en dashes are gone from the about pages and the app comments.
@@ -24,6 +27,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Holdout results on `/about/detection-quality`: the thresholds fitted on the
+  training seed (42) scored unchanged on a holdout seed (43), beside the
+  training results, with a plain statement of what that shows and what it does
+  not. The verdict still comes from the training seed only. A report without a
+  holdout renders the training results and one line saying none was reported.
+- The detection-quality types accept `holdout`, `scope.window` and
+  `scope.training_seed` as optional.
 - `CONTRIBUTING.md`, this changelog and a pull request template.
 - A test that no `loading.tsx` sits on or above a drilldown route.
 
