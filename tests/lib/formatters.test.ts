@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import storeMetricsFixture from "@/fixtures/store-metrics.json";
-import { formatMonthRange } from "@/lib/formatters";
+import { countWord, formatMonthRange } from "@/lib/formatters";
 
 describe("formatMonthRange", () => {
   it("labels the canonical store-metrics window from its own first and last dates", () => {
@@ -16,5 +16,14 @@ describe("formatMonthRange", () => {
 
   it("falls back to a neutral label when the window is unknown", () => {
     expect(formatMonthRange(null, "2025-12-31")).toBe("Full data window");
+  });
+});
+
+describe("countWord", () => {
+  it("spells small counts and uses digits past ten", () => {
+    expect(countWord(0)).toBe("zero");
+    expect(countWord(3)).toBe("three");
+    expect(countWord(10)).toBe("ten");
+    expect(countWord(11)).toBe("11");
   });
 });

@@ -19,6 +19,16 @@ export function formatCount(value: number): string {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
+const COUNT_WORDS = [
+  "zero", "one", "two", "three", "four", "five",
+  "six", "seven", "eight", "nine", "ten",
+];
+
+/** A small count as a word for prose ("three"), or digits above ten. */
+export function countWord(value: number): string {
+  return COUNT_WORDS[value] ?? String(value);
+}
+
 export function formatPercent(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
