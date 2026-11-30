@@ -18,9 +18,9 @@ All notable changes to this project are recorded here. The format follows
   version did, and no longer quote a test count.
 - Em and en dashes are gone from the about pages and the app comments.
 - `scripts/regenerate_offline_fixtures.py` advances its page offset by the rows
-  received and stops on a short page, the same rule as `fetchPaginated`. A
-  rerun against the API on `main` reproduces every committed fixture byte for
-  byte.
+  received and stops on a short page. `fetchPaginated` advances its offset the
+  same way but stops on an empty page. A rerun against the API on `main`
+  reproduces every committed fixture byte for byte.
 - The README, the flag module header and the operations page state that the
   live-mode footer reads "Live Data" even while the portal is on fixtures,
   because it renders before the page's fetches return.
