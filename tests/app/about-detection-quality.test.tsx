@@ -319,6 +319,26 @@ describe("/about/detection-quality page, holdout block", () => {
     expect(reading).toHaveTextContent("The regression floor above is computed from the training seed only.");
   });
 
+  it("counts the injected kinds and scored rules from the payload, not from typed-in words", async () => {
+    const fixture = loadDetectionQualityFixture();
+    const { gross_margin_band: _dropped, ...twoScored } = fixture.scored_rules;
+    mockFetch.mockResolvedValue({
+      ...fixture,
+      scored_rules: twoScored,
+      scope: {
+        ...fixture.scope,
+        injected_anomaly_types: [...fixture.scope.injected_anomaly_types, "late_delivery"],
+      },
+    });
+    const { container } = render(await DetectionQualityPage());
+    const text = (container.textContent ?? "").replace(/\s+/g, " ");
+
+    expect(text).toContain("The sim injects five kinds of anomaly (");
+    expect(text).toContain("The two scored rules together, on each seed.");
+    expect(text).not.toContain("four kinds");
+    expect(text).not.toContain("three scored rules");
+  });
+
   it("shows the report's limits text whole", async () => {
     const fixture = loadDetectionQualityFixture();
     mockFetch.mockResolvedValue(fixture);

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fetchDetectionQuality } from "@/lib/detection-quality-data";
-import { formatCount, formatPercent } from "@/lib/formatters";
+import { countWord, formatCount, formatPercent } from "@/lib/formatters";
 import { ruleLabel } from "@/lib/rule-catalog";
 import type {
   DetectionQuality,
@@ -21,6 +21,7 @@ export const dynamic = "force-dynamic";
 export default async function DetectionQualityPage() {
   const data = await fetchDetectionQuality();
 
+  const kinds = data.scope.injected_anomaly_types;
   const scored = Object.entries(data.scored_rules);
   const unscored = Object.entries(data.unscored_rules);
   const sortedTypes = Object.entries(data.by_anomaly_type).sort(([a], [b]) =>
@@ -71,9 +72,9 @@ export default async function DetectionQualityPage() {
       <section className="space-y-4" id="scored">
         <h2 className="text-2xl font-semibold tracking-tight">Rules scored against injected anomalies</h2>
         <p>
-          The sim injects four kinds of anomaly ({data.scope.injected_anomaly_types.join(", ")})
-          and logs each one. Only {scored.length} rules have an injected counterpart, so only
-          they can be scored. Each is judged on the anomaly types it targets; &quot;other
+          The sim injects {countWord(kinds.length)} kinds of anomaly ({kinds.join(", ")}) and
+          logs each one. Only {scored.length} rules have an injected counterpart, so only they
+          can be scored. Each is judged on the anomaly types it targets; &quot;other
           injected&quot; counts store-days of another injected type it also flagged, which are
           neither hits nor false positives. Matching is by store-day.
         </p>
@@ -362,7 +363,7 @@ function HoldoutSection({ data }: { data: DetectionQuality }) {
       <div className="overflow-x-auto">
         <table className="w-full text-sm" data-testid="holdout-summary-table">
           <caption className="text-left text-xs text-muted-foreground pb-2">
-            The three scored rules together, on each seed.
+            The {countWord(scored.length)} scored rules together, on each seed.
           </caption>
           <thead>
             <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
