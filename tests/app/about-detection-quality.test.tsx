@@ -307,8 +307,12 @@ describe("/about/detection-quality page, holdout block", () => {
 
     const reading = screen.getByTestId("holdout-reading");
     expect(reading).toHaveTextContent(
-      "not fitted to the specific injected rows or to the clean days of the training seed",
+      "The thresholds were fitted on the clean days of the training seed. They were not fitted to the holdout seed's injected rows or to its clean days.",
     );
+    // The thresholds WERE fitted on the training seed's clean days; only the
+    // holdout seed's rows and days are out of sample.
+    expect(reading.textContent).not.toMatch(/not\s+fitted to the specific injected rows/);
+    expect(reading.textContent).not.toMatch(/not\s+fitted[^.]*training seed/);
     expect(reading).toHaveTextContent(
       "other kinds of anomaly, other injection rates or other size ranges, because the simulator draws those from the same configuration for every seed",
     );

@@ -247,9 +247,9 @@ export default function EtlPage() {
           <code className={code}>--holdout-sim-output-root</code> and{" "}
           <code className={code}>--holdout-seed</code>), and the report carries the result in a{" "}
           <code className={code}>holdout</code> block: the three scored rules catch 313 of 313
-          injected store-days and flag none of 5,535 clean store-days. That shows the thresholds
-          were not fitted to the specific injected rows or to one seed&apos;s clean days. It
-          does not test other anomaly types, rates or size ranges, because the simulator draws
+          injected store-days and flag none of 5,535 clean store-days. The thresholds come from
+          seed 42&apos;s clean days, so that shows they were not fitted to seed 43&apos;s injected
+          rows or clean days. It does not test other anomaly types, rates or size ranges, because the simulator draws
           those from the same configuration for every seed.
         </p>
       </section>

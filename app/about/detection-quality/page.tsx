@@ -479,10 +479,11 @@ function HoldoutSection({ data }: { data: DetectionQuality }) {
         data-testid="holdout-reading"
       >
         <p>
-          <span className="font-medium">What the holdout shows.</span> The thresholds were not
-          fitted to the specific injected rows or to the clean days of the training seed. A
-          second seed with different injected rows and different clean days is scored on the same
-          thresholds, so the training results are not just a fit to that one draw.
+          <span className="font-medium">What the holdout shows.</span> The thresholds were fitted
+          on the clean days of the training seed. They were not fitted to the holdout seed&apos;s
+          injected rows or to its clean days. A second seed with different injected rows and
+          different clean days is scored on the same thresholds, so the training results are not
+          just a fit to that one draw.
         </p>
         <p>
           <span className="font-medium">What it does not show.</span> It says nothing about
