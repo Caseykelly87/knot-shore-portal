@@ -2,6 +2,10 @@ import { fetchStoresIndexData } from "@/lib/stores-index-data";
 import { StoresIndexClient } from "@/components/stores/StoresIndexClient";
 import { DataFreshness } from "@/components/DataFreshness";
 
+// Rendered again at least hourly from the cached API results (no API
+// call), so the stale badge follows the date between pipeline runs.
+export const revalidate = 3600;
+
 export default async function StoresIndexPage() {
   const { entries, freshness } = await fetchStoresIndexData();
 

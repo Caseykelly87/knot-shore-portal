@@ -2,6 +2,10 @@ import { fetchDepartmentsIndexData } from "@/lib/departments-index-data";
 import { DepartmentsIndexClient } from "@/components/departments/DepartmentsIndexClient";
 import { DataFreshness } from "@/components/DataFreshness";
 
+// Rendered again at least hourly from the cached API results (no API
+// call), so the stale badge follows the date between pipeline runs.
+export const revalidate = 3600;
+
 const MONTHS = [
   "Jan",
   "Feb",

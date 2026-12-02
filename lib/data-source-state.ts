@@ -27,7 +27,10 @@ export interface PageFreshness {
   source: DataSourceKind;
   /** Latest business date in the data the page was built from. */
   dataThrough: string | null;
-  /** The API's own stale flag: data more than two days behind. */
+  /**
+   * Data more than two days behind today's date in America/Chicago,
+   * judged when the page is rendered (or the API said so).
+   */
   stale: boolean;
   /** Set only for "portal-fixture": why the portal used its fixtures. */
   portalReason: PortalFixtureReason | null;
@@ -48,12 +51,38 @@ export interface ApiFreshness {
   as_of: string;
 }
 
+/** Days of delay after which data counts as stale, as in the API. */
+export const STALE_AFTER_DAYS = 2;
+
+/** Today's calendar date in America/Chicago, the pipeline's business day. */
+export function chicagoToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+function daysBetween(fromIso: string, toIso: string): number {
+  const utc = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((utc(toIso) - utc(fromIso)) / 86_400_000);
+}
+
 /**
  * Reads the API's freshness block. A missing or unrecognised block means
  * the API is not the version the portal was built against, which is an
  * upstream failure, not something to render around.
+ *
+ * Staleness is computed here, at render time, from data_through and
+ * today's Chicago date: a page cached for hours or days must still show
+ * the badge once its data falls behind. The API's own flag is kept as
+ * well. The API's frozen fixtures are never stale.
  */
-export function freshnessFromApi(block: unknown): PageFreshness {
+export function freshnessFromApi(block: unknown, today: string = chicagoToday()): PageFreshness {
   if (!block || typeof block !== "object") {
     throw new UpstreamError("upstream response has no freshness block");
   }
@@ -61,10 +90,12 @@ export function freshnessFromApi(block: unknown): PageFreshness {
   if (b.source !== "database" && b.source !== "fixture") {
     throw new UpstreamError("upstream freshness block has an unknown source");
   }
+  const dataThrough = typeof b.data_through === "string" ? b.data_through : null;
+  const behind = dataThrough !== null && daysBetween(dataThrough, today) > STALE_AFTER_DAYS;
   return {
     source: b.source === "database" ? "database" : "api-fixture",
-    dataThrough: typeof b.data_through === "string" ? b.data_through : null,
-    stale: b.source === "database" && b.stale === true,
+    dataThrough,
+    stale: b.source === "database" && (b.stale === true || behind),
     portalReason: null,
   };
 }

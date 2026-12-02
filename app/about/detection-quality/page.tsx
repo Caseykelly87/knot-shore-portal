@@ -9,6 +9,10 @@ import type {
   DetectionQualityUnscoredRule,
 } from "@/lib/types";
 
+// Rendered again at least hourly from the cached API results (no API
+// call), like the data pages.
+export const revalidate = 3600;
+
 export const metadata = {
   title: "Detection quality | Knot Shore Portal",
   description:
