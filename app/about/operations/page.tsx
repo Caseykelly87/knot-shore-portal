@@ -153,9 +153,11 @@ const SECTIONS: OperationsSection[] = [
     title: "Caching and performance",
     intro: (
       <p>
-        The API keeps one in-memory copy of each grocery file and recomputes every filter and
-        aggregation per request. The portal&apos;s offline pages are prerendered; online pages
-        fetch on every load.
+        The API keeps one in-memory copy of each grocery file, filters its row endpoints per
+        request, and keeps its summary results in process, keyed on the latest pipeline run.
+        The portal&apos;s data pages are prerendered in both modes; in online mode they stay
+        cached until the pipeline job revalidates them, and the drilldowns render per request
+        from cached API responses.
       </p>
     ),
     considerations: [
@@ -163,12 +165,10 @@ const SECTIONS: OperationsSection[] = [
         heading: "Caching beyond one copy per file",
         body: (
           <p>
-            The file reads are already cached, keyed on path, modification time and size, so
-            the remaining per-request cost is pandas filtering and aggregation. At higher load
-            the next steps are caching aggregate responses such as{" "}
-            <code className="bg-muted px-1 rounded">/dashboard-summary</code> under the same
-            file signature, and moving the files into a columnar engine (DuckDB) that filters
-            without materializing whole frames.
+            The file reads are already cached, keyed on path, modification time and size, and
+            the summary endpoints cache their results per pipeline run, so the remaining
+            per-request cost is the row endpoints&apos; filtering. At higher load the next step
+            is a columnar engine (DuckDB) that filters without materializing whole frames.
           </p>
         ),
       },
@@ -176,11 +176,15 @@ const SECTIONS: OperationsSection[] = [
         heading: "CDN-level caching for the portal",
         body: (
           <p>
-            Vercel does this already for static pages; the dashboard and exceptions pages
-            are static in offline mode. The dynamic routes (the store and department
-            drilldowns, <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
-            <code className="bg-muted px-1 rounded">/departments/[id]</code>) could be
-            CDN-cached with revalidation.
+            The dashboard, the indexes, the exceptions page and the detection-quality page are
+            static in both modes, and in online mode they are revalidated on demand when the
+            pipeline job calls{" "}
+            <code className="bg-muted px-1 rounded">/api/revalidate</code>. The drilldowns (
+            <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
+            <code className="bg-muted px-1 rounded">/departments/[id]</code>) render per
+            request from API responses held in the same cache, so they make no API call
+            between runs. Prerendering the 18 drilldowns would take their rendering off the
+            request path as well.
           </p>
         ),
       },
@@ -216,20 +220,20 @@ const SECTIONS: OperationsSection[] = [
         ),
       },
       {
-        heading: "Fallback state in the footer",
+        heading: "Fallback visibility",
         body: (
           <p>
-            In online mode the footer reads &quot;Live Data&quot; even while a data page is
-            showing the bundled fixtures because the API is unreachable. The footer is
-            rendered by the root layout in the same server pass as the page, before the
-            page&apos;s fetches have returned, so it cannot yet see the fallback header that
-            those fetches record. The log line{" "}
-            <code className="bg-muted px-1 rounded">upstream_unreachable</code> and the{" "}
-            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code> header on
-            the <code className="bg-muted px-1 rounded">/api/*</code> responses are the
-            reliable signals. Fixing the footer means deferring it until the page&apos;s data
-            has settled, which needs a registry of in-flight fetches; I judged that too much
-            machinery for a demo indicator.
+            A data page built from the portal&apos;s fixtures because the API failed says so on
+            the page, next to its data-through date: the line is rendered from the
+            page&apos;s own data, so it is true for that page. The footer only shows the
+            configured mode, because the root layout renders before the page has read
+            anything. The server logs{" "}
+            <code className="bg-muted px-1 rounded">page_upstream_fallback</code> with the page
+            and the reason, and the <code className="bg-muted px-1 rounded">/api/*</code>{" "}
+            routes mark a fallback body with{" "}
+            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code> and log{" "}
+            <code className="bg-muted px-1 rounded">upstream_unreachable</code>. What is
+            missing is an alert on those log lines.
           </p>
         ),
       },
@@ -242,7 +246,8 @@ const SECTIONS: OperationsSection[] = [
             that scrapes the metrics is the lowest-friction path; Datadog or an existing ELK
             stack are equally fine choices, and the structured shape of the log lines is the
             same either way. The runbook content that goes alongside is concrete: what to do
-            when <code className="bg-muted px-1 rounded">upstream_unreachable</code> spikes,
+            when <code className="bg-muted px-1 rounded">upstream_unreachable</code> or{" "}
+            <code className="bg-muted px-1 rounded">page_upstream_fallback</code> spikes,
             what to check when the canonical regeneration falls behind schedule, and how to
             confirm whether a portal route is silently degrading to its fallback fixture.
           </p>
@@ -254,9 +259,9 @@ const SECTIONS: OperationsSection[] = [
           <p>
             Structured logs and Prometheus metrics cover two legs of the observability triad;
             traces would cover the third. The spans worth wiring first are the request path
-            through the request-correlation middleware, the upstream fetch from each{" "}
-            <code className="bg-muted px-1 rounded">/api/*</code> route handler when the portal
-            runs in online mode, and the data-layer transformations on the API side. With those
+            through the request-correlation middleware, the upstream fetch from each page
+            loader and <code className="bg-muted px-1 rounded">/api/*</code> route handler when
+            the portal runs in online mode, and the data-layer transformations on the API side. With those
             three in place, a slow page render can be attributed to a specific upstream hop
             rather than guessed at from log timestamps.
           </p>
@@ -311,7 +316,11 @@ const SECTIONS: OperationsSection[] = [
         Python repos also run mypy, the ETL and API tests run against a PostgreSQL 16 service,
         and the ETL has a second job that builds the dbt project. Only the portal is deployed,
         to Vercel in offline mode; the API and ETL run locally or in the orchestration
-        repo&apos;s compose stack.
+        repo&apos;s compose stack. The live setup described on the{" "}
+        <Link href="/about/architecture#live-pipeline" className="underline hover:text-foreground">
+          architecture page
+        </Link>{" "}
+        is designed but not deployed.
       </p>
     ),
     considerations: [
