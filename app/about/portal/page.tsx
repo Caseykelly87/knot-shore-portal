@@ -204,15 +204,20 @@ export default function PortalPage() {
           So the loaders never throw for an API failure. Each page load has a 7 second budget
           for the API across all its requests, and each request a 5 second timeout. If the API
           fails or runs out of time, the page is built from the bundled fixtures, says so, and
-          is cached for 5 minutes instead of a day, so it is rendered from the API again soon
-          after the API is back. An unknown store or department id is still a 404: online, the
-          store id is checked against the API&apos;s store list before the store&apos;s summary
-          is requested.
+          is not kept: it is rendered from the API again within the hour, and at the next
+          revalidation. What is cached is the validated result of each request, never the raw
+          response, so a malformed answer or one the API served from its own fixtures is not
+          kept either. After clearing the tag the revalidate route renders the prerendered
+          pages itself, while the API is awake, and reports each page&apos;s source and date to
+          the job. An unknown store or department id is still a 404: online, a store must be in
+          the API&apos;s store list and have a summary.
         </p>
         <p>
           Each data page shows its source (live database, API fixtures or portal fixtures),
-          the latest business date in its data, and a stale badge when the API says the data
-          is more than two days behind. The line is rendered from the page&apos;s own data,
+          the latest business date in its data, and a stale badge when that date is more than
+          two days before today in America/Chicago. The prerendered pages are rendered again at
+          least hourly from the cached results, without calling the API, so the badge appears
+          even if the pipeline stops. The line is rendered from the page&apos;s own data,
           which is what makes it reliable; the footer only shows the configured mode, because
           the root layout renders before the page has read anything. See{" "}
           <Link
@@ -328,10 +333,11 @@ export default function PortalPage() {
         <p>
           Next.js refuses to bundle modules that import{" "}
           <code className="bg-muted px-1 rounded">next/headers</code> into client components.
-          Any data layer that has both a server-only fetcher (which uses{" "}
-          <code className="bg-muted px-1 rounded">headers()</code> for auth-token forwarding,
-          host detection, etc.) and a pure utility importable from client components (filter
-          applicators, shape transformers) must be split.
+          Any data layer that has both a server-only loader (one that imports{" "}
+          <code className="bg-muted px-1 rounded">next/headers</code>,{" "}
+          <code className="bg-muted px-1 rounded">next/cache</code> or the fixture set) and a
+          pure utility importable from client components (filter applicators, shape
+          transformers) must be split.
         </p>
         <p>
           The convention in this repo:{" "}

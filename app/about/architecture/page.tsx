@@ -315,9 +315,11 @@ export default function ArchitecturePage() {
             <strong>The portal</strong> runs on Vercel in online mode. Its pages are cached and
             rendered again only when the daily job, after its run is final, calls{" "}
             <code className={code}>POST /api/revalidate</code> with a shared secret. Each data
-            page shows its source, data-through date and a stale badge when the data is more
-            than two days behind. If the API cannot be reached, cached pages keep being served;
-            a page that has to be rendered then uses the bundled fixtures and says so.
+            page shows its source, data-through date and a stale badge, judged each time the page
+            is rendered (at least hourly), when the data is more than two days behind. If the API
+            cannot be reached, cached pages keep being served; a page that has to be rendered
+            then uses the bundled fixtures, says so, and is rendered from the API again within
+            the hour.
           </li>
         </ul>
         <p>
