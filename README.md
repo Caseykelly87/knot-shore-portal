@@ -112,7 +112,7 @@ Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two p
 
 `tests/lib/page-upstream-budget.test.ts` holds every page to at most five. What is cached is the validated result, not the raw response (`lib/upstream.ts`): the fetch, the JSON parse and a shape check per endpoint (`lib/summary-validate.ts`) run inside `unstable_cache` under one tag, `knot-shore-data`. A malformed or wrong-shape body throws and is never stored, and an answer the API served from its own fixtures is used for that render only. `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` are prerendered at build time, served from the cache until the tag is revalidated, and rendered again at least hourly (`revalidate = 3600`) from the cached results, which makes no API call and keeps the stale badge true. The drilldowns are rendered per request from the same cached results. Repeat visits make no upstream calls.
 
-**Revalidation.** `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` checks the API and clears the tag with `revalidateTag()`; it does not render pages. The daily pipeline job is designed to call it once its run row is final, and it **must** check the status, not only that the call returned:
+**Revalidation.** `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` checks the API and clears the tag with `revalidateTag()`; it does not render pages. The daily pipeline job calls it once its run row is final, and it **must** check the status, not only that the call returned:
 
 | Status | Body | Meaning, and what the job must do |
 |---|---|---|
