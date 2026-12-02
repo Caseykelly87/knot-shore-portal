@@ -51,7 +51,14 @@ All notable changes to this project are recorded here. The format follows
   `datasets` instead of `files`, with `reason`, `data_through`, `last_run` and
   `stale`.
 - `/about/detection-quality` is prerendered and cached with the data pages
-  instead of rendered on every request.
+  instead of rendered on every request. It states that the evaluation covers
+  the fixed reference window and is not refreshed daily, and, when the data
+  runs past it, that the other pages run through the data-through date.
+- A 503 with `Retry-After` from the API (a busy database) is retried once when
+  the wait fits the page budget; otherwise the page falls back as for any
+  other failure.
+- The ETL about page labels the band table as the bands fitted on the 2024 to
+  2025 window and says a revision applies from its effective date.
 - README and about pages describe cached online mode, revalidation, the
   freshness line and the live pipeline as designed (not deployed).
 

@@ -64,7 +64,7 @@ Descriptions are built from `lib/rule-catalog.ts`, which holds each rule's label
 - detection quality
 - operations
 
-`/about/detection-quality` renders the ETL's detection report. It separates the three department rules that can be scored against the injected anomalies from the six value rules that have nothing injected to find. It shows the regression-floor verdict only next to the scope it covers.
+`/about/detection-quality` renders the ETL's detection report. The report evaluates the fixed 2024 to 2025 reference window and is not refreshed by the daily pipeline; the page says so, and when the data runs past that window it says the other pages run through the data-through date. It separates the three department rules that can be scored against the injected anomalies from the six value rules that have nothing injected to find. It shows the regression-floor verdict only next to the scope it covers.
 
 ## Quick start
 
@@ -108,7 +108,7 @@ Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two p
 | `/departments` | `/summary/departments`, `/dim-stores` |
 | `/departments/[id]` | `/summary/departments/{id}` |
 | `/exceptions` | `/summary/exceptions` |
-| `/about/detection-quality` | `/insights/detection-quality` |
+| `/about/detection-quality` | `/insights/detection-quality`, `/freshness` |
 
 `tests/lib/page-upstream-budget.test.ts` holds every page to at most five. Every response is cached by Next under one tag, `knot-shore-data` (`lib/upstream.ts`), and no request carries a per-request header, so `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` are prerendered at build time and served from the cache until the tag is revalidated. The drilldowns are rendered per request from the same cached responses. Repeat visits make no upstream calls.
 
@@ -131,7 +131,9 @@ The route reads `/freshness` first because Next 14.2 discards a page as soon as 
 
 **Time bound.** One page load may wait on the API for at most 7 seconds in total, across all its requests, and each request for at most `API_PAGE_TIMEOUT_MS` (5 seconds by default, capped at 7). A page against an API that does not answer is rendered from the fixtures in about 5 seconds, and in about 7 for a store drilldown whose two requests run one after the other, so a render stays under 8 seconds.
 
-**Failure behaviour.** If the API cannot be reached, answers with an error or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is cached for 5 minutes instead of until the next revalidation, so it is rendered again from the API soon after the API is back. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it. With `next start`, the 5-minute lifetime is not applied to `/` (Next 14.2.35 records the time under `/index` and reads it under `/`), so a fallback home page there stays until the next revalidation.
+**Busy database.** The API answers 503 with `Retry-After` when its database is reachable but busy. The loader waits as asked and tries once more if that still fits the 7-second budget. Next caches only 200 responses, so a refusal is never cached.
+
+**Failure behaviour.** If the API cannot be reached, answers with an error (including a second 503) or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is cached for 5 minutes instead of until the next revalidation, so it is rendered again from the API soon after the API is back. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it. With `next start`, the 5-minute lifetime is not applied to `/` (Next 14.2.35 records the time under `/index` and reads it under `/`), so a fallback home page there stays until the next revalidation.
 
 The `/api/*` proxy routes keep their behaviour for external callers: they relay the API's status and body, and serve the fixture marked `X-Data-Source: fallback` only when the API cannot be reached, returns something other than JSON, or takes longer than `API_TIMEOUT_MS`. `/api/health` never falls back: it returns a 503 body that says the upstream is unreachable. One request id follows each `/api/*` request into the API's logs.
 

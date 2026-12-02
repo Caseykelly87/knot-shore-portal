@@ -84,8 +84,10 @@ the fallback to the fixtures, which must equal the offline result apart from
 the source line. `page-upstream-budget.test.ts` holds every page to at most
 five requests, all cached under the data tag, and checks with fake timers
 that a page stops waiting on an API that never answers within the 7 second
-budget. `upstream.test.ts` and `page-data.test.ts` cover the client and the
-source selection underneath.
+budget, and that a busy database (503 with `Retry-After`) does not break
+either limit. `upstream.test.ts` and `page-data.test.ts` cover the client
+(including the single retry after a busy answer) and the source selection
+underneath.
 
 **Revalidation:** `tests/api/revalidate.test.ts` covers the 503 without a
 secret, 401 for a missing or wrong token, the secret never appearing in a
