@@ -41,9 +41,12 @@ const SECTIONS: OperationsSection[] = [
           <p>
             SQLAlchemy abstracts the dialect, so no code changes are needed, only{" "}
             <code className="bg-muted px-1 rounded">DATABASE_URL</code> configuration.
-            Migrations would be managed via Alembic (already a SQLAlchemy convention). The
-            macro pipeline&apos;s tests run against in-memory SQLite, which forces the SQL
-            to stay portable.
+            Migrations would be managed via Alembic (already a SQLAlchemy convention). Most of
+            the macro pipeline&apos;s tests run on in-memory SQLite, which keeps the SQL
+            portable, and the ETL and API repos also run integration tests on a real
+            PostgreSQL 16 server in CI: the load, the mart build and the API&apos;s queries.
+            What that does not cover is a managed database, connection pooling or a
+            migration history.
           </p>
         ),
       },
@@ -304,9 +307,11 @@ const SECTIONS: OperationsSection[] = [
     title: "CI/CD and deployment",
     intro: (
       <p>
-        Every repo has a GitHub Actions workflow that runs its lint and test suite. Only the
-        portal is deployed, to Vercel in offline mode; the API and ETL run locally or in the
-        orchestration repo&apos;s compose stack.
+        Every repo has a GitHub Actions workflow that runs its lint and test suite. The three
+        Python repos also run mypy, the ETL and API tests run against a PostgreSQL 16 service,
+        and the ETL has a second job that builds the dbt project. Only the portal is deployed,
+        to Vercel in offline mode; the API and ETL run locally or in the orchestration
+        repo&apos;s compose stack.
       </p>
     ),
     considerations: [
@@ -398,10 +403,17 @@ const SECTIONS: OperationsSection[] = [
         heading: "Lineage tracking",
         body: (
           <p>
-            dbt would provide this for the macro pipeline. For the grocery pipeline, the
-            sim engine → ETL → API → portal flow is documented but not machine-tracked. A
-            lineage tool (dbt docs, OpenLineage) would surface &quot;if I change column X
-            in the sim engine, what downstream artifacts need to update?&quot;
+            The ETL&apos;s <code className="bg-muted px-1 rounded">warehouse/</code> folder is
+            a dbt project on DuckDB over the five canonical files. Its models declare their
+            dependencies, so dbt can draw the path from each canonical file through the
+            staging views to the marts, and its tests state business rules on them. It is
+            additive: nothing reads its marts yet, so it does not trace what the API or the
+            portal serve, and it does not cover the macro pipeline, whose marts are built by{" "}
+            <code className="bg-muted px-1 rounded">src/marts.py</code>. The flow across
+            repos, sim engine → ETL → API → portal, is documented but not machine-tracked. A
+            lineage tool that spanned them (dbt docs over a warehouse the API reads, or
+            OpenLineage) would surface &quot;if I change column X in the sim engine, what
+            downstream artifacts need to update?&quot;
           </p>
         ),
       },

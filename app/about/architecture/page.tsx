@@ -266,7 +266,18 @@ export default function ArchitecturePage() {
           captured JSON, online proxies the API through its own{" "}
           <code className={code}>/api/*</code> routes, which fall back to the fixtures when the
           upstream cannot be reached and say so with an{" "}
-          <code className={code}>X-Data-Source: fallback</code> header and the footer indicator.
+          <code className={code}>X-Data-Source: fallback</code> header. The footer indicator
+          does not show it on data pages, because the footer renders before the page&apos;s
+          fetches return; the header and the{" "}
+          <code className={code}>upstream_unreachable</code> log line are how a fallback is
+          observed (see{" "}
+          <Link
+            href="/about/operations#fallback-state-in-the-footer"
+            className="underline hover:text-foreground"
+          >
+            Fallback state in the footer
+          </Link>
+          ).
           The API resolves each grocery file on its own, so it can be live, fixture-backed or
           mixed. The two choices are independent: an online portal can talk to a fixture-backed
           API.
@@ -307,7 +318,8 @@ export default function ArchitecturePage() {
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          Each repo runs its own suite in CI. I aimed for tests first on new behaviour and on
+          Each repo runs its own suite in CI; the three Python repos also run mypy, and the ETL
+          and API suites include integration tests against PostgreSQL 16. I aimed for tests first on new behaviour and on
           every bug fix, and I won&apos;t claim the test always came first. The tests that
           matter most are the cross-boundary ones: the ETL reads a real sim output contract,
           re-running detection must equal the committed flags, the API pins the canonical
