@@ -7,6 +7,39 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- `/stores/[id]` and `/departments/[id]` accept only an id made of digits.
+  `/stores/1abc` used to render store 1 because the id went through `parseInt`;
+  it now answers 404.
+- Department gross margin is weighted by net sales, `sum(net_sales * margin) /
+  sum(net_sales)` after the exact duplicate rows are dropped, as in the
+  warehouse. It was the unweighted mean of the daily rates. The department card
+  reads "Gross Margin" instead of "Avg Gross Margin".
+- Offline `/api/store-metrics`, `/api/department-metrics` and `/api/anomalies`
+  apply `limit` (1 to 200, default 50), `offset`, `start_date`, `end_date`,
+  `store_id`, `department_id`, `severity_level` and `rule_id`, and return the
+  API's `{ total, limit, offset, items }` envelope with its 422 and 400 answers.
+  They used to return the whole fixture whatever the query said. Online
+  behaviour, including the whole-fixture fallback body, is unchanged.
+- The Dockerfile takes the API mode as a build argument, `API_MODE`, default
+  `offline`, and the runtime stage keeps it. An image built without it used to
+  serve prerendered demo pages even when started with `-e API_MODE=online`.
+  The README commands show both builds.
+- The about pages describe the PostgreSQL 16 integration tests in the ETL and
+  API repos and what they do not cover, the ETL's dbt warehouse, mypy in CI, the
+  grain of the macro series (monthly, quarterly or annual), and that the footer
+  indicator cannot show a fallback on data pages. They link the platform repo's
+  decision records.
+
+### Added
+
+- `.env` and `.env.*` are git-ignored; `.env.example` stays tracked.
+- Tests for route id parsing, the sales-weighted margin and the offline
+  pagination and filters.
+
+## [1.1.0] - 2026-11-29
+
+### Changed
+
 - An unknown store or department id now answers with a real 404 status and the
   not-found page. The two drilldowns have no `loading.tsx`, and the dashboard
   and its skeleton moved into the `app/(dashboard)` route group so no loading
