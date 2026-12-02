@@ -13,7 +13,7 @@ A Next.js 14 application with the dashboards and the documentation hub for the K
 
 The `/about` pages explain how the platform is built.
 
-The portal runs in one of two modes. In **offline** mode, the default and what Vercel runs, it reads JSON responses captured from the API. In **online** mode it proxies a running API. The pages, shapers and components are the same in both modes.
+The portal runs in one of two modes. In **offline** mode, the default and what Vercel runs today, it reads JSON responses captured from the API. In **online** mode its pages read the API's summary endpoints and are cached until the daily pipeline asks for a refresh. The pages and components are the same in both modes.
 
 ## The platform
 
@@ -24,7 +24,7 @@ economic-data-api                     ->  FastAPI service over the canonical fil
 knot-shore-portal                     ->  this repo
 ```
 
-**Where the logic lives.** Anomaly detection does not happen in the portal. Every flag, threshold and severity comes from the ETL through the API, and so does the detection-quality report. Aggregation does happen here. The shapers in `lib/` turn the API's store-day and department-day rows into:
+**Where the logic lives.** Anomaly detection does not happen in the portal. Every flag, threshold and severity comes from the ETL through the API, and so does the detection-quality report. In online mode the API also does the aggregation, in its `/summary/*` endpoints. In offline mode the shapers in `lib/` do the same aggregation over the captured store-day and department-day rows, turning them into:
 
 - KPI totals
 - labor and margin percentages (margin is weighted by net sales, as in the warehouse)
@@ -32,7 +32,9 @@ knot-shore-portal                     ->  this repo
 - store and department rankings
 - trade-area summaries
 
-Before summing department rows, the shapers drop exact duplicate rows (`lib/department-rows.ts`). The sim injects duplicated department rows as anomalies, and the API serves them as they are, so summing them as-is would count those departments twice.
+Before summing department rows, the shapers drop exact duplicate rows (`lib/department-rows.ts`). The sim injects duplicated department rows as anomalies, and the API's row endpoints serve them as they are, so summing them as-is would count those departments twice. The API's summaries apply the same rule, and on the frozen 2024 to 2025 window both modes give the same figures (`tests/contract/summary-contract.test.ts`, and `tests/contract/live-api-parity.test.ts` against a running API).
+
+**Freshness on every data page.** Each data page shows where its numbers came from (live database, API fixtures or portal fixtures), the latest business date in them, a stale badge when the API reports the data as more than two days behind, and a note when the page fell back to the portal's fixtures because the API could not be reached. The line is rendered from the page's own data (`components/DataFreshness.tsx`), so it is true for that page. The footer only shows the configured mode, "Demo Mode" or "Live Mode": it is rendered by the root layout before a page has read its data.
 
 ## Pages
 
@@ -43,11 +45,11 @@ Before summing department rows, the shapers drop exact duplicate rows (`lib/depa
 
 A month counts as complete when the data reaches its last day. A comparison the data cannot fully cover shows no delta (`lib/dashboard-periods.ts`). The page also has a daily sales trend, the top stores, a severity breakdown and a trade-area comparison.
 
-**Stores (`/stores`, `/stores/[id]`).** The index has a card per store. The drilldown shows the store's latest calendar year in the data against the year before: KPI cards, a year-over-year chart, the department mix, the top departments and the store's exceptions. It answers 404 when the id is not plain digits (`/stores/1abc` is not store 1) or is not a store in the data, and in no other case. Any other failure, such as the API being down, goes to the route's error boundary.
+**Stores (`/stores`, `/stores/[id]`).** The index has a card per store. The drilldown shows the store's latest calendar year in the data against the year before ("Calendar 2025", or the months covered when the year is not complete): KPI cards, a year-over-year chart, the department mix, the top departments and the store's exceptions. It answers 404 when the id is not plain digits (`/stores/1abc` is not store 1) or is not a store in the data, and in no other case. Online, the id is checked against the API's `/dim-stores` before the store's summary is requested, and a 404 or 422 for the store is also a 404. An API that cannot be reached is not a 404: the page falls back to the fixtures and says so.
 
-**Departments (`/departments`, `/departments/[id]`).** Department totals, store coverage, margin (weighted by net sales), PoP and YoY deltas, and a by-store breakdown. Duplicate rows are dropped before any of these are computed.
+**Departments (`/departments`, `/departments/[id]`).** Department totals, store coverage, margin (weighted by net sales; online, the API's figure), PoP and YoY deltas, and a by-store breakdown. Duplicate rows are dropped before any of these are computed. Online, the index reads `/summary/departments` and the drilldown `/summary/departments/{id}`; a 404 or 422 for the id is a 404.
 
-**Exceptions (`/exceptions`).** All 476 anomaly flags, sorted by severity, with a summary strip and filters for date, severity, store and rule. The filters live in the URL, so `/exceptions?severity=warning&store=3` reproduces the same view. Each row opens a detail sheet. Every row's description is a button, so the sheet can be opened from the keyboard too.
+**Exceptions (`/exceptions`).** Every anomaly flag (476 in the bundled fixtures), sorted by severity, with a summary strip and filters for date, severity, store and rule. The filters live in the URL, so `/exceptions?severity=warning&store=3` reproduces the same view. Each row opens a detail sheet. Every row's description is a button, so the sheet can be opened from the keyboard too. Online, the API returns at most the newest 1,000 flags, and the page says so when there are more.
 
 Descriptions are built from `lib/rule-catalog.ts`, which holds each rule's label, unit and a plain description of what it checks. A test checks the catalog against the rule ids the API accepts and against every rule id in the fixtures.
 
@@ -74,26 +76,64 @@ cd knot-shore-portal
 pnpm install && pnpm dev
 ```
 
-Open http://localhost:3000. The footer reads "Demo Mode".
+Open http://localhost:3000. The footer reads "Demo Mode" and every data page says "Source: Portal fixtures".
 
-To run against a live API, start [`economic-data-api`](https://github.com/Caseykelly87/economic-data-api) on port 8000, then:
+To run against an API, start [`economic-data-api`](https://github.com/Caseykelly87/economic-data-api) on port 8000, then build and start the portal in online mode (in `pnpm dev` nothing is cached, so the caching described below only shows in a production build):
 
 ```bash
-API_MODE=online API_BASE_URL=http://localhost:8000 pnpm dev
+API_MODE=online API_BASE_URL=http://localhost:8000 pnpm build
+API_MODE=online API_BASE_URL=http://localhost:8000 REVALIDATE_SECRET=some-local-secret pnpm start
 ```
 
-The footer reads "Live Data". If a call to the API fails, the portal shows the fixtures, but the footer still reads "Live Data": it renders before the page's fetches return. The `upstream_unreachable` log line and the `X-Data-Source: fallback` header on the `/api/*` responses are the reliable signals. One request id follows each `/api/*` request into the API's logs.
+The footer reads "Live Mode". Each data page says "Source: Live database" when the API is reading its database, "Source: API fixtures" when the API is serving its own bundled files, and "Source: Portal fixtures" with a note when the portal could not reach the API.
 
 ## Operating modes
 
-| Mode | Page fetchers | `/api/*` route handlers |
+| Mode | Page loaders | `/api/*` route handlers |
 |---|---|---|
 | `offline` (default) | import `fixtures/*.json` directly, so pages are prerendered at build time | answer from the matching fixture; the paginated routes apply `limit` (1 to 200, default 50), `offset` and the API's filters and return the API's `{ total, limit, offset, items }` envelope |
-| `online` | call the portal's own `/api/*` routes, paging through the API's 200-row limit | proxy `API_BASE_URL` |
-
-In online mode a route handler relays the API's status and body unchanged; a 400 for an inverted date range or a 422 is the caller's error. It serves the fixture instead, marked with `X-Data-Source: fallback`, only when the upstream cannot be reached, returns something other than JSON, or takes longer than `API_TIMEOUT_MS`. `/api/health` never falls back: it returns a 503 body that says the upstream is unreachable.
+| `online` | call the API at `API_BASE_URL` directly, through Next's data cache | proxy `API_BASE_URL` with `no-store`, for external callers |
 
 The settings are read from the environment on every call (`lib/api-mode.ts`). Set them and restart to change mode.
+
+### Online mode: cached pages and on-demand revalidation
+
+Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two per page:
+
+| Page | Upstream requests |
+|---|---|
+| `/` | `/summary/dashboard` |
+| `/stores` | `/summary/stores` |
+| `/stores/[id]` | `/dim-stores`, then `/summary/stores/{id}` |
+| `/departments` | `/summary/departments`, `/dim-stores` |
+| `/departments/[id]` | `/summary/departments/{id}` |
+| `/exceptions` | `/summary/exceptions` |
+| `/about/detection-quality` | `/insights/detection-quality` |
+
+`tests/lib/page-upstream-budget.test.ts` holds every page to at most five. Every response is cached by Next under one tag, `knot-shore-data` (`lib/upstream.ts`), and no request carries a per-request header, so `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` are prerendered at build time and served from the cache until the tag is revalidated. The drilldowns are rendered per request from the same cached responses. Repeat visits make no upstream calls.
+
+**Revalidation.** `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` clears the tag. The daily pipeline job is designed to call it once its run has finished:
+
+```bash
+curl -fsS -X POST -H "Authorization: Bearer $REVALIDATE_SECRET" "$PORTAL_URL/api/revalidate"
+```
+
+| Answer | Meaning |
+|---|---|
+| 200 `{"revalidated": true, "tag", "data_through"}` | tag cleared; each page is rendered again on its next request |
+| 401 | missing or wrong token (compared in constant time; never logged or echoed) |
+| 409 `upstream_serving_fixtures` | the API is serving its bundled files, not its database; cached pages kept |
+| 409 `run_in_progress` | the API's latest pipeline run is still `running`; call again when it is final |
+| 502 `upstream_unavailable` | the API's `/freshness` could not be read within 20 seconds; cached pages kept |
+| 503 | `REVALIDATE_SECRET` is not set; the route is disabled |
+
+The route reads `/freshness` first because Next 14.2 discards a page as soon as its tag is revalidated: there is no older copy left to serve if the next render fails, so revalidating into an outage would swap good pages for fallback ones. The same request wakes an API that has scaled to zero. After a 200, the job can request `/`, `/stores`, `/departments` and `/exceptions` once so they are rendered while the API is warm.
+
+**Time bound.** One page load may wait on the API for at most 7 seconds in total, across all its requests, and each request for at most `API_PAGE_TIMEOUT_MS` (5 seconds by default, capped at 7). A page against an API that does not answer is rendered from the fixtures in about 5 seconds, and in about 7 for a store drilldown whose two requests run one after the other, so a render stays under 8 seconds.
+
+**Failure behaviour.** If the API cannot be reached, answers with an error or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is cached for 5 minutes instead of until the next revalidation, so it is rendered again from the API soon after the API is back. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it. With `next start`, the 5-minute lifetime is not applied to `/` (Next 14.2.35 records the time under `/index` and reads it under `/`), so a fallback home page there stays until the next revalidation.
+
+The `/api/*` proxy routes keep their behaviour for external callers: they relay the API's status and body, and serve the fixture marked `X-Data-Source: fallback` only when the API cannot be reached, returns something other than JSON, or takes longer than `API_TIMEOUT_MS`. `/api/health` never falls back: it returns a 503 body that says the upstream is unreachable. One request id follows each `/api/*` request into the API's logs.
 
 ## Health
 
@@ -122,25 +162,28 @@ It also captures `/dashboard-summary` for calendar 2025 and `/insights/detection
 
 ## Frontend architecture
 
-**Rendering.** Pages are server components. In offline mode, `/`, `/stores`, `/departments` and `/exceptions` are prerendered at build time. `/about/detection-quality`, the drilldowns and the `/api/*` routes are dynamic. Client components are used only where the browser is needed:
+**Rendering.** Pages are server components. In both modes, `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` are prerendered at build time; the drilldowns and the `/api/*` routes are dynamic. Client components are used only where the browser is needed:
 - charts (Recharts)
 - the exceptions filter shell
 - the sortable index grids
 - the mode indicator
 - the Mermaid diagrams on the about pages
 
-**Data layer.** Each `lib/*-data.ts` module has two parts:
-- A pure shaper that turns raw API rows into the page's view model. This is what the unit tests exercise.
-- A server-only fetcher that branches on the mode.
+**Data layer.** Each `lib/*-data.ts` module has three parts:
+- A pure shaper that turns the fixture rows into the page's view model.
+- A pure mapper from the API's summary response to the same view model.
+- A server-only loader that goes through `lib/page-data.ts`, which picks the source: the fixtures offline, the API online with a fallback to the fixtures, and the page's freshness either way.
 
-The exceptions module is split in two (`exceptions-data.ts` and `exceptions-data-server.ts`) so client components can import the pure half without pulling in `next/headers`.
+The exceptions module is split in two (`exceptions-data.ts` and `exceptions-data-server.ts`) so client components can import the pure half without pulling in server-only modules.
 
 The shared pieces are:
 - `rule-catalog.ts` and `anomaly-format.ts`: rule labels, units and descriptions
 - `department-rows.ts`: dropping duplicate rows
 - `dashboard-periods.ts`: comparison periods
-- `pagination.ts`: pages through the API by the rows received, and takes a fallback page as the whole result
-- `dim-stores-fetch.ts`
+- `upstream.ts`: the cached, time-bounded API client and the shared cache tag
+- `page-data.ts`: source selection, fallback and the fixture freshness
+- `data-source-state.ts`: the page freshness model and how the API's freshness block maps onto it
+- `summary-types.ts`: the API's summary response shapes
 - `proxy-route.ts`: the factory behind every `/api/*` handler
 - `errors.ts`: `NotFoundError`
 
@@ -190,7 +233,9 @@ The tests that matter most are:
   - the rule catalog against the API's accepted list (`rule-catalog.test.ts`)
   - health (`tests/api/health.test.ts`)
 - **Route handlers**: every `/api/*` route in offline mode, online success, online failure, timeout, 400 pass-through and request-id handling. Offline, the three paginated routes are also tested against the fixtures for `limit`, `offset`, each filter, the 200-row cap and the 422 and 400 answers.
-- **Online fetchers**, run against a fake upstream that enforces the 200-row limit or reports a fallback.
+- **Online loaders**, run against hand-written summary responses that reach into 2026: the requests each page makes and their count, the mapping to the view model, not-found answers, the fallback to the fixtures, and the time budget against an API that never answers (`tests/lib/page-upstream-budget.test.ts`).
+- **The revalidate route**: disabled without a secret, 401 for a missing or wrong token, the secret never in a response or a log line, and the cache left alone when the API is down, serving fixtures or mid-run.
+- **Freshness on every data page** (`tests/app/data-pages-freshness.test.tsx`), offline and after a fallback.
 - **The detection-quality page**, which must show the verdict only with its scope and must never present an overall accuracy figure.
 - **Anchor links**: every link from one about page to a decision, lesson or operations item must point at an anchor that exists.
 
@@ -198,7 +243,9 @@ Not tested: chart rendering, browser end-to-end flows and visual regressions.
 
 ## Deployment
 
-**Vercel.** This is the public demo. `vercel.json` pins the install and build commands, and `engines.node` selects Node 22. The project runs with `API_MODE=offline` and needs no other settings. To go online, set `API_MODE=online` and `API_BASE_URL` once an API is deployed.
+**Vercel.** This is the public demo. `vercel.json` pins the install and build commands, and `engines.node` selects Node 22. The project runs with `API_MODE=offline` and needs no other settings.
+
+The live system is designed to run the portal on Vercel in online mode, with `API_MODE=online`, `API_BASE_URL` set to the API on Cloud Run and `REVALIDATE_SECRET` shared with the daily pipeline job in the platform repo. Pages are served from Vercel's cache and rendered again only after that job calls `/api/revalidate`. None of this is deployed yet.
 
 **Docker.** The `Dockerfile` builds Next.js standalone output on `node:22-alpine` with pnpm 9.15.9 and runs it as a non-root user. The orchestration repo's compose stack uses this image.
 
@@ -209,10 +256,12 @@ The mode is chosen when the image is built, because offline mode prerenders page
 docker build -t knot-shore-portal .
 docker run --rm -p 3000:3000 knot-shore-portal
 
-# image that proxies an API
+# image that reads an API
 docker build --build-arg API_MODE=online -t knot-shore-portal:online .
-docker run --rm -p 3000:3000 -e API_BASE_URL=http://api:8000 knot-shore-portal:online
+docker run --rm -p 3000:3000 -e API_BASE_URL=http://api:8000 -e REVALIDATE_SECRET=... knot-shore-portal:online
 ```
+
+An online image built without the API reachable prerenders its pages from the fixtures with a 5-minute lifetime, so once the container can reach the API the pages are rendered from it.
 
 `scripts/smoke_test_container.sh` builds the image, starts it in offline mode, waits for `/api/health` and calls four endpoints.
 
@@ -222,9 +271,11 @@ Every setting is listed in [.env.example](.env.example).
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `API_MODE` | `offline` | `offline` serves the bundled fixtures; `online` proxies the API. Also a Docker build argument, see Deployment. |
+| `API_MODE` | `offline` | `offline` serves the bundled fixtures; `online` reads the API. Also a Docker build argument, see Deployment. |
 | `API_BASE_URL` | `http://localhost:8000` | Upstream API, online mode only. |
-| `API_TIMEOUT_MS` | `10000` | How long a proxied call may take before the fixture fallback is served. |
+| `API_PAGE_TIMEOUT_MS` | `5000` | How long one page-loader request to the API may take; capped at the 7-second page budget. |
+| `API_TIMEOUT_MS` | `10000` | How long a call through an `/api/*` proxy route may take before the fixture fallback is served. |
+| `REVALIDATE_SECRET` | unset | Bearer token for `POST /api/revalidate`; the route answers 503 while it is unset. |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`. |
 | `LOG_FORMAT` | pretty on a TTY, else json | `pretty` or `json`. |
 | `PORT` | `3000` | Port for the standalone server. |
@@ -244,7 +295,7 @@ I built this project with AI coding assistance. I set the direction, made the de
 
 - [`knot-shore-grocery-simulation-engine`](https://github.com/Caseykelly87/Knot-shore-grocery-simulation-engine): generates the synthetic data. See [`/about/sim-engine`](app/about/sim-engine/page.tsx).
 - [`economic-data-etl`](https://github.com/Caseykelly87/economic-data-etl): validates the sim output, writes the canonical files and runs detection; also runs the macro pipeline. See [`/about/etl`](app/about/etl/page.tsx).
-- [`economic-data-api`](https://github.com/Caseykelly87/economic-data-api): the service this portal proxies in online mode. See [`/about/api`](app/about/api/page.tsx).
+- [`economic-data-api`](https://github.com/Caseykelly87/economic-data-api): the service this portal reads in online mode. See [`/about/api`](app/about/api/page.tsx).
 - [`knot-shore-platform`](https://github.com/Caseykelly87/knot-shore-platform): runs the four services together with `docker compose up`. See [`/about/architecture`](app/about/architecture/page.tsx).
 
 ## License
