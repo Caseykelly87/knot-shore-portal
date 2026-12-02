@@ -6,6 +6,18 @@ const { revalidateTag, logged } = vi.hoisted(() => ({
   logged: [] as unknown[],
 }));
 vi.mock("next/cache", () => ({ revalidateTag }));
+const { events } = vi.hoisted(() => ({ events: [] as string[] }));
+vi.mock("next/dist/client/components/static-generation-async-storage.external", () => ({
+  staticGenerationAsyncStorage: {
+    getStore: () => ({
+      incrementalCache: {
+        revalidateTag: async (tags: string[]) => {
+          events.push(`clear ${tags.join(",")}`);
+        },
+      },
+    }),
+  },
+}));
 vi.mock("@/lib/logger", () => {
   const record = (...args: unknown[]) => {
     logged.push(args);
@@ -72,6 +84,7 @@ beforeEach(() => {
   vi.stubEnv("REVALIDATE_SECRET", SECRET);
   revalidateTag.mockReset();
   logged.length = 0;
+  events.length = 0;
 });
 
 afterEach(() => {
@@ -86,6 +99,7 @@ describe("POST /api/revalidate", () => {
     expect(res.status).toBe(503);
     expect((await res.json()).detail).toMatch(/REVALIDATE_SECRET/);
     expect(revalidateTag).not.toHaveBeenCalled();
+    expect(events.filter((e) => e.startsWith("clear"))).toEqual([]);
   });
 
   it.each([
@@ -100,6 +114,7 @@ describe("POST /api/revalidate", () => {
     const res = await POST(request(auth));
     expect(res.status).toBe(401);
     expect(revalidateTag).not.toHaveBeenCalled();
+    expect(events.filter((e) => e.startsWith("clear"))).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -116,7 +131,7 @@ describe("POST /api/revalidate", () => {
       data_through: "2026-12-01",
       pages: PAGES.map((path) => ({ path, status: 200, source: "database", data_through: "2026-12-01" })),
     });
-    expect(revalidateTag).toHaveBeenCalledWith(DATA_CACHE_TAG);
+    expect(events).toContain(`clear ${DATA_CACHE_TAG}`);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("http://api.test/freshness");
     expect(init.cache).toBe("no-store");
@@ -124,6 +139,26 @@ describe("POST /api/revalidate", () => {
     expect(fetchMock.mock.calls.slice(1).map((c) => c[0]).sort()).toEqual(
       PAGES.map((p) => `http://portal.test${p}`).sort(),
     );
+  });
+
+  it("clears the tag in the cache before it renders the pages", async () => {
+    // revalidateTag alone takes effect only after the handler returns, so
+    // pages rendered inside it would be the old cached ones.
+    const portal = apiAndPortal();
+    vi.stubGlobal("fetch", async (input: string) => {
+      events.push(`fetch ${new URL(input).pathname}`);
+      return portal(input);
+    });
+
+    await POST(request(`Bearer ${SECRET}`));
+
+    // Not through revalidateTag, which Next would apply again after the
+    // response and so discard the pages just rendered.
+    expect(revalidateTag).not.toHaveBeenCalled();
+    const clear = events.indexOf(`clear ${DATA_CACHE_TAG}`);
+    expect(clear).toBeGreaterThan(events.indexOf("fetch /freshness"));
+    expect(events.slice(clear + 1)).toHaveLength(5);
+    expect(events.slice(clear + 1).every((e) => e.startsWith("fetch /") && e !== "fetch /freshness")).toBe(true);
   });
 
   it("renders the pages at PORTAL_URL when it is set", async () => {
@@ -171,6 +206,7 @@ describe("POST /api/revalidate", () => {
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ revalidated: false, reason: "upstream_unavailable" });
     expect(revalidateTag).not.toHaveBeenCalled();
+    expect(events.filter((e) => e.startsWith("clear"))).toEqual([]);
   });
 
   it("keeps the cached pages when the API answers with an error", async () => {
@@ -178,6 +214,7 @@ describe("POST /api/revalidate", () => {
     const res = await POST(request(`Bearer ${SECRET}`));
     expect(res.status).toBe(502);
     expect(revalidateTag).not.toHaveBeenCalled();
+    expect(events.filter((e) => e.startsWith("clear"))).toEqual([]);
   });
 
   it("keeps the cached pages when the API has fallen back to its fixtures", async () => {
@@ -186,6 +223,7 @@ describe("POST /api/revalidate", () => {
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ revalidated: false, reason: "upstream_serving_fixtures" });
     expect(revalidateTag).not.toHaveBeenCalled();
+    expect(events.filter((e) => e.startsWith("clear"))).toEqual([]);
   });
 
   it("waits while a pipeline run is still in progress", async () => {
@@ -199,6 +237,7 @@ describe("POST /api/revalidate", () => {
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ revalidated: false, reason: "run_in_progress" });
     expect(revalidateTag).not.toHaveBeenCalled();
+    expect(events.filter((e) => e.startsWith("clear"))).toEqual([]);
   });
 
   it("revalidates without asking the API in offline mode", async () => {
@@ -208,7 +247,7 @@ describe("POST /api/revalidate", () => {
     const res = await POST(request(`Bearer ${SECRET}`));
     expect(res.status).toBe(200);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(revalidateTag).toHaveBeenCalledWith(DATA_CACHE_TAG);
+    expect(events).toContain(`clear ${DATA_CACHE_TAG}`);
   });
 
   it("never puts the secret in a response or a log line", async () => {

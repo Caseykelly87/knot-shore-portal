@@ -37,6 +37,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
+import { staticGenerationAsyncStorage } from "next/dist/client/components/static-generation-async-storage.external";
 import { getApiMode } from "@/lib/api-mode";
 import { logger } from "@/lib/logger";
 import { DATA_CACHE_TAG, upstreamUrl } from "@/lib/upstream";
@@ -63,6 +64,27 @@ interface WarmedPage {
   status: number | null;
   source: string | null;
   data_through: string | null;
+}
+
+/**
+ * Clears the tag before the pages are rendered. revalidateTag only
+ * records the tag, and Next 14.2 applies it after the route handler has
+ * returned: pages rendered from inside the handler would still be the
+ * cached ones, and the late invalidation would then discard the pages
+ * just rendered. So the tag is cleared through the incremental cache's
+ * own revalidateTag, the call Next makes at the end of the request, and
+ * revalidateTag is used only where that cache is not available.
+ */
+async function clearDataTagNow(): Promise<void> {
+  const store = staticGenerationAsyncStorage.getStore() as
+    | { incrementalCache?: { revalidateTag?: (tags: string | string[]) => Promise<void> } }
+    | undefined;
+  const clear = store?.incrementalCache?.revalidateTag;
+  if (clear) {
+    await clear.call(store!.incrementalCache, [DATA_CACHE_TAG]);
+  } else {
+    revalidateTag(DATA_CACHE_TAG);
+  }
 }
 
 function warmBase(req: NextRequest): string {
@@ -156,7 +178,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     dataThrough = freshness.data_through;
   }
 
-  revalidateTag(DATA_CACHE_TAG);
+  await clearDataTagNow();
   if (getApiMode() !== "online") {
     logger.info({ event: "revalidate", outcome: "revalidated", tag: DATA_CACHE_TAG }, "data tag revalidated");
     return NextResponse.json({ revalidated: true, tag: DATA_CACHE_TAG, mode: "offline" });
