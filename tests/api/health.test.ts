@@ -52,21 +52,23 @@ describe("/api/health", () => {
       expect(body.grocery_pipeline.mode).toBe("fixture");
     });
 
-    it("lists the five grocery files, each read from the bundled fixtures", async () => {
+    it("lists the five grocery data sets, each read from the bundled fixtures", async () => {
       vi.stubEnv("API_MODE", "offline");
       const res = await healthGET(new NextRequest("http://localhost/api/health"));
       const body = await res.json();
 
-      expect(Object.keys(body.grocery_pipeline.files).sort()).toEqual([
+      expect(Object.keys(body.grocery_pipeline.datasets).sort()).toEqual([
         "anomaly_flags",
         "department_daily_metrics",
         "detection_quality",
         "dim_stores",
         "store_daily_metrics",
       ]);
-      for (const file of Object.values(body.grocery_pipeline.files)) {
-        expect(file).toEqual({ source: "fixture", readable: true });
+      for (const dataset of Object.values(body.grocery_pipeline.datasets)) {
+        expect(dataset).toMatchObject({ source: "fixture", readable: true });
       }
+      expect(body.grocery_pipeline.data_through).toBe("2025-12-31");
+      expect(body.grocery_pipeline.reason).toBe("not_configured");
     });
 
     it("does not report the macro pipeline as a failure, since the portal never reads it", async () => {
@@ -110,12 +112,16 @@ describe("/api/health", () => {
       grocery_pipeline: {
         status: "healthy",
         mode: "mixed",
-        files: {
-          store_daily_metrics: { source: "live", readable: true },
-          department_daily_metrics: { source: "live", readable: true },
-          anomaly_flags: { source: "live", readable: true },
-          dim_stores: { source: "live", readable: true },
-          detection_quality: { source: "fixture", readable: true },
+        reason: "not_configured",
+        data_through: "2025-12-31",
+        last_run: null,
+        stale: false,
+        datasets: {
+          store_daily_metrics: { source: "live", readable: true, data_through: "2025-12-31" },
+          department_daily_metrics: { source: "live", readable: true, data_through: "2025-12-31" },
+          anomaly_flags: { source: "live", readable: true, data_through: "2025-12-31" },
+          dim_stores: { source: "live", readable: true, data_through: null },
+          detection_quality: { source: "fixture", readable: true, data_through: null },
         },
       },
       macro_pipeline: { status: "unavailable", reason: "database unreachable" },
@@ -136,9 +142,9 @@ describe("/api/health", () => {
         grocery_pipeline: {
           ...mixedUpstream.grocery_pipeline,
           status: "unavailable",
-          files: {
-            ...mixedUpstream.grocery_pipeline.files,
-            anomaly_flags: { source: "live", readable: false },
+          datasets: {
+            ...mixedUpstream.grocery_pipeline.datasets,
+            anomaly_flags: { source: "live", readable: false, data_through: null },
           },
         },
       };
@@ -146,7 +152,7 @@ describe("/api/health", () => {
       const res = await healthGET(new NextRequest("http://localhost/api/health"));
 
       expect(res.status).toBe(503);
-      expect((await res.json()).grocery_pipeline.files.anomaly_flags.readable).toBe(false);
+      expect((await res.json()).grocery_pipeline.datasets.anomaly_flags.readable).toBe(false);
     });
 
     it("still drops any path field an older API version might send", async () => {

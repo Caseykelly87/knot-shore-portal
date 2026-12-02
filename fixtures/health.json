@@ -4,12 +4,16 @@
   "grocery_pipeline": {
     "status": "healthy",
     "mode": "fixture",
-    "files": {
-      "store_daily_metrics": { "source": "fixture", "readable": true },
-      "department_daily_metrics": { "source": "fixture", "readable": true },
-      "anomaly_flags": { "source": "fixture", "readable": true },
-      "dim_stores": { "source": "fixture", "readable": true },
-      "detection_quality": { "source": "fixture", "readable": true }
+    "reason": "not_configured",
+    "data_through": "2025-12-31",
+    "last_run": null,
+    "stale": false,
+    "datasets": {
+      "store_daily_metrics": { "source": "fixture", "readable": true, "data_through": "2025-12-31" },
+      "department_daily_metrics": { "source": "fixture", "readable": true, "data_through": "2025-12-31" },
+      "anomaly_flags": { "source": "fixture", "readable": true, "data_through": "2025-12-31" },
+      "dim_stores": { "source": "fixture", "readable": true, "data_through": null },
+      "detection_quality": { "source": "fixture", "readable": true, "data_through": null }
     }
   },
   "macro_pipeline": {

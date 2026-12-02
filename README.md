@@ -100,10 +100,10 @@ The settings are read from the environment on every call (`lib/api-mode.ts`). Se
 `/api/health` has the API's `/health` shape:
 
 - an overall `status`;
-- `grocery_pipeline`, with a `mode` of `live`, `fixture` or `mixed`, and the source and readability of each of the five grocery files;
+- `grocery_pipeline`, with a `mode` (`database`, or `live`, `fixture` or `mixed` when the API serves files), the `reason` it is not on its database, `data_through`, the `last_run`, a `stale` flag, and under `datasets` the source, readability and latest date of each of the five grocery data sets;
 - `macro_pipeline`, with a status and a reason.
 
-In online mode it relays the API's body with any `*_path` field removed. In offline mode it serves `fixtures/health.json`, which is written by hand: all five files come from fixtures and are readable, and the macro pipeline is `not_configured` because the portal never reads macro data. The body never contains a filesystem path; `tests/api/health.test.ts` checks that.
+In online mode it relays the API's body with any `*_path` field removed. In offline mode it serves `fixtures/health.json`, which is written by hand: all five data sets come from fixtures, are readable and run through 2025-12-31 where they have dates, and the macro pipeline is `not_configured` because the portal never reads macro data. The body never contains a filesystem path; `tests/api/health.test.ts` checks that.
 
 ## Refreshing the fixtures
 
