@@ -1,12 +1,15 @@
 /**
  * Server-side client for page loaders in online mode.
  *
- * Loaders call the economic-data-api at API_BASE_URL directly. Every
- * response goes through Next's data cache under one shared tag, so a
- * page rendered from it stays cached until the revalidate route clears
- * that tag after a pipeline run. Nothing here reads the incoming
- * request: no headers(), no per-request header on the fetch (a header
- * is part of Next's cache key), so data pages can be prerendered.
+ * Loaders call the economic-data-api at API_BASE_URL directly. What is
+ * cached is the validated result, not the raw response: fetch, parse
+ * and validate run inside unstable_cache under one shared tag, so a page
+ * rendered from it stays cached until the revalidate route clears that
+ * tag after a pipeline run, while a malformed or wrong-shape body throws
+ * and is never stored. An answer the API served from its own fixtures
+ * (freshness source "fixture") is used but not cached, and the page that
+ * used it is kept for FALLBACK_RETRY_SECONDS only. Nothing here reads
+ * the incoming request, so data pages can be prerendered.
  *
  * Each page load gets one time budget shared by all of its requests.
  * A request may take at most getPageRequestTimeoutMs() and never more
@@ -15,12 +18,12 @@
  *
  * A busy database makes the API answer 503 with Retry-After. The request
  * is then tried once more after that wait, if the wait plus a second for
- * the answer still fits the budget; otherwise it fails at once. Next's
- * data cache stores only 200 responses, so an error answer is never
- * cached.
+ * the answer still fits the budget; otherwise it fails at once.
  */
 
+import { unstable_cache } from "next/cache";
 import {
+  FALLBACK_RETRY_SECONDS,
   getPageRequestTimeoutMs,
   getUpstreamBaseUrl,
   PAGE_UPSTREAM_BUDGET_MS,
@@ -54,6 +57,8 @@ export interface UpstreamFetchOptions {
    * instead of an upstream failure.
    */
   entity?: boolean;
+  /** Throws UpstreamError when the body is not what the page expects. */
+  validate?: (body: unknown) => void;
 }
 
 export function upstreamUrl(path: string): string {
@@ -81,10 +86,75 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** An answer to use for this render but not to cache. */
+class UncachedAnswer extends Error {
+  constructor(readonly body: unknown) {
+    super("upstream answered from its own fixtures");
+  }
+}
+
+function servedFromApiFixtures(path: string, body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  const block = path === "/freshness" ? body : (body as { freshness?: unknown }).freshness;
+  return !!block && typeof block === "object" && (block as { source?: unknown }).source === "fixture";
+}
+
+function isOutsideNext(err: unknown): boolean {
+  return err instanceof Error && err.message.includes("incrementalCache missing");
+}
+
+/**
+ * Runs fn through unstable_cache under the data tag. Outside a Next
+ * server (tests, scripts) there is no cache, and fn runs directly.
+ */
+async function cachedUnderDataTag<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await unstable_cache(fn, ["knot-shore-upstream", key], { tags: [DATA_CACHE_TAG] })();
+  } catch (err) {
+    if (isOutsideNext(err)) return fn();
+    throw err;
+  }
+}
+
+/**
+ * Lowers the lifetime of the page being rendered to
+ * FALLBACK_RETRY_SECONDS. unstable_cache with a revalidate time does
+ * that for the page that calls it; the cached value itself is unused.
+ * Outside a Next render there is no page to mark.
+ */
+export async function shortenPageLifetime(): Promise<void> {
+  try {
+    await unstable_cache(async () => true, ["portal-fixture-fallback"], {
+      revalidate: FALLBACK_RETRY_SECONDS,
+    })();
+  } catch {
+    // No render in progress.
+  }
+}
+
 export async function fetchUpstreamJson<T>(
   path: string,
   budget: UpstreamBudget,
   options: UpstreamFetchOptions = {},
+): Promise<T> {
+  try {
+    return await cachedUnderDataTag(path, async () => {
+      const body = await fetchWithRetry<T>(path, budget, options);
+      options.validate?.(body);
+      if (servedFromApiFixtures(path, body)) throw new UncachedAnswer(body);
+      return body;
+    });
+  } catch (err) {
+    if (!(err instanceof UncachedAnswer)) throw err;
+    await shortenPageLifetime();
+    return err.body as T;
+  }
+}
+
+async function fetchWithRetry<T>(
+  path: string,
+  budget: UpstreamBudget,
+  options: UpstreamFetchOptions,
 ): Promise<T> {
   try {
     return await fetchOnce<T>(path, budget, options);
@@ -114,11 +184,10 @@ async function fetchOnce<T>(
   let res: Response;
   let body: unknown;
   try {
-    res = await fetch(upstreamUrl(path), {
-      cache: "force-cache",
-      next: { tags: [DATA_CACHE_TAG] },
-      signal: controller.signal,
-    });
+    // No cache option: inside unstable_cache Next runs fetches with
+    // fetchCache "force-no-store", so the raw response is never cached,
+    // and an explicit no-store would make a static page dynamic.
+    res = await fetch(upstreamUrl(path), { signal: controller.signal });
     if (options.entity && (res.status === 404 || res.status === 422)) {
       throw new NotFoundError(`upstream has no entity at ${path}`);
     }

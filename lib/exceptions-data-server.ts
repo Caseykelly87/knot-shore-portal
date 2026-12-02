@@ -20,6 +20,7 @@ import {
 } from "@/lib/exceptions-data";
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
+import { validateExceptionsSummary } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
 import type { ExceptionsSummaryPayload } from "@/lib/summary-types";
 
@@ -47,7 +48,9 @@ function flagWindow(dates: string[]): { windowStart: string | null; windowEnd: s
 export async function fetchExceptionsData(): Promise<ExceptionsPageData> {
   return loadPageData("exceptions", {
     online: async (budget) => {
-      const summary = await fetchUpstreamJson<ExceptionsSummaryPayload>("/summary/exceptions", budget);
+      const summary = await fetchUpstreamJson<ExceptionsSummaryPayload>("/summary/exceptions", budget, {
+        validate: validateExceptionsSummary,
+      });
       const names = new Map<number, string>();
       for (const item of summary.items) names.set(item.store_id, item.store_name);
       const dimStores: DimStoreRaw[] = Array.from(names, ([store_id, store_name]) => ({

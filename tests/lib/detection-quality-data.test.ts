@@ -1,7 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { fetchDetectionQuality } from "@/lib/detection-quality-data";
 import { loadDetectionQualityFixture } from "@/lib/fixture-loader";
-import { DATA_CACHE_TAG } from "@/lib/upstream";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -25,7 +24,7 @@ describe("fetchDetectionQuality", () => {
     expect(data.total_flags).toBe(476);
   });
 
-  it("reads the API directly online, cached under the shared tag", async () => {
+  it("reads the API directly online", async () => {
     vi.stubEnv("API_MODE", "online");
     vi.stubEnv("API_BASE_URL", "http://api.test");
     const body = loadDetectionQualityFixture();
@@ -35,9 +34,8 @@ describe("fetchDetectionQuality", () => {
     const data = await fetchDetectionQuality();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url] = fetchMock.mock.calls[0];
     expect(url).toBe("http://api.test/insights/detection-quality");
-    expect(init.next).toEqual({ tags: [DATA_CACHE_TAG] });
     expect(data.total_flags).toBe(476);
   });
 

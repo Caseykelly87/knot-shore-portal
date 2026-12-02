@@ -1,4 +1,24 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+
+// A small stand-in for Next's unstable_cache: values are kept per key,
+// and a callback that throws stores nothing, as in Next.
+const { cacheStore, cacheCalls } = vi.hoisted(() => ({
+  cacheStore: new Map<string, unknown>(),
+  cacheCalls: [] as Array<{ keys: string[]; options: { tags?: string[]; revalidate?: number } }>,
+}));
+vi.mock("next/cache", () => ({
+  unstable_cache:
+    (cb: () => Promise<unknown>, keys: string[], options: { tags?: string[]; revalidate?: number }) =>
+    async () => {
+      cacheCalls.push({ keys, options });
+      const key = JSON.stringify(keys);
+      if (cacheStore.has(key)) return cacheStore.get(key);
+      const value = await cb();
+      cacheStore.set(key, value);
+      return value;
+    },
+}));
+
 import {
   DATA_CACHE_TAG,
   UpstreamError,
@@ -6,6 +26,7 @@ import {
   fetchUpstreamJson,
 } from "@/lib/upstream";
 import { NotFoundError } from "@/lib/errors";
+import { FALLBACK_RETRY_SECONDS } from "@/lib/api-mode";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
@@ -21,6 +42,11 @@ function hangingFetch() {
   );
 }
 
+beforeEach(() => {
+  cacheStore.clear();
+  cacheCalls.length = 0;
+});
+
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -28,21 +54,67 @@ afterEach(() => {
 });
 
 describe("fetchUpstreamJson", () => {
-  it("calls the API directly and caches the response under the shared tag", async () => {
+  it("calls the API directly and caches the validated body under the shared tag", async () => {
     vi.stubEnv("API_BASE_URL", "http://api.test/");
     const fetchMock = vi.fn().mockResolvedValue(json({ ok: 1 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const body = await fetchUpstreamJson("/summary/stores", createUpstreamBudget());
+    const again = await fetchUpstreamJson("/summary/stores", createUpstreamBudget());
 
     expect(body).toEqual({ ok: 1 });
+    expect(again).toEqual({ ok: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("http://api.test/summary/stores");
-    expect(init.cache).toBe("force-cache");
-    expect(init.next).toEqual({ tags: [DATA_CACHE_TAG] });
-    // A request header would become part of Next's cache key and, for a
-    // request id, make every render a cache miss.
+    // The raw response is not cached; the validated result is.
+    expect(init.cache).toBeUndefined();
+    expect(init.next).toBeUndefined();
     expect(init.headers).toBeUndefined();
+    expect(cacheCalls[0].keys).toContain("/summary/stores");
+    expect(cacheCalls[0].options.tags).toEqual([DATA_CACHE_TAG]);
+  });
+
+  it("never caches a 200 whose body is not JSON", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("<html>", { status: 200 }))
+      .mockResolvedValueOnce(json({ ok: 2 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchUpstreamJson("/x", createUpstreamBudget())).rejects.toBeInstanceOf(UpstreamError);
+    await expect(fetchUpstreamJson("/x", createUpstreamBudget())).resolves.toEqual({ ok: 2 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("never caches a 200 that fails validation", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ unexpected: true }))
+      .mockResolvedValueOnce(json({ items: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const validate = (body: unknown) => {
+      if (!Array.isArray((body as { items?: unknown }).items)) throw new UpstreamError("bad shape");
+    };
+
+    await expect(fetchUpstreamJson("/x", createUpstreamBudget(), { validate })).rejects.toThrow("bad shape");
+    await expect(fetchUpstreamJson("/x", createUpstreamBudget(), { validate })).resolves.toEqual({ items: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses an API-fixture answer without caching it and shortens the page lifetime", async () => {
+    const fixtureAnswer = { stores: [], freshness: { source: "fixture" } };
+    const databaseAnswer = { stores: [], freshness: { source: "database" } };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(fixtureAnswer))
+      .mockResolvedValueOnce(json(databaseAnswer));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchUpstreamJson("/summary/stores", createUpstreamBudget())).resolves.toEqual(fixtureAnswer);
+    expect(cacheCalls.some((c) => c.options.revalidate === FALLBACK_RETRY_SECONDS)).toBe(true);
+    await expect(fetchUpstreamJson("/summary/stores", createUpstreamBudget())).resolves.toEqual(databaseAnswer);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("treats a 404 or 422 for an entity as not found", async () => {

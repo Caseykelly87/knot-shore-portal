@@ -13,6 +13,7 @@
 
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson, type UpstreamBudget } from "@/lib/upstream";
+import { validateDetectionQuality, validateFreshness } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
 import type { DetectionQuality } from "@/lib/types";
 
@@ -22,7 +23,9 @@ export interface DetectionQualityPageData {
 }
 
 function readReport(budget: UpstreamBudget): Promise<DetectionQuality> {
-  return fetchUpstreamJson<DetectionQuality>("/insights/detection-quality", budget);
+  return fetchUpstreamJson<DetectionQuality>("/insights/detection-quality", budget, {
+    validate: validateDetectionQuality,
+  });
 }
 
 async function bundledReport(): Promise<DetectionQuality> {
@@ -42,7 +45,7 @@ export async function fetchDetectionQualityPage(): Promise<DetectionQualityPageD
     online: async (budget) => {
       const [report, freshness] = await Promise.all([
         readReport(budget),
-        fetchUpstreamJson<unknown>("/freshness", budget),
+        fetchUpstreamJson<unknown>("/freshness", budget, { validate: validateFreshness }),
       ]);
       return { report, freshness: freshnessFromApi(freshness) };
     },

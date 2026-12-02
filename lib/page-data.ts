@@ -15,12 +15,11 @@
  * the data cache and never reaches the upstream.
  */
 
-import { unstable_cache } from "next/cache";
-import { FALLBACK_RETRY_SECONDS, getApiMode } from "@/lib/api-mode";
+import { getApiMode } from "@/lib/api-mode";
 import { NotFoundError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { portalFixtureFreshness, type PageFreshness, type PortalFixtureReason } from "@/lib/data-source-state";
-import { createUpstreamBudget, type UpstreamBudget } from "@/lib/upstream";
+import { createUpstreamBudget, shortenPageLifetime, type UpstreamBudget } from "@/lib/upstream";
 
 export interface PageLoaders<T> {
   online: (budget: UpstreamBudget) => Promise<T>;
@@ -44,22 +43,6 @@ async function fixtureFreshness(reason: PortalFixtureReason): Promise<PageFreshn
   return portalFixtureFreshness(reason, await getFixtureDataThrough());
 }
 
-/**
- * Lowers the lifetime of the page being rendered to
- * FALLBACK_RETRY_SECONDS. unstable_cache with a revalidate time does
- * that for the page that calls it; the cached value itself is unused.
- * Outside a Next render (tests, scripts) there is no page to mark.
- */
-export async function requestFallbackRetry(): Promise<void> {
-  try {
-    await unstable_cache(async () => true, ["portal-fixture-fallback"], {
-      revalidate: FALLBACK_RETRY_SECONDS,
-    })();
-  } catch {
-    // No render in progress.
-  }
-}
-
 export async function loadPageData<T>(page: string, loaders: PageLoaders<T>): Promise<T> {
   if (getApiMode() === "offline") {
     return loaders.offline(await fixtureFreshness("offline"));
@@ -76,7 +59,7 @@ export async function loadPageData<T>(page: string, loaders: PageLoaders<T>): Pr
       },
       "page built from portal fixtures",
     );
-    await requestFallbackRetry();
+    await shortenPageLifetime();
     return loaders.offline(await fixtureFreshness("upstream_failed"));
   }
 }

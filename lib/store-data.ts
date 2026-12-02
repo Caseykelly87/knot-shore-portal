@@ -24,6 +24,7 @@ import { dropExactDuplicateRows } from "@/lib/department-rows";
 import { NotFoundError } from "@/lib/errors";
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
+import { validateDimStores, validateStoreSummary } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
 import type { StoreSummaryPayload } from "@/lib/summary-types";
 
@@ -346,14 +347,16 @@ export function shapeStoreSummary(summary: StoreSummaryPayload): StoreView {
 export async function fetchStoreData(storeId: number): Promise<StoreData> {
   return loadPageData("store", {
     online: async (budget) => {
-      const dimStores = await fetchUpstreamJson<Array<{ store_id: number }>>("/dim-stores", budget);
+      const dimStores = await fetchUpstreamJson<Array<{ store_id: number }>>("/dim-stores", budget, {
+        validate: validateDimStores,
+      });
       if (!dimStores.some((s) => s.store_id === storeId)) {
         throw new NotFoundError(`Store ${storeId} not found in dim_stores`);
       }
       const summary = await fetchUpstreamJson<StoreSummaryPayload>(
         `/summary/stores/${storeId}`,
         budget,
-        { entity: true },
+        { entity: true, validate: validateStoreSummary },
       );
       return { ...shapeStoreSummary(summary), freshness: freshnessFromApi(summary.freshness) };
     },

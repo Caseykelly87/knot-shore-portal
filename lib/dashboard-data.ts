@@ -15,6 +15,7 @@
 
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
+import { validateDashboardSummary } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
 import type { DashboardSummaryPayload, SummaryPeriodKpis } from "@/lib/summary-types";
 import type { StoreMetricItem, StoreMetricsRaw } from "@/lib/store-metrics-loader";
@@ -396,7 +397,9 @@ export function shapeDashboardSummary(summary: DashboardSummaryPayload): Dashboa
 export async function fetchDashboardData(): Promise<DashboardData> {
   return loadPageData("dashboard", {
     online: async (budget) => {
-      const summary = await fetchUpstreamJson<DashboardSummaryPayload>("/summary/dashboard", budget);
+      const summary = await fetchUpstreamJson<DashboardSummaryPayload>("/summary/dashboard", budget, {
+        validate: validateDashboardSummary,
+      });
       return { ...shapeDashboardSummary(summary), freshness: freshnessFromApi(summary.freshness) };
     },
     offline: async (freshness) => {

@@ -1,4 +1,15 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+
+// Records what goes through unstable_cache; runs the callback each time.
+const { cached } = vi.hoisted(() => ({ cached: [] as Array<{ keys: string[]; tags?: string[] }> }));
+vi.mock("next/cache", () => ({
+  unstable_cache:
+    (cb: () => Promise<unknown>, keys: string[], options: { tags?: string[] }) =>
+    async () => {
+      cached.push({ keys, tags: options.tags });
+      return cb();
+    },
+}));
 import { fetchDashboardData } from "@/lib/dashboard-data";
 import { fetchStoresIndexData } from "@/lib/stores-index-data";
 import { fetchStoreData } from "@/lib/store-data";
@@ -35,6 +46,7 @@ function routes(): Record<string, unknown> {
 }
 
 beforeEach(() => {
+  cached.length = 0;
   vi.stubEnv("API_MODE", "online");
   vi.stubEnv("API_BASE_URL", API_BASE);
 });
@@ -57,8 +69,8 @@ describe.each(PAGES)("%s page loader", (_name, load, expected) => {
     for (const call of api.calls) {
       expect(call.url.startsWith(`${API_BASE}/`)).toBe(true);
       expect(call.url).not.toContain("/api/");
-      expect(call.init?.cache).toBe("force-cache");
-      expect((call.init as { next?: unknown }).next).toEqual({ tags: [DATA_CACHE_TAG] });
+      const path = new URL(call.url).pathname;
+      expect(cached.some((c) => c.keys.includes(path) && c.tags?.includes(DATA_CACHE_TAG))).toBe(true);
     }
   });
 

@@ -26,6 +26,7 @@ import { dropExactDuplicateRows } from "@/lib/department-rows";
 import { DEPARTMENT_NAMES, getDepartmentName } from "@/lib/dim-departments";
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
+import { validateDepartmentsSummary, validateDimStores } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
 import type { DepartmentsSummaryPayload } from "@/lib/summary-types";
 
@@ -152,8 +153,10 @@ export async function fetchDepartmentsIndexData(): Promise<DepartmentsIndexResul
   return loadPageData("departments", {
     online: async (budget) => {
       const [summary, dimStores] = await Promise.all([
-        fetchUpstreamJson<DepartmentsSummaryPayload>("/summary/departments", budget),
-        fetchUpstreamJson<unknown[]>("/dim-stores", budget),
+        fetchUpstreamJson<DepartmentsSummaryPayload>("/summary/departments", budget, {
+          validate: validateDepartmentsSummary,
+        }),
+        fetchUpstreamJson<unknown[]>("/dim-stores", budget, { validate: validateDimStores }),
       ]);
       return {
         ...shapeDepartmentsSummary(summary),
