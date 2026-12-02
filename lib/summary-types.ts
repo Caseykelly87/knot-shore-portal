@@ -93,7 +93,8 @@ export interface DepartmentsSummaryPayload {
     transactions: number;
     units_sold: number;
     store_count: number;
-    gross_margin_pct: number;
+    /** Weighted by net sales; null when the department has no sales. */
+    gross_margin_pct: number | null;
     revenue_share: number;
   }>;
   deduplication: { exact_duplicate_rows_dropped: number };
@@ -115,7 +116,8 @@ export interface DepartmentSummaryPayload {
     net_sales: number;
     transactions: number;
     units_sold: number;
-    gross_margin_pct: number;
+    /** Weighted by net sales; null when the department has no sales. */
+    gross_margin_pct: number | null;
     avg_daily_sales: number;
     revenue_share: number;
     store_count: number;

@@ -2,7 +2,13 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { fetchDepartmentsIndexData } from "@/lib/departments-index-data";
 import { fetchDepartmentData } from "@/lib/department-data";
 import { NotFoundError } from "@/lib/errors";
-import { API_BASE, stubApi } from "../support/summary-samples";
+import {
+  API_BASE,
+  departmentSummary,
+  departmentsSummary,
+  sampleRoutes,
+  stubApi,
+} from "../support/summary-samples";
 
 beforeEach(() => {
   vi.stubEnv("API_MODE", "online");
@@ -47,6 +53,17 @@ describe("fetchDepartmentsIndexData in online mode", () => {
     vi.stubGlobal("fetch", stubApi().fetchMock);
     const data = await fetchDepartmentsIndexData();
     expect(data.entries[0].avgGrossMarginPct).toBe(0.42);
+  });
+
+  it("shows a zero margin for a department without sales, as offline", async () => {
+    const routes = sampleRoutes();
+    routes["/summary/departments"] = {
+      ...departmentsSummary,
+      departments: [{ ...departmentsSummary.departments[0], net_sales: 0, gross_margin_pct: null }],
+    };
+    vi.stubGlobal("fetch", stubApi(routes).fetchMock);
+    const data = await fetchDepartmentsIndexData();
+    expect(data.entries[0].avgGrossMarginPct).toBe(0);
   });
 
   it("falls back to the portal fixtures, unchanged, when the API fails", async () => {
@@ -99,6 +116,17 @@ describe("fetchDepartmentData in online mode", () => {
       { date: "2026-03-30", totalSales: 140 },
       { date: "2026-03-31", totalSales: 160 },
     ]);
+  });
+
+  it("shows a zero margin when the department has no sales", async () => {
+    const routes = sampleRoutes();
+    routes["/summary/departments/3"] = {
+      ...departmentSummary,
+      totals: { ...departmentSummary.totals, net_sales: 0, gross_margin_pct: null },
+    };
+    vi.stubGlobal("fetch", stubApi(routes).fetchMock);
+    const data = await fetchDepartmentData(3);
+    expect(data.avgGrossMarginPct).toBe(0);
   });
 
   it.each([404, 422])("treats a %i for the department as not found", async (status) => {

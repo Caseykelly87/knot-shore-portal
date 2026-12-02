@@ -306,7 +306,8 @@ export function shapeDepartmentSummary(summary: DepartmentSummaryPayload): Depar
     totalSales: t.net_sales,
     totalTransactions: t.transactions,
     totalUnitsSold: t.units_sold,
-    avgGrossMarginPct: t.gross_margin_pct,
+    // No sales gives a zero margin offline; the API sends null.
+    avgGrossMarginPct: t.gross_margin_pct ?? 0,
     storeCoverage: t.store_count,
     totalStores: t.total_stores,
     avgDailySales: t.avg_daily_sales,
