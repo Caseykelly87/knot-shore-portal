@@ -69,6 +69,10 @@ the file whose failures name every number that moved.
 `/api/*` routes built from `makeProxyRoute`: offline fixture, online
 success, online failure (fixture fallback, or the 503 body for health),
 timeout, 400 pass-through and request-id validation.
+`tests/api/offline-pagination.test.ts` and `tests/lib/offline-query.test.ts`
+cover the offline answers of the three paginated routes: the API's envelope,
+`limit` capped at 200, `offset`, the date, store, department, severity and
+rule filters, and the 422 and 400 responses.
 
 **Online fetchers:** `stores-index-data-online.test.ts`,
 `department-data-online.test.ts` and `pagination.test.ts` run against a
@@ -78,7 +82,8 @@ partway, or reports a fallback.
 **Pages:** `about-detection-quality.test.tsx` checks the verdict is only
 shown with its scope and that no overall accuracy figure appears;
 `drilldown-errors.test.tsx` checks a drilldown answers 404 only for an id
-that is not in the data; `drilldown-status.test.ts` checks no
+that is not in the data, and `drilldown-id-parsing.test.tsx` that an id which
+is not plain digits (`1abc`, `1e3`, `-1`) answers 404 without a lookup; `drilldown-status.test.ts` checks no
 `loading.tsx` sits on or above a drilldown, which would turn the 404 into a
 200; `about-anchor-links.test.ts` checks every link to
 a decision, lesson or operations item points at an anchor that exists.

@@ -43,9 +43,9 @@ Before summing department rows, the shapers drop exact duplicate rows (`lib/depa
 
 A month counts as complete when the data reaches its last day. A comparison the data cannot fully cover shows no delta (`lib/dashboard-periods.ts`). The page also has a daily sales trend, the top stores, a severity breakdown and a trade-area comparison.
 
-**Stores (`/stores`, `/stores/[id]`).** The index has a card per store. The drilldown shows the store's latest calendar year in the data against the year before: KPI cards, a year-over-year chart, the department mix, the top departments and the store's exceptions. It answers 404 only when the id is not a store in the data. Any other failure, such as the API being down, goes to the route's error boundary.
+**Stores (`/stores`, `/stores/[id]`).** The index has a card per store. The drilldown shows the store's latest calendar year in the data against the year before: KPI cards, a year-over-year chart, the department mix, the top departments and the store's exceptions. It answers 404 when the id is not plain digits (`/stores/1abc` is not store 1) or is not a store in the data, and in no other case. Any other failure, such as the API being down, goes to the route's error boundary.
 
-**Departments (`/departments`, `/departments/[id]`).** Department totals, store coverage, margin, PoP and YoY deltas, and a by-store breakdown. Duplicate rows are dropped before any of these are computed.
+**Departments (`/departments`, `/departments/[id]`).** Department totals, store coverage, margin (weighted by net sales), PoP and YoY deltas, and a by-store breakdown. Duplicate rows are dropped before any of these are computed.
 
 **Exceptions (`/exceptions`).** All 476 anomaly flags, sorted by severity, with a summary strip and filters for date, severity, store and rule. The filters live in the URL, so `/exceptions?severity=warning&store=3` reproduces the same view. Each row opens a detail sheet. Every row's description is a button, so the sheet can be opened from the keyboard too.
 
@@ -189,7 +189,7 @@ The tests that matter most are:
   - every rule's rendered description (`anomaly-format.test.ts`)
   - the rule catalog against the API's accepted list (`rule-catalog.test.ts`)
   - health (`tests/api/health.test.ts`)
-- **Route handlers**: every `/api/*` route in offline mode, online success, online failure, timeout, 400 pass-through and request-id handling.
+- **Route handlers**: every `/api/*` route in offline mode, online success, online failure, timeout, 400 pass-through and request-id handling. Offline, the three paginated routes are also tested against the fixtures for `limit`, `offset`, each filter, the 200-row cap and the 422 and 400 answers.
 - **Online fetchers**, run against a fake upstream that enforces the 200-row limit or reports a fallback.
 - **The detection-quality page**, which must show the verdict only with its scope and must never present an overall accuracy figure.
 - **Anchor links**: every link from one about page to a decision, lesson or operations item must point at an anchor that exists.
