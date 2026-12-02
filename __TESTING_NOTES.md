@@ -92,8 +92,9 @@ underneath.
 **Revalidation:** `tests/api/revalidate.test.ts` covers the 503 without a
 secret, 401 for a missing or wrong token, the secret never appearing in a
 response or log line, the cache left alone when the API is down, serving
-fixtures or mid-run, the tag cleared before the pages are rendered, and the
-200 or 502 answer naming each rendered page.
+fixtures or mid-run, and that a render after the route has returned reads
+fresh data from the API (through a stand-in for Next's cache that drops
+tagged entries on revalidateTag).
 
 **What is cached:** `upstream.test.ts` and `summary-validate.test.ts` run the
 loaders through a stand-in for `unstable_cache` and check that a malformed or

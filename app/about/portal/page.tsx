@@ -207,9 +207,9 @@ export default function PortalPage() {
           is not kept: it is rendered from the API again within the hour, and at the next
           revalidation. What is cached is the validated result of each request, never the raw
           response, so a malformed answer or one the API served from its own fixtures is not
-          kept either. After clearing the tag the revalidate route renders the prerendered
-          pages itself, while the API is awake, and reports each page&apos;s source and date to
-          the job. An unknown store or department id is still a 404: online, a store must be in
+          kept either. After a successful revalidation the daily job must request each
+          prerendered page and check that it says &quot;Live database&quot; with the new date,
+          so the pages are rendered while the API is awake. An unknown store or department id is still a 404: online, a store must be in
           the API&apos;s store list and have a summary.
         </p>
         <p>

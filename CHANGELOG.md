@@ -79,14 +79,13 @@ All notable changes to this project are recorded here. The format follows
 - `POST /api/revalidate`, protected by `REVALIDATE_SECRET` (bearer token,
   compared in constant time, never logged). Disabled with a 503 when the
   secret is unset. It checks the API's `/freshness` first and keeps the cached
-  pages when the API is down (502), serving fixtures (409) or mid-run (409).
-  Otherwise it clears the tag, renders the five prerendered data pages from
-  `PORTAL_URL` (or its own origin), and answers 200 with each page's source and
-  data-through, or 502 `pages_not_from_database` if any page did not come from
-  the database with the API's date.
+  pages when the API is down (502), serving fixtures (409) or mid-run (409);
+  otherwise it calls `revalidateTag()` and answers 200 with the data-through
+  date. The pages the job must then request and check are exported as
+  `PAGES_TO_WARM` (`lib/warm-pages.ts`).
 - Each data page shows its source (live database, API fixtures or portal
   fixtures), its data-through date, a stale badge and any fallback.
-- `API_PAGE_TIMEOUT_MS`, `REVALIDATE_SECRET` and `PORTAL_URL` in `.env.example`.
+- `API_PAGE_TIMEOUT_MS` and `REVALIDATE_SECRET` in `.env.example`.
 - Tests for the online loaders, the request budget per page, the revalidate
   route, the freshness line on every page, the offline figures against the
   API contract's frozen-window values, and an opt-in parity run against a live

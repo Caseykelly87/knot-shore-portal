@@ -179,7 +179,14 @@ const SECTIONS: OperationsSection[] = [
             The dashboard, the indexes, the exceptions page and the detection-quality page are
             static in both modes, and in online mode they are revalidated on demand when the
             pipeline job calls{" "}
-            <code className="bg-muted px-1 rounded">/api/revalidate</code>. The drilldowns (
+            <code className="bg-muted px-1 rounded">/api/revalidate</code>. After a 200 the job
+            must request each of them (the list is{" "}
+            <code className="bg-muted px-1 rounded">PAGES_TO_WARM</code> in{" "}
+            <code className="bg-muted px-1 rounded">lib/warm-pages.ts</code>) and check that the
+            HTML carries <code className="bg-muted px-1 rounded">data-source=&quot;database&quot;</code>{" "}
+            and the new data-through date, retrying briefly; otherwise the first visitor renders
+            them, possibly after the API has scaled to zero, and gets the fixture fallback. The
+            drilldowns (
             <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
             <code className="bg-muted px-1 rounded">/departments/[id]</code>) render per
             request from API responses held in the same cache, so they make no API call

@@ -112,32 +112,42 @@ Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two p
 
 `tests/lib/page-upstream-budget.test.ts` holds every page to at most five. What is cached is the validated result, not the raw response (`lib/upstream.ts`): the fetch, the JSON parse and a shape check per endpoint (`lib/summary-validate.ts`) run inside `unstable_cache` under one tag, `knot-shore-data`. A malformed or wrong-shape body throws and is never stored, and an answer the API served from its own fixtures is used for that render only. `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` are prerendered at build time, served from the cache until the tag is revalidated, and rendered again at least hourly (`revalidate = 3600`) from the cached results, which makes no API call and keeps the stale badge true. The drilldowns are rendered per request from the same cached results. Repeat visits make no upstream calls.
 
-**Revalidation.** `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` clears the tag and then renders the five prerendered data pages itself, by requesting them from `PORTAL_URL` (or its own origin when that is unset), while the API is known to be up. The daily pipeline job is designed to call it once its run row is final, and it **must** check the answer, not only that the call returned:
-
-```bash
-curl -sS -o revalidate.json -w '%{http_code}' -X POST \
-  -H "Authorization: Bearer $REVALIDATE_SECRET" "$PORTAL_URL/api/revalidate"
-```
+**Revalidation.** `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` checks the API and clears the tag with `revalidateTag()`; it does not render pages. The daily pipeline job is designed to call it once its run row is final, and it **must** check the status, not only that the call returned:
 
 | Status | Body | Meaning, and what the job must do |
 |---|---|---|
-| 200 | `{"revalidated": true, "tag", "data_through", "pages": [...]}` | every page was rendered from the database with the API's `data_through`; done |
-| 502 | `{"revalidated": true, "reason": "pages_not_from_database", "tag", "data_through", "pages": [...]}` | the tag was cleared but at least one page was not rendered from the database with that date; retry the call (it clears and renders again) and fail the job if it persists |
-| 502 | `{"revalidated": false, "reason": "upstream_unavailable"}` | the API's `/freshness` could not be read within 15 seconds; cached pages kept; fail |
+| 200 | `{"revalidated": true, "tag": "knot-shore-data", "data_through": "YYYY-MM-DD"}` | tag cleared; now warm and check the pages (below) |
+| 502 | `{"revalidated": false, "reason": "upstream_unavailable"}` | the API's `/freshness` could not be read within 15 seconds, or was not a freshness answer; cached pages kept; fail |
 | 409 | `{"revalidated": false, "reason": "run_in_progress"}` | the API's latest run is still `running`; call again when it is final |
 | 409 | `{"revalidated": false, "reason": "upstream_serving_fixtures"}` | the API is serving its bundled files, not its database; cached pages kept; fail |
 | 401 | `{"detail": "Unauthorized"}` | missing or wrong token (compared in constant time; never logged or echoed) |
-| 503 | `{"detail": "..."}` | `REVALIDATE_SECRET` is not set; the route is disabled |
+| 503 | `{"detail": "Revalidation is disabled: REVALIDATE_SECRET is not set."}` | the route is disabled |
 
-Each entry of `pages` is `{"path", "status", "source", "data_through"}` for `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality`; `status`, `source` and `data_through` are `null` for a page that could not be requested within 10 seconds. The page list and the timeouts are fixed.
+**Warming, required.** After a 200 the job **must** request each page in `PAGES_TO_WARM` (`lib/warm-pages.ts`): `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality`. Each page **must** answer 200 with `data-source="database"` and `data-through="<the data_through from the 200>"` in its HTML; retry a page a few times over about a minute, then fail the job. This renders the pages while the API is awake (otherwise the first visitor renders them, possibly after the API has scaled to zero, and gets the fixture fallback) and catches a page that fell back. For example:
 
-The route reads `/freshness` first because Next 14.2 discards a page as soon as its tag is revalidated: there is no older copy left to serve if the next render fails, so revalidating into an outage would swap good pages for fallback ones. It clears the tag through the incremental cache directly, because `revalidateTag` takes effect only after the route returns, which would leave the pages it renders stale and then discard them.
+```bash
+code=$(curl -sS -o revalidate.json -w '%{http_code}' -X POST \
+  -H "Authorization: Bearer $REVALIDATE_SECRET" "$PORTAL_URL/api/revalidate")
+[ "$code" = 200 ] || exit 1
+expected=$(jq -r .data_through revalidate.json)
+for path in / /stores /departments /exceptions /about/detection-quality; do
+  for attempt in 1 2 3 4 5 6; do
+    html=$(curl -fsS "$PORTAL_URL$path") &&
+      grep -q 'data-source="database"' <<<"$html" &&
+      grep -q "data-through=\"$expected\"" <<<"$html" && break
+    [ "$attempt" = 6 ] && exit 1
+    sleep 10
+  done
+done
+```
+
+The route reads `/freshness` first because Next 14.2 discards a page as soon as its tag is revalidated: there is no older copy left to serve if the next render fails, so revalidating into an outage would swap good pages for fallback ones.
 
 **Time bound.** One page load may wait on the API for at most 7 seconds in total, across all its requests, and each request for at most `API_PAGE_TIMEOUT_MS` (5 seconds by default, capped at 7). A page against an API that does not answer is rendered from the fixtures in about 5 seconds, so a render stays under 8 seconds.
 
 **Busy database.** The API answers 503 with `Retry-After` when its database is reachable but busy. The loader waits as asked and tries once more if that still fits the 7-second budget. A refusal is never cached.
 
-**Failure behaviour.** If the API cannot be reached, answers with an error (including a second 503) or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is not kept: it is rendered again from the API within the hour (the hourly ceiling; usually after 5 minutes, which Next applies to every page except `/` on `next start`, where 14.2.35 records the time under `/index` and reads it under `/`), and at the next revalidation. The revalidate route's 502 `pages_not_from_database` makes such a page visible to the job right away. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it.
+**Failure behaviour.** If the API cannot be reached, answers with an error (including a second 503) or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is not kept: it is rendered again from the API within the hour (the hourly ceiling; usually after 5 minutes, which Next applies to every page except `/` on `next start`, where 14.2.35 records the time under `/index` and reads it under `/`), and at the next revalidation. The job's warming check makes such a page visible right away. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it.
 
 The `/api/*` proxy routes keep their behaviour for external callers: they relay the API's status and body, and serve the offline answer to the same query (limit, offset and filters applied), marked `X-Data-Source: fallback`, only when the API cannot be reached, returns something other than JSON, or takes longer than `API_TIMEOUT_MS`. `/api/health` never falls back: it returns a 503 body that says the upstream is unreachable. One request id follows each `/api/*` request into the API's logs.
 
@@ -283,7 +293,6 @@ Every setting is listed in [.env.example](.env.example).
 | `API_PAGE_TIMEOUT_MS` | `5000` | How long one page-loader request to the API may take; capped at the 7-second page budget. |
 | `API_TIMEOUT_MS` | `10000` | How long a call through an `/api/*` proxy route may take before the fixture fallback is served. |
 | `REVALIDATE_SECRET` | unset | Bearer token for `POST /api/revalidate`; the route answers 503 while it is unset. |
-| `PORTAL_URL` | the request's origin | Where `POST /api/revalidate` requests the pages it renders, for example the production URL on Vercel. |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`. |
 | `LOG_FORMAT` | pretty on a TTY, else json | `pretty` or `json`. |
 | `PORT` | `3000` | Port for the standalone server. |
