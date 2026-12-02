@@ -227,3 +227,25 @@ describe("fetchUpstreamJson", () => {
     });
   });
 });
+
+describe("concurrent requests for one path", () => {
+  it("share one API call while it is in flight, and not after", async () => {
+    let release: (r: Response) => void = () => {};
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (release = resolve)));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const a = fetchUpstreamJson("/summary/stores", createUpstreamBudget());
+    const b = fetchUpstreamJson("/summary/stores", createUpstreamBudget());
+    await Promise.resolve();
+    release(json({ ok: 1 }));
+    expect(await a).toEqual({ ok: 1 });
+    expect(await b).toEqual({ ok: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // Each caller still went through the cache, which is what tags its page.
+    expect(cacheCalls.filter((c) => c.keys.includes("/summary/stores"))).toHaveLength(2);
+
+    cacheStore.clear();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ ok: 2 })));
+    expect(await fetchUpstreamJson("/summary/stores", createUpstreamBudget())).toEqual({ ok: 2 });
+  });
+});

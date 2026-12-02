@@ -132,18 +132,38 @@ export async function shortenPageLifetime(): Promise<void> {
   }
 }
 
+/**
+ * API requests in flight, by path. Next 14.2 renders a prerendered page
+ * twice when it regenerates it, and the two renders run at the same time,
+ * so both miss unstable_cache. Each render still goes through
+ * unstable_cache (that is what tags its page), but they share the one API
+ * request, as Next's own fetch cache did. An entry is removed as soon as
+ * its request settles, so nothing is kept here.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+
+function shared<T>(path: string, run: () => Promise<T>): Promise<T> {
+  const pending = inFlight.get(path);
+  if (pending) return pending as Promise<T>;
+  const result = run().finally(() => inFlight.delete(path));
+  inFlight.set(path, result);
+  return result;
+}
+
 export async function fetchUpstreamJson<T>(
   path: string,
   budget: UpstreamBudget,
   options: UpstreamFetchOptions = {},
 ): Promise<T> {
   try {
-    return await cachedUnderDataTag(path, async () => {
-      const body = await fetchWithRetry<T>(path, budget, options);
-      options.validate?.(body);
-      if (servedFromApiFixtures(path, body)) throw new UncachedAnswer(body);
-      return body;
-    });
+    return await cachedUnderDataTag(path, () =>
+      shared(path, async () => {
+        const body = await fetchWithRetry<T>(path, budget, options);
+        options.validate?.(body);
+        if (servedFromApiFixtures(path, body)) throw new UncachedAnswer(body);
+        return body;
+      }),
+    );
   } catch (err) {
     if (!(err instanceof UncachedAnswer)) throw err;
     await shortenPageLifetime();
