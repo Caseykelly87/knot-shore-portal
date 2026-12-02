@@ -44,7 +44,7 @@ export function DepartmentSummaryCard({ entry, totalStores }: DepartmentSummaryC
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Avg Gross Margin</p>
+              <p className="text-xs text-muted-foreground">Gross Margin</p>
               <p className="font-medium tabular-nums text-brand-deep-navy">
                 {formatPercent(entry.avgGrossMarginPct)}
               </p>

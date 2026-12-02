@@ -108,8 +108,10 @@ export function shapeDepartmentData(
   let totalSales = 0;
   let totalTransactions = 0;
   let totalUnitsSold = 0;
-  let marginSum = 0;
-  let marginCount = 0;
+  // Sales-weighted margin: sum(net_sales * margin) / sum(net_sales), as in
+  // the warehouse.
+  let marginDollars = 0;
+  let marginSales = 0;
   const distinctDates = new Set<string>();
   const salesByStore = new Map<number, number>();
   const txnsByStore = new Map<number, number>();
@@ -122,8 +124,8 @@ export function shapeDepartmentData(
     totalTransactions += item.transactions;
     totalUnitsSold += item.units_sold;
     if (typeof item.gross_margin_pct === "number") {
-      marginSum += item.gross_margin_pct;
-      marginCount += 1;
+      marginDollars += item.net_sales * item.gross_margin_pct;
+      marginSales += item.net_sales;
     }
     distinctDates.add(item.date);
     salesByStore.set(item.store_id, (salesByStore.get(item.store_id) ?? 0) + item.net_sales);
@@ -175,7 +177,7 @@ export function shapeDepartmentData(
     totalSales,
     totalTransactions,
     totalUnitsSold,
-    avgGrossMarginPct: marginCount === 0 ? 0 : marginSum / marginCount,
+    avgGrossMarginPct: marginSales === 0 ? 0 : marginDollars / marginSales,
     storeCoverage: storeIdsCarrying.size,
     totalStores: dimStores.length,
     avgDailySales: distinctDates.size === 0 ? 0 : totalSales / distinctDates.size,

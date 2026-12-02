@@ -62,7 +62,43 @@ describe("shapeDepartmentsIndexData", () => {
     );
   });
 
-  it("averages gross margin across metric rows", () => {
+  it("weights gross margin by net sales rather than averaging daily rates", () => {
+    // 900 of sales at 0.20 and 100 at 0.60: the sales-weighted rate is
+    // 0.24, the unweighted mean of the two rows would be 0.40.
+    const { entries } = shapeDepartmentsIndexData({
+      total: 2,
+      items: [
+        { date: "2025-07-01", store_id: 1, department_id: 4, net_sales: 900, transactions: 90, units_sold: 300, gross_margin_pct: 0.2 },
+        { date: "2025-07-02", store_id: 1, department_id: 4, net_sales: 100, transactions: 10, units_sold: 30, gross_margin_pct: 0.6 },
+      ],
+    });
+    expect(entries.find((e) => e.departmentId === 4)!.avgGrossMarginPct).toBeCloseTo(0.24, 10);
+  });
+
+  it("counts an exact duplicate row once in the weighted margin", () => {
+    const row = { date: "2025-07-01", store_id: 1, department_id: 4, net_sales: 900, transactions: 90, units_sold: 300, gross_margin_pct: 0.2 };
+    const { entries } = shapeDepartmentsIndexData({
+      total: 3,
+      items: [
+        row,
+        row,
+        { date: "2025-07-02", store_id: 1, department_id: 4, net_sales: 100, transactions: 10, units_sold: 30, gross_margin_pct: 0.6 },
+      ],
+    });
+    expect(entries.find((e) => e.departmentId === 4)!.avgGrossMarginPct).toBeCloseTo(0.24, 10);
+  });
+
+  it("reports zero margin for a department whose net sales sum to zero", () => {
+    const { entries } = shapeDepartmentsIndexData({
+      total: 1,
+      items: [
+        { date: "2025-07-01", store_id: 1, department_id: 4, net_sales: 0, transactions: 0, units_sold: 0, gross_margin_pct: 0.5 },
+      ],
+    });
+    expect(entries.find((e) => e.departmentId === 4)!.avgGrossMarginPct).toBe(0);
+  });
+
+  it("reports the common rate when every row has the same margin", () => {
     const { entries } = shapeDepartmentsIndexData(sampleMetrics);
     expect(entries.find((e) => e.departmentId === 1)!.avgGrossMarginPct).toBeCloseTo(0.40, 5);
     expect(entries.find((e) => e.departmentId === 7)!.avgGrossMarginPct).toBeCloseTo(0.26, 5);

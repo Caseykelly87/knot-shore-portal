@@ -47,8 +47,11 @@ export function shapeDepartmentsIndexData(
   const txnsById = new Map<number, number>();
   const unitsById = new Map<number, number>();
   const storesById = new Map<number, Set<number>>();
-  const marginSumById = new Map<number, number>();
-  const marginCountById = new Map<number, number>();
+  // Margin is sales-weighted: sum(net_sales * margin) / sum(net_sales),
+  // the same definition the warehouse uses. An unweighted mean of daily
+  // rates would let a small store-day count as much as a large one.
+  const marginDollarsById = new Map<number, number>();
+  const marginSalesById = new Map<number, number>();
   let minDate: string | null = null;
   let maxDate: string | null = null;
 
@@ -71,13 +74,13 @@ export function shapeDepartmentsIndexData(
     }
     stores.add(item.store_id);
     if (typeof item.gross_margin_pct === "number") {
-      marginSumById.set(
+      marginDollarsById.set(
         item.department_id,
-        (marginSumById.get(item.department_id) ?? 0) + item.gross_margin_pct,
+        (marginDollarsById.get(item.department_id) ?? 0) + item.net_sales * item.gross_margin_pct,
       );
-      marginCountById.set(
+      marginSalesById.set(
         item.department_id,
-        (marginCountById.get(item.department_id) ?? 0) + 1,
+        (marginSalesById.get(item.department_id) ?? 0) + item.net_sales,
       );
     }
     if (minDate === null || item.date < minDate) minDate = item.date;
@@ -89,7 +92,7 @@ export function shapeDepartmentsIndexData(
     .sort((a, b) => a - b);
 
   const entries: DepartmentsIndexEntry[] = departmentIds.map((id) => {
-    const marginCount = marginCountById.get(id) ?? 0;
+    const marginSales = marginSalesById.get(id) ?? 0;
     return {
       departmentId: id,
       departmentName: getDepartmentName(id),
@@ -98,7 +101,7 @@ export function shapeDepartmentsIndexData(
       totalUnitsSold: unitsById.get(id) ?? 0,
       storeCoverage: storesById.get(id)?.size ?? 0,
       avgGrossMarginPct:
-        marginCount === 0 ? 0 : (marginSumById.get(id) ?? 0) / marginCount,
+        marginSales === 0 ? 0 : (marginDollarsById.get(id) ?? 0) / marginSales,
     };
   });
 
