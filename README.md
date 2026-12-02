@@ -34,7 +34,7 @@ knot-shore-portal                     ->  this repo
 
 Before summing department rows, the shapers drop exact duplicate rows (`lib/department-rows.ts`). The sim injects duplicated department rows as anomalies, and the API's row endpoints serve them as they are, so summing them as-is would count those departments twice. The API's summaries apply the same rule, and on the frozen 2024 to 2025 window both modes give the same figures (`tests/contract/summary-contract.test.ts`, and `tests/contract/live-api-parity.test.ts` against a running API).
 
-**Freshness on every data page.** Each data page shows where its numbers came from (live database, API fixtures or portal fixtures), the latest business date in them, a stale badge when the API reports the data as more than two days behind, and a note when the page fell back to the portal's fixtures because the API could not be reached. The line is rendered from the page's own data (`components/DataFreshness.tsx`), so it is true for that page. The footer only shows the configured mode, "Demo Mode" or "Live Mode": it is rendered by the root layout before a page has read its data.
+**Freshness on every data page.** Each data page shows where its numbers came from (live database, API fixtures or portal fixtures), the latest business date in them, a stale badge when the data is more than two days behind today's date in America/Chicago (judged each time the page is rendered, at least hourly), and a note when the page fell back to the portal's fixtures because the API could not be reached. The line is rendered from the page's own data (`components/DataFreshness.tsx`), so it is true for that page. The footer only shows the configured mode, "Demo Mode" or "Live Mode": it is rendered by the root layout before a page has read its data.
 
 ## Pages
 
@@ -92,7 +92,7 @@ The footer reads "Live Mode". Each data page says "Source: Live database" when t
 | Mode | Page loaders | `/api/*` route handlers |
 |---|---|---|
 | `offline` (default) | import `fixtures/*.json` directly, so pages are prerendered at build time | answer from the matching fixture; the paginated routes apply `limit` (1 to 200, default 50), `offset` and the API's filters and return the API's `{ total, limit, offset, items }` envelope |
-| `online` | call the API at `API_BASE_URL` directly, through Next's data cache | proxy `API_BASE_URL` with `no-store`, for external callers |
+| `online` | call the API at `API_BASE_URL` directly and cache the validated results with `unstable_cache` | proxy `API_BASE_URL` with `no-store`, for external callers |
 
 The settings are read from the environment on every call (`lib/api-mode.ts`). Set them and restart to change mode.
 
@@ -104,38 +104,42 @@ Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two p
 |---|---|
 | `/` | `/summary/dashboard` |
 | `/stores` | `/summary/stores` |
-| `/stores/[id]` | `/dim-stores`, then `/summary/stores/{id}` |
+| `/stores/[id]` | `/dim-stores` and `/summary/stores/{id}`, in parallel |
 | `/departments` | `/summary/departments`, `/dim-stores` |
 | `/departments/[id]` | `/summary/departments/{id}` |
 | `/exceptions` | `/summary/exceptions` |
 | `/about/detection-quality` | `/insights/detection-quality`, `/freshness` |
 
-`tests/lib/page-upstream-budget.test.ts` holds every page to at most five. Every response is cached by Next under one tag, `knot-shore-data` (`lib/upstream.ts`), and no request carries a per-request header, so `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` are prerendered at build time and served from the cache until the tag is revalidated. The drilldowns are rendered per request from the same cached responses. Repeat visits make no upstream calls.
+`tests/lib/page-upstream-budget.test.ts` holds every page to at most five. What is cached is the validated result, not the raw response (`lib/upstream.ts`): the fetch, the JSON parse and a shape check per endpoint (`lib/summary-validate.ts`) run inside `unstable_cache` under one tag, `knot-shore-data`. A malformed or wrong-shape body throws and is never stored, and an answer the API served from its own fixtures is used for that render only. `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` are prerendered at build time, served from the cache until the tag is revalidated, and rendered again at least hourly (`revalidate = 3600`) from the cached results, which makes no API call and keeps the stale badge true. The drilldowns are rendered per request from the same cached results. Repeat visits make no upstream calls.
 
-**Revalidation.** `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` clears the tag. The daily pipeline job is designed to call it once its run has finished:
+**Revalidation.** `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` clears the tag and then renders the five prerendered data pages itself, by requesting them from `PORTAL_URL` (or its own origin when that is unset), while the API is known to be up. The daily pipeline job is designed to call it once its run row is final, and it **must** check the answer, not only that the call returned:
 
 ```bash
-curl -fsS -X POST -H "Authorization: Bearer $REVALIDATE_SECRET" "$PORTAL_URL/api/revalidate"
+curl -sS -o revalidate.json -w '%{http_code}' -X POST \
+  -H "Authorization: Bearer $REVALIDATE_SECRET" "$PORTAL_URL/api/revalidate"
 ```
 
-| Answer | Meaning |
-|---|---|
-| 200 `{"revalidated": true, "tag", "data_through"}` | tag cleared; each page is rendered again on its next request |
-| 401 | missing or wrong token (compared in constant time; never logged or echoed) |
-| 409 `upstream_serving_fixtures` | the API is serving its bundled files, not its database; cached pages kept |
-| 409 `run_in_progress` | the API's latest pipeline run is still `running`; call again when it is final |
-| 502 `upstream_unavailable` | the API's `/freshness` could not be read within 20 seconds; cached pages kept |
-| 503 | `REVALIDATE_SECRET` is not set; the route is disabled |
+| Status | Body | Meaning, and what the job must do |
+|---|---|---|
+| 200 | `{"revalidated": true, "tag", "data_through", "pages": [...]}` | every page was rendered from the database with the API's `data_through`; done |
+| 502 | `{"revalidated": true, "reason": "pages_not_from_database", "tag", "data_through", "pages": [...]}` | the tag was cleared but at least one page was not rendered from the database with that date; retry the call (it clears and renders again) and fail the job if it persists |
+| 502 | `{"revalidated": false, "reason": "upstream_unavailable"}` | the API's `/freshness` could not be read within 15 seconds; cached pages kept; fail |
+| 409 | `{"revalidated": false, "reason": "run_in_progress"}` | the API's latest run is still `running`; call again when it is final |
+| 409 | `{"revalidated": false, "reason": "upstream_serving_fixtures"}` | the API is serving its bundled files, not its database; cached pages kept; fail |
+| 401 | `{"detail": "Unauthorized"}` | missing or wrong token (compared in constant time; never logged or echoed) |
+| 503 | `{"detail": "..."}` | `REVALIDATE_SECRET` is not set; the route is disabled |
 
-The route reads `/freshness` first because Next 14.2 discards a page as soon as its tag is revalidated: there is no older copy left to serve if the next render fails, so revalidating into an outage would swap good pages for fallback ones. The same request wakes an API that has scaled to zero. After a 200, the job can request `/`, `/stores`, `/departments` and `/exceptions` once so they are rendered while the API is warm.
+Each entry of `pages` is `{"path", "status", "source", "data_through"}` for `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality`; `status`, `source` and `data_through` are `null` for a page that could not be requested within 10 seconds. The page list and the timeouts are fixed.
 
-**Time bound.** One page load may wait on the API for at most 7 seconds in total, across all its requests, and each request for at most `API_PAGE_TIMEOUT_MS` (5 seconds by default, capped at 7). A page against an API that does not answer is rendered from the fixtures in about 5 seconds, and in about 7 for a store drilldown whose two requests run one after the other, so a render stays under 8 seconds.
+The route reads `/freshness` first because Next 14.2 discards a page as soon as its tag is revalidated: there is no older copy left to serve if the next render fails, so revalidating into an outage would swap good pages for fallback ones. It clears the tag through the incremental cache directly, because `revalidateTag` takes effect only after the route returns, which would leave the pages it renders stale and then discard them.
 
-**Busy database.** The API answers 503 with `Retry-After` when its database is reachable but busy. The loader waits as asked and tries once more if that still fits the 7-second budget. Next caches only 200 responses, so a refusal is never cached.
+**Time bound.** One page load may wait on the API for at most 7 seconds in total, across all its requests, and each request for at most `API_PAGE_TIMEOUT_MS` (5 seconds by default, capped at 7). A page against an API that does not answer is rendered from the fixtures in about 5 seconds, so a render stays under 8 seconds.
 
-**Failure behaviour.** If the API cannot be reached, answers with an error (including a second 503) or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is cached for 5 minutes instead of until the next revalidation, so it is rendered again from the API soon after the API is back. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it. With `next start`, the 5-minute lifetime is not applied to `/` (Next 14.2.35 records the time under `/index` and reads it under `/`), so a fallback home page there stays until the next revalidation.
+**Busy database.** The API answers 503 with `Retry-After` when its database is reachable but busy. The loader waits as asked and tries once more if that still fits the 7-second budget. A refusal is never cached.
 
-The `/api/*` proxy routes keep their behaviour for external callers: they relay the API's status and body, and serve the fixture marked `X-Data-Source: fallback` only when the API cannot be reached, returns something other than JSON, or takes longer than `API_TIMEOUT_MS`. `/api/health` never falls back: it returns a 503 body that says the upstream is unreachable. One request id follows each `/api/*` request into the API's logs.
+**Failure behaviour.** If the API cannot be reached, answers with an error (including a second 503) or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is not kept: it is rendered again from the API within the hour (the hourly ceiling; usually after 5 minutes, which Next applies to every page except `/` on `next start`, where 14.2.35 records the time under `/index` and reads it under `/`), and at the next revalidation. The revalidate route's 502 `pages_not_from_database` makes such a page visible to the job right away. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it.
+
+The `/api/*` proxy routes keep their behaviour for external callers: they relay the API's status and body, and serve the offline answer to the same query (limit, offset and filters applied), marked `X-Data-Source: fallback`, only when the API cannot be reached, returns something other than JSON, or takes longer than `API_TIMEOUT_MS`. `/api/health` never falls back: it returns a 503 body that says the upstream is unreachable. One request id follows each `/api/*` request into the API's logs.
 
 ## Health
 
@@ -183,6 +187,7 @@ The shared pieces are:
 - `department-rows.ts`: dropping duplicate rows
 - `dashboard-periods.ts`: comparison periods
 - `upstream.ts`: the cached, time-bounded API client and the shared cache tag
+- `summary-validate.ts`: the shape check for each API response, run before it is cached
 - `page-data.ts`: source selection, fallback and the fixture freshness
 - `data-source-state.ts`: the page freshness model and how the API's freshness block maps onto it
 - `summary-types.ts`: the API's summary response shapes
@@ -278,6 +283,7 @@ Every setting is listed in [.env.example](.env.example).
 | `API_PAGE_TIMEOUT_MS` | `5000` | How long one page-loader request to the API may take; capped at the 7-second page budget. |
 | `API_TIMEOUT_MS` | `10000` | How long a call through an `/api/*` proxy route may take before the fixture fallback is served. |
 | `REVALIDATE_SECRET` | unset | Bearer token for `POST /api/revalidate`; the route answers 503 while it is unset. |
+| `PORTAL_URL` | the request's origin | Where `POST /api/revalidate` requests the pages it renders, for example the production URL on Vercel. |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`. |
 | `LOG_FORMAT` | pretty on a TTY, else json | `pretty` or `json`. |
 | `PORT` | `3000` | Port for the standalone server. |

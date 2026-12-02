@@ -91,8 +91,15 @@ underneath.
 
 **Revalidation:** `tests/api/revalidate.test.ts` covers the 503 without a
 secret, 401 for a missing or wrong token, the secret never appearing in a
-response or log line, and the cache left alone when the API is down, serving
-fixtures or mid-run.
+response or log line, the cache left alone when the API is down, serving
+fixtures or mid-run, the tag cleared before the pages are rendered, and the
+200 or 502 answer naming each rendered page.
+
+**What is cached:** `upstream.test.ts` and `summary-validate.test.ts` run the
+loaders through a stand-in for `unstable_cache` and check that a malformed or
+wrong-shape 200, or an answer the API served from its own fixtures, is used
+once and not kept. `data-source-state.test.ts` pins the stale rule against the
+Chicago date; `static-pages-revalidate.test.ts` the hourly re-render.
 
 **Frozen-window parity:** `tests/contract/summary-contract.test.ts` checks the
 offline figures against the values the API contract publishes for its bundled

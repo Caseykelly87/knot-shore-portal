@@ -18,8 +18,10 @@ All notable changes to this project are recorded here. The format follows
   apply `limit` (1 to 200, default 50), `offset`, `start_date`, `end_date`,
   `store_id`, `department_id`, `severity_level` and `rule_id`, and return the
   API's `{ total, limit, offset, items }` envelope with its 422 and 400 answers.
-  They used to return the whole fixture whatever the query said. Online
-  behaviour, including the whole-fixture fallback body, is unchanged.
+  They used to return the whole fixture whatever the query said. Their online
+  fallback gives the same offline answer to the query, and `store_id` and
+  `department_id` accept any positive id (an unknown one is an empty page),
+  as the API does.
 - The Dockerfile takes the API mode as a build argument, `API_MODE`, default
   `offline`, and the runtime stage keeps it. An image built without it used to
   serve prerendered demo pages even when started with `-e API_MODE=online`.
@@ -30,16 +32,21 @@ All notable changes to this project are recorded here. The format follows
   platform repo's decision records.
 - Online, page loaders call the API's `/summary/*` endpoints at `API_BASE_URL`
   directly, at most two requests per page, instead of paging every row through
-  the portal's own `/api/*` routes with `no-store`. Every response is cached
-  under the tag `knot-shore-data`, so the data pages are prerendered and served
-  from the cache until revalidated. The `/api/*` routes are unchanged for
-  external callers.
+  the portal's own `/api/*` routes with `no-store`. Each validated result is
+  cached with `unstable_cache` under the tag `knot-shore-data`; a malformed or
+  wrong-shape body, or an answer the API served from its own fixtures, is not
+  cached. The prerendered data pages are served from the cache until revalidated
+  and rendered again hourly from it without calling the API. Concurrent renders
+  share one request per path.
+- The stale badge is judged at render time from data-through against today's
+  America/Chicago date (more than two days behind), not taken from the API's
+  answer.
 - A page waits at most 7 seconds for the API in total and each request at most
   `API_PAGE_TIMEOUT_MS` (default 5000). On any API failure the page is built
   from the bundled fixtures, says so, and is cached for 5 minutes.
-- Online, an unknown store id is resolved against `/dim-stores` before any
-  per-store request, and a 404 or 422 from a store or department summary is a
-  404 page. The margin shown online is the API's sales-weighted figure.
+- Online, the store drilldown reads `/dim-stores` and `/summary/stores/{id}` in
+  parallel; an id must be in the dimension and have a summary, and a 404 or 422
+  from a store or department summary is a 404 page. The margin shown online is the API's sales-weighted figure.
 - The footer shows the configured mode only ("Demo Mode" or "Live Mode"); the
   per-request fallback flag in `lib/data-source-state.ts` is replaced by a page
   freshness model.
@@ -58,7 +65,9 @@ All notable changes to this project are recorded here. The format follows
   the wait fits the page budget; otherwise the page falls back as for any
   other failure.
 - The ETL about page labels the band table as the bands fitted on the 2024 to
-  2025 window and says a revision applies from its effective date.
+  2025 window and describes the revision effective 2026-01-01 for the margin,
+  ticket and labor bands. The ETL, operations and API about pages describe dbt
+  on Postgres, the grocery database load and the API's database tests.
 - README and about pages describe cached online mode, revalidation, the
   freshness line and the live pipeline as designed (not deployed).
 
@@ -71,9 +80,13 @@ All notable changes to this project are recorded here. The format follows
   compared in constant time, never logged). Disabled with a 503 when the
   secret is unset. It checks the API's `/freshness` first and keeps the cached
   pages when the API is down (502), serving fixtures (409) or mid-run (409).
+  Otherwise it clears the tag, renders the five prerendered data pages from
+  `PORTAL_URL` (or its own origin), and answers 200 with each page's source and
+  data-through, or 502 `pages_not_from_database` if any page did not come from
+  the database with the API's date.
 - Each data page shows its source (live database, API fixtures or portal
   fixtures), its data-through date, a stale badge and any fallback.
-- `API_PAGE_TIMEOUT_MS` and `REVALIDATE_SECRET` in `.env.example`.
+- `API_PAGE_TIMEOUT_MS`, `REVALIDATE_SECRET` and `PORTAL_URL` in `.env.example`.
 - Tests for the online loaders, the request budget per page, the revalidate
   route, the freshness line on every page, the offline figures against the
   API contract's frozen-window values, and an opt-in parity run against a live
