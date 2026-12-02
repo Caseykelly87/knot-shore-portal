@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   formatAxisDate,
   formatTooltipDate,
-  deriveSeriesYears,
+  seriesLabelFor,
 } from "@/components/dashboard/SalesTrendChart";
 
 // A sample half-year window (H2 2025). These rows let the tests assert the
@@ -32,37 +32,22 @@ describe("formatTooltipDate", () => {
   });
 });
 
-describe("deriveSeriesYears", () => {
-  // Business-correctness: the legend years are derived from the data, not
-  // hardcoded, so a shifted dashboard window stays truthful.
-  it("uses the most common year as current and that minus one as prior", () => {
-    expect(deriveSeriesYears(h2Window)).toEqual({
-      currentYear: 2025,
-      priorYear: 2024,
-    });
+describe("seriesLabelFor", () => {
+  // The chart draws one line over the whole window, so its name is the
+  // span of years it covers, read from the data. A window that grows past
+  // the frozen two years must not be named after one of them.
+  it("names a one-year window by its year", () => {
+    expect(seriesLabelFor(h2Window)).toBe("2025");
   });
 
-  it("resolves the dominant year when a window straddles two calendar years", () => {
-    const straddling = [
-      { date: "2025-12-30" },
-      { date: "2025-12-31" },
-      { date: "2026-01-01" },
-    ];
-    expect(deriveSeriesYears(straddling)).toEqual({
-      currentYear: 2025,
-      priorYear: 2024,
-    });
+  it("names a window over several years by its first and last year", () => {
+    expect(seriesLabelFor([{ date: "2024-01-01" }, { date: "2025-12-31" }])).toBe("2024 to 2025");
+    expect(
+      seriesLabelFor([{ date: "2024-01-01" }, { date: "2025-06-30" }, { date: "2026-12-01" }]),
+    ).toBe("2024 to 2026");
   });
 
-  it("breaks an even split toward the later year", () => {
-    const tied = [{ date: "2025-12-31" }, { date: "2026-01-01" }];
-    expect(deriveSeriesYears(tied)).toEqual({
-      currentYear: 2026,
-      priorYear: 2025,
-    });
-  });
-
-  it("returns null for empty data so the component can fall back", () => {
-    expect(deriveSeriesYears([])).toBeNull();
+  it("falls back to a plain name for empty data", () => {
+    expect(seriesLabelFor([])).toBe("Daily sales");
   });
 });
