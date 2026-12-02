@@ -5,6 +5,7 @@ import { TopStoresChart } from "@/components/dashboard/TopStoresChart";
 import { ExceptionSeverityCard } from "@/components/dashboard/ExceptionSeverityCard";
 import { DashboardWindowIndicator } from "@/components/dashboard/DashboardWindowIndicator";
 import { TradeAreaComparison } from "@/components/dashboard/TradeAreaComparison";
+import { DataFreshness } from "@/components/DataFreshness";
 
 export default async function DashboardPage() {
   const data = await fetchDashboardData();
@@ -20,6 +21,7 @@ export default async function DashboardPage() {
           windowEndDate={data.windowEndDate}
           periods={data.periods}
         />
+        <DataFreshness freshness={data.freshness} />
       </header>
 
       <p className="max-w-3xl text-muted-foreground">

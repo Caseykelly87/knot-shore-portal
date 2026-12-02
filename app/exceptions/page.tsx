@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { fetchExceptionsData } from "@/lib/exceptions-data-server";
 import { ExceptionsContent } from "@/components/exceptions/ExceptionsContent";
 import { formatCount, formatIsoDate } from "@/lib/formatters";
+import { DataFreshness } from "@/components/DataFreshness";
 
 export default async function ExceptionsPage() {
   const data = await fetchExceptionsData();
@@ -23,6 +24,7 @@ export default async function ExceptionsPage() {
             ? ` Showing the newest ${formatCount(data.rows.length)} of ${formatCount(data.totalFlags)}.`
             : ""}
         </p>
+        <DataFreshness freshness={data.freshness} />
       </header>
 
       <Suspense>

@@ -1,5 +1,6 @@
 import { fetchDepartmentsIndexData } from "@/lib/departments-index-data";
 import { DepartmentsIndexClient } from "@/components/departments/DepartmentsIndexClient";
+import { DataFreshness } from "@/components/DataFreshness";
 
 const MONTHS = [
   "Jan",
@@ -22,7 +23,8 @@ function formatMonthYear(iso: string): string {
 }
 
 export default async function DepartmentsIndexPage() {
-  const { entries, windowStart, windowEnd, totalStores } = await fetchDepartmentsIndexData();
+  const { entries, windowStart, windowEnd, totalStores, freshness } =
+    await fetchDepartmentsIndexData();
 
   const windowText =
     windowStart && windowEnd
@@ -38,6 +40,7 @@ export default async function DepartmentsIndexPage() {
         <p className="text-muted-foreground">
           Knot Shore Grocery: performance across product departments
         </p>
+        <DataFreshness freshness={freshness} />
       </header>
 
       <p className="text-sm text-muted-foreground max-w-3xl">

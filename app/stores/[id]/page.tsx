@@ -7,6 +7,7 @@ import { YearOverYearChart } from "@/components/store-drilldown/YearOverYearChar
 import { TopDepartmentsChart } from "@/components/store-drilldown/TopDepartmentsChart";
 import { StoreAnomaliesCard } from "@/components/store-drilldown/StoreAnomaliesCard";
 import { NotFoundError } from "@/lib/errors";
+import { DataFreshness } from "@/components/DataFreshness";
 import { parseRouteId } from "@/lib/route-id";
 
 interface StorePageProps {
@@ -42,6 +43,8 @@ export default async function StorePage({ params }: StorePageProps) {
         sqft={data.sqft}
         openDate={data.openDate}
       />
+
+      <DataFreshness freshness={data.freshness} />
 
       <StoreKPICards
         periodLabel={data.periodLabel}
