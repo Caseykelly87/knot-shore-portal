@@ -34,4 +34,12 @@ describe("detection-quality evaluation window", () => {
     expect(el).toHaveTextContent("fixed reference window, Jan 1, 2024 to Dec 31, 2025");
     expect(el).toHaveTextContent(/sales and flags on the other pages run through Dec 1, 2026/i);
   });
+
+  it("carries its data source and data-through date for the revalidate route's check", async () => {
+    pageData.mockResolvedValue({ report: loadDetectionQualityFixture(), freshness: freshness("2026-12-01") });
+    render(await DetectionQualityPage());
+    const el = screen.getByTestId("evaluation-window");
+    expect(el).toHaveAttribute("data-source", "database");
+    expect(el).toHaveAttribute("data-through", "2026-12-01");
+  });
 });

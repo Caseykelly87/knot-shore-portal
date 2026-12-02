@@ -540,7 +540,12 @@ function EvaluationWindow({
   const runsPast =
     window !== null && freshness.dataThrough !== null && freshness.dataThrough > window.end;
   return (
-    <p className="text-sm text-muted-foreground" data-testid="evaluation-window">
+    <p
+      className="text-sm text-muted-foreground"
+      data-testid="evaluation-window"
+      data-source={freshness.source}
+      data-through={freshness.dataThrough ?? ""}
+    >
       This evaluation covers {span}. It is not refreshed by the daily pipeline.
       {runsPast
         ? ` Sales and flags on the other pages run through ${formatIsoDate(freshness.dataThrough!)}, so they include dates this evaluation does not cover.`

@@ -36,6 +36,32 @@ function freshness(source: "database" | "fixture") {
   };
 }
 
+const PAGES = ["/", "/stores", "/departments", "/exceptions", "/about/detection-quality"];
+
+function pageHtml(source: string, through: string): string {
+  return `<html><body><div data-testid="data-freshness" data-source="${source}" data-through="${through}" data-stale="false"></div></body></html>`;
+}
+
+/**
+ * The API answers /freshness; the portal itself (http://portal.test)
+ * answers the warmed pages. `pages` overrides one page's answer.
+ */
+function apiAndPortal(
+  source: "database" | "fixture" = "database",
+  pages: Record<string, Response | Error> = {},
+) {
+  return vi.fn(async (input: string) => {
+    const url = new URL(input);
+    if (url.origin === "http://api.test") {
+      return new Response(JSON.stringify(freshness(source)));
+    }
+    const override = pages[url.pathname];
+    if (override instanceof Error) throw override;
+    if (override) return override;
+    return new Response(pageHtml("database", "2026-12-01"), { status: 200 });
+  });
+}
+
 async function textOf(res: Response): Promise<string> {
   return await res.clone().text();
 }
@@ -77,8 +103,8 @@ describe("POST /api/revalidate", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("revalidates the data tag when the API is serving its database", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(freshness("database"))));
+  it("revalidates, renders every prerendered data page and reports each one", async () => {
+    const fetchMock = apiAndPortal();
     vi.stubGlobal("fetch", fetchMock);
 
     const res = await POST(request(`Bearer ${SECRET}`));
@@ -88,11 +114,55 @@ describe("POST /api/revalidate", () => {
       revalidated: true,
       tag: DATA_CACHE_TAG,
       data_through: "2026-12-01",
+      pages: PAGES.map((path) => ({ path, status: 200, source: "database", data_through: "2026-12-01" })),
     });
     expect(revalidateTag).toHaveBeenCalledWith(DATA_CACHE_TAG);
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("http://api.test/freshness");
     expect(init.cache).toBe("no-store");
+    // The pages are rendered after the tag is cleared, at the request's own origin.
+    expect(fetchMock.mock.calls.slice(1).map((c) => c[0]).sort()).toEqual(
+      PAGES.map((p) => `http://portal.test${p}`).sort(),
+    );
+  });
+
+  it("renders the pages at PORTAL_URL when it is set", async () => {
+    vi.stubEnv("PORTAL_URL", "https://portal.example/");
+    const fetchMock = vi.fn(async (input: string) =>
+      input.startsWith("http://api.test")
+        ? new Response(JSON.stringify(freshness("database")))
+        : new Response(pageHtml("database", "2026-12-01")),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(request(`Bearer ${SECRET}`));
+
+    expect(res.status).toBe(200);
+    const pageCalls = fetchMock.mock.calls.slice(1).map((c) => String(c[0]));
+    expect(pageCalls).toHaveLength(PAGES.length);
+    expect(pageCalls.every((u) => u.startsWith("https://portal.example/"))).toBe(true);
+  });
+
+  it.each([
+    ["a page built from the portal fixtures", "/stores", new Response(pageHtml("portal-fixture", "2025-12-31"))],
+    ["a page built from the API's fixtures", "/", new Response(pageHtml("api-fixture", "2025-12-31"))],
+    ["a page with older data than the API reports", "/departments", new Response(pageHtml("database", "2026-11-30"))],
+    ["a page that answers with an error", "/exceptions", new Response("oops", { status: 500 })],
+    ["a page that cannot be reached", "/about/detection-quality", new TypeError("fetch failed")],
+  ])("answers 502 naming the page when %s", async (_name, path, answer) => {
+    vi.stubGlobal("fetch", apiAndPortal("database", { [path]: answer }));
+
+    const res = await POST(request(`Bearer ${SECRET}`));
+    const body = await res.json();
+
+    expect(res.status).toBe(502);
+    expect(body).toMatchObject({ revalidated: true, reason: "pages_not_from_database", data_through: "2026-12-01" });
+    expect(body.pages).toHaveLength(PAGES.length);
+    const failed = body.pages.filter(
+      (p: { source: string; data_through: string; status: number }) =>
+        p.status !== 200 || p.source !== "database" || p.data_through !== "2026-12-01",
+    );
+    expect(failed.map((p: { path: string }) => p.path)).toEqual([path]);
   });
 
   it("keeps the cached pages when the API cannot be reached", async () => {
@@ -142,7 +212,7 @@ describe("POST /api/revalidate", () => {
   });
 
   it("never puts the secret in a response or a log line", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(freshness("database")))));
+    vi.stubGlobal("fetch", apiAndPortal());
     const bodies = [
       await textOf(await POST(request(`Bearer ${SECRET}`))),
       await textOf(await POST(request(`Bearer ${SECRET}-wrong`))),

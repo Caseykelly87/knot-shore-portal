@@ -22,6 +22,15 @@
  *   same request also wakes an API that has scaled to zero before pages
  *   are rendered.
  *
+ * After clearing the tag, the route renders the five prerendered data
+ * pages itself, while the API is known to be up, by requesting them from
+ * PORTAL_URL (or the request's own origin). It reads the source and
+ * data-through date each page states and answers 200 only if every page
+ * was rendered from the database with the API's data-through date;
+ * otherwise 502 with reason pages_not_from_database. The response lists
+ * every page either way. The page list and the timeouts are fixed, so a
+ * caller cannot make the route request anything else.
+ *
  * Neither the secret nor the Authorization header is logged or echoed.
  */
 
@@ -37,7 +46,47 @@ export const dynamic = "force-dynamic";
 // The freshness check may wait on an API that is starting from zero.
 export const maxDuration = 30;
 
-const FRESHNESS_TIMEOUT_MS = 20_000;
+const FRESHNESS_TIMEOUT_MS = 15_000;
+const WARM_TIMEOUT_MS = 10_000;
+
+/** The prerendered pages built from API data, rendered after a revalidation. */
+const WARM_PAGES = [
+  "/",
+  "/stores",
+  "/departments",
+  "/exceptions",
+  "/about/detection-quality",
+] as const;
+
+interface WarmedPage {
+  path: string;
+  status: number | null;
+  source: string | null;
+  data_through: string | null;
+}
+
+function warmBase(req: NextRequest): string {
+  const configured = process.env.PORTAL_URL?.trim();
+  return (configured ? configured : req.nextUrl.origin).replace(/\/+$/, "");
+}
+
+async function warmPage(base: string, path: string): Promise<WarmedPage> {
+  try {
+    const res = await fetch(`${base}${path}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(WARM_TIMEOUT_MS),
+    });
+    const html = await res.text();
+    return {
+      path,
+      status: res.status,
+      source: /data-source="([a-z-]+)"/.exec(html)?.[1] ?? null,
+      data_through: /data-through="([0-9-]*)"/.exec(html)?.[1] || null,
+    };
+  } catch {
+    return { path, status: null, source: null, data_through: null };
+  }
+}
 
 function digest(value: string): Buffer {
   return createHash("sha256").update(value, "utf8").digest();
@@ -108,13 +157,37 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   revalidateTag(DATA_CACHE_TAG);
+  if (getApiMode() !== "online") {
+    logger.info({ event: "revalidate", outcome: "revalidated", tag: DATA_CACHE_TAG }, "data tag revalidated");
+    return NextResponse.json({ revalidated: true, tag: DATA_CACHE_TAG, mode: "offline" });
+  }
+
+  const base = warmBase(req);
+  const pages = await Promise.all(WARM_PAGES.map((path) => warmPage(base, path)));
+  const allFromDatabase = pages.every(
+    (p) => p.status === 200 && p.source === "database" && p.data_through === dataThrough,
+  );
   logger.info(
-    { event: "revalidate", outcome: "revalidated", tag: DATA_CACHE_TAG, data_through: dataThrough },
-    "data tag revalidated",
+    {
+      event: "revalidate",
+      outcome: allFromDatabase ? "revalidated" : "pages_not_from_database",
+      tag: DATA_CACHE_TAG,
+      data_through: dataThrough,
+      pages: pages.map((p) => `${p.path} ${p.status ?? "error"} ${p.source ?? "none"} ${p.data_through ?? "none"}`),
+    },
+    "data tag revalidated and pages rendered",
   );
-  return NextResponse.json(
-    getApiMode() === "online"
-      ? { revalidated: true, tag: DATA_CACHE_TAG, data_through: dataThrough }
-      : { revalidated: true, tag: DATA_CACHE_TAG, mode: "offline" },
-  );
+  if (!allFromDatabase) {
+    return NextResponse.json(
+      {
+        revalidated: true,
+        reason: "pages_not_from_database",
+        tag: DATA_CACHE_TAG,
+        data_through: dataThrough,
+        pages,
+      },
+      { status: 502 },
+    );
+  }
+  return NextResponse.json({ revalidated: true, tag: DATA_CACHE_TAG, data_through: dataThrough, pages });
 }
