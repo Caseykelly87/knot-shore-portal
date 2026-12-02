@@ -12,7 +12,7 @@ function note(freshness: PageFreshness): string | null {
     return "The API's database is not available, so it is serving its bundled fixtures.";
   }
   if (freshness.portalReason === "upstream_failed") {
-    return "The API could not be reached when this page was built; it will be tried again within minutes.";
+    return "The API could not be reached when this page was built; it is built again from the API within the hour.";
   }
   if (freshness.portalReason === "offline") {
     return "Demo mode: the bundled reference data.";
