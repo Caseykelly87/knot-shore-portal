@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Caseykelly87/knot-shore-portal/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Caseykelly87/knot-shore-portal/actions/workflows/test.yml)
 
-**Live demo:** https://knot-shore-portal.vercel.app. This is the portal on its own, serving bundled JSON fixtures. To see the whole pipeline run end to end, see [knot-shore-platform](https://github.com/Caseykelly87/knot-shore-platform).
+**Live demo:** https://knot-shore-portal.vercel.app. It runs in live mode on Vercel and reads the API at https://economic-data-api-kuxs3i5udq-uc.a.run.app (Google Cloud Run, which scales to zero, so the first request can take a few seconds). The API reads a Neon Postgres database that a daily GitHub Actions job in [knot-shore-platform](https://github.com/Caseykelly87/knot-shore-platform) loads (11:23 UTC). If the API or the database is unavailable, the portal falls back to its bundled fixtures and says so on the page.
 
 A Next.js 14 application with the dashboards and the documentation hub for the Knot Shore Grocery analytics platform, a fictional chain of 8 stores with 10 departments each. It reads JSON from the [`economic-data-api`](https://github.com/Caseykelly87/economic-data-api) and has six pages:
 
@@ -260,9 +260,9 @@ Not tested: chart rendering, browser end-to-end flows and visual regressions.
 
 ## Deployment
 
-**Vercel.** This is the public demo. `vercel.json` pins the install and build commands, and `engines.node` selects Node 22. The project runs with `API_MODE=offline` and needs no other settings.
+**Vercel.** The public demo runs here. `vercel.json` pins the install and build commands, and `engines.node` selects Node 22. The project runs in online mode, with `API_MODE=online`, `API_BASE_URL` set to the API on Cloud Run and `REVALIDATE_SECRET` shared with the daily pipeline job in the platform repo. Without `API_MODE`, the project builds in offline mode and serves the bundled fixtures with no other settings.
 
-The live system is designed to run the portal on Vercel in online mode, with `API_MODE=online`, `API_BASE_URL` set to the API on Cloud Run and `REVALIDATE_SECRET` shared with the daily pipeline job in the platform repo. Pages are served from Vercel's cache and rendered again only after that job calls `/api/revalidate`. None of this is deployed yet.
+Pages are served from Vercel's cache and rendered again only after that job calls `/api/revalidate`.
 
 **Docker.** The `Dockerfile` builds Next.js standalone output on `node:22-alpine` with pnpm 9.15.9 and runs it as a non-root user. The orchestration repo's compose stack uses this image.
 
