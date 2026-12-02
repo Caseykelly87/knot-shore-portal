@@ -1,10 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-vi.mock("@/lib/get-base-url", () => ({
-  getBaseUrl: vi.fn(() => "http://portal.test"),
-}));
-
 import { GET } from "@/app/api/insights/detection-quality/route";
 import { fetchDetectionQuality } from "@/lib/detection-quality-data";
 import { loadDetectionQualityFixture } from "@/lib/fixture-loader";
