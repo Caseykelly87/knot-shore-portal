@@ -66,6 +66,20 @@ export default function DecisionsPage() {
           rejected, tradeoff accepted, when it breaks down, and where I have second thoughts. The
           rest are shorter: decision, rationale, cost, when to revisit.
         </p>
+        <p className="text-sm text-muted-foreground">
+          The{" "}
+          <a
+            href="https://github.com/Caseykelly87/knot-shore-platform/tree/main/docs/decisions"
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:text-foreground"
+          >
+            platform repo
+          </a>{" "}
+          also keeps seven short decision records on the choices that cross repository
+          boundaries, such as files as the interface between services and one repository per
+          service.
+        </p>
       </header>
 
       <nav className="rounded-lg border border-border bg-card p-5">
