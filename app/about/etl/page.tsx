@@ -181,10 +181,13 @@ export default function EtlPage() {
         <p className="text-sm text-muted-foreground">
           Profile bands are listed suburban-family, urban-dense, value-market. These are the
           bands derived from the 2024 to 2025 reference window, the ones its flags and the
-          detection evaluation use. If a band is revised, the revision applies from its
-          effective date, and each flag is judged by the band in force on its own date. Every
-          flag row carries the band edges it was checked against, and those are what the
-          exceptions page and the store drilldowns show, so they stay right across revisions.
+          detection evaluation use. Bands can be revised from a date on (
+          <a href="#threshold-revisions" className="underline hover:text-foreground">
+            revisions
+          </a>
+          ), and each row is judged by the bands in force on its own business date. Every flag
+          row carries the band edges it was checked against, and those are what the exceptions
+          page and the store drilldowns show.
         </p>
         <p>
           The other three read the department grain and flag a store-day:{" "}
@@ -218,6 +221,44 @@ export default function EtlPage() {
           and $1 sits below its smallest injected breach of $50. The bands carry no day-of-week
           or seasonal adjustment, and they were fitted to this sim; real retail data would need
           its own derivation.
+        </p>
+      </section>
+
+      <section className="space-y-4" id="threshold-revisions">
+        <h2 className="text-2xl font-semibold tracking-tight">Threshold revisions</h2>
+        <p>
+          The rules config (<code className={code}>revisions</code> in{" "}
+          <code className={code}>config/detection_rules.yaml</code>) can change band thresholds
+          from a date on. 2024 and 2025 keep the bands above, so every canonical file is
+          unchanged. One revision exists, effective 2026-01-01, for three rules:
+        </p>
+        <ul className="list-disc list-outside pl-5 space-y-1">
+          <li>
+            <code className={code}>gross_margin_band</code>, regular rows: [0.259, 0.541] (was
+            [0.262, 0.548]); the promotion band stays.
+          </li>
+          <li>
+            <code className={code}>avg_ticket_band</code>: $40.35 ± 6.5%, $29.71 ± 5.3%, $33.74 ±
+            6.1% (was $38.97 ± 7.0%, $28.71 ± 7.3%, $32.74 ± 7.5%).
+          </li>
+          <li>
+            <code className={code}>labor_pct_band</code>: 0.1135 ± 0.0067, 0.1251 ± 0.0070,
+            0.1302 ± 0.0081 (was 0.1106 ± 0.0085, 0.1211 ± 0.0091, 0.1260 ± 0.0108).
+          </li>
+        </ul>
+        <p>
+          Why: the sim moves prices, margins and labor cost with the real BLS series in its
+          bundled economic fixture, and from January 2026 those series left the range the bands
+          were fitted on. Cereals and bakery CPI rose 1.34% from December 2025 to January 2026,
+          which put center-store margin just under the regular floor, so almost every clean
+          store-day got a margin flag; food-at-home CPI and average hourly earnings pushed
+          baskets and labor share above their bands. The new bands use the same clean-day 0.1%
+          tail method on 2026-01-01 to 2026-11-30 of the seed-42 output. Over those months the
+          clean-day margin flags fall from 1,914 to 0, ticket from 109 to 5 and labor from 30 to
+          6, and the scored rules still find every injected anomaly. Eleven months is a short
+          window: on the holdout seed the ticket band fires on 0.75% of clean store-days, above
+          the 0.2% the method aims at. The detection-quality report still covers only the
+          frozen 2024 to 2025 window. The ETL README has the full table and the commands.
         </p>
       </section>
 
