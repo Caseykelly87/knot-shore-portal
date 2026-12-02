@@ -148,7 +148,7 @@ export default function PortalPage() {
           Anomaly detection does not happen in the portal. Every flag, threshold and severity
           comes from the ETL through the API, and the detection-quality verdict is the
           API&apos;s. Aggregation does happen here: the transformers sum store-day and
-          department-day rows into KPI totals, average labor and margin percentages, PoP and
+          department-day rows into KPI totals, labor and margin percentages (margin is weighted by net sales, as in the warehouse), PoP and
           YoY deltas, store and department rankings, and trade-area summaries. Before summing
           department rows they drop exact duplicate rows, because the sim injects duplicated
           department rows as anomalies and the API serves them as they are. The API&apos;s{" "}
@@ -316,8 +316,8 @@ export default function PortalPage() {
           <code className="bg-muted px-1 rounded">app/</code>: route segments are server
           components by default; client islands are explicitly marked.{" "}
           <code className="bg-muted px-1 rounded">app/api/*/route.ts</code> contains the
-          portal-side route handlers that switch between offline (direct fixture import) and
-          online (upstream proxy) based on{" "}
+          portal-side route handlers that switch between offline (the fixture, paged and
+          filtered the way the API does) and online (upstream proxy) based on{" "}
           <code className="bg-muted px-1 rounded">API_MODE</code>.
         </p>
         <p>
