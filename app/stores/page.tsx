@@ -2,7 +2,7 @@ import { fetchStoresIndexData } from "@/lib/stores-index-data";
 import { StoresIndexClient } from "@/components/stores/StoresIndexClient";
 
 export default async function StoresIndexPage() {
-  const entries = await fetchStoresIndexData();
+  const { entries } = await fetchStoresIndexData();
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 space-y-8">

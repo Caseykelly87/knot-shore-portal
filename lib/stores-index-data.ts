@@ -2,20 +2,18 @@
  * Server-side stores index data fetcher and shaper for the /stores
  * listing page.
  *
- * fetchStoresIndexData() aggregates the full available window of
- * store-metrics and anomalies into a per-store summary the index
- * page renders. shapeStoresIndexData() is the pure transform
- * separated for unit testing.
- *
- * Totals are computed across the entire fixture window, matching
- * the convention established by the dashboard's KPI aggregates.
+ * fetchStoresIndexData() returns a per-store summary over the full
+ * available window, matching the convention of the dashboard's KPI
+ * aggregates. Offline, shapeStoresIndexData() computes it from the
+ * store-metrics and anomalies fixtures; online, the API's
+ * /summary/stores returns the same per-store figures in one response.
  */
 
-import { getApiMode } from "@/lib/api-mode";
-import { getBaseUrl } from "@/lib/get-base-url";
-import { fetchPaginated } from "@/lib/pagination";
-import { loadFullWindowStoreMetrics, type StoreMetricsRaw } from "@/lib/store-metrics-loader";
-import { fetchDimStores } from "@/lib/dim-stores-fetch";
+import { loadPageData } from "@/lib/page-data";
+import { fetchUpstreamJson } from "@/lib/upstream";
+import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import type { StoresSummaryPayload } from "@/lib/summary-types";
+import type { StoreMetricsRaw } from "@/lib/store-metrics-loader";
 
 export interface StoresIndexEntry {
   storeId: number;
@@ -25,6 +23,11 @@ export interface StoresIndexEntry {
   totalTransactions: number;
   exceptionCount: number;
   severityCounts: { info: number; warning: number; critical: number };
+}
+
+export interface StoresIndexResult {
+  entries: StoresIndexEntry[];
+  freshness: PageFreshness;
 }
 
 interface AnomalyItem {
@@ -85,40 +88,38 @@ export function shapeStoresIndexData(
     .sort((a, b) => a.storeId - b.storeId);
 }
 
-interface RawStoresIndexInputs {
-  dimStores: DimStoreRaw[];
-  storeMetrics: StoreMetricsRaw;
-  anomalies: AnomaliesRaw;
+export function shapeStoresSummary(summary: StoresSummaryPayload): StoresIndexEntry[] {
+  return summary.stores
+    .map((s) => ({
+      storeId: s.store_id,
+      storeName: s.store_name,
+      tradeAreaProfile: s.trade_area_profile,
+      totalSales: s.total_sales,
+      totalTransactions: s.total_transactions,
+      exceptionCount: s.exception_count,
+      severityCounts: { ...s.severity_counts },
+    }))
+    .sort((a, b) => a.storeId - b.storeId);
 }
 
-async function loadRawStoresIndexInputs(): Promise<RawStoresIndexInputs> {
-  if (getApiMode() === "offline") {
-    const [dimStoresMod, storeMetrics, anomaliesMod] = await Promise.all([
-      import("@/fixtures/dim-stores.json"),
-      loadFullWindowStoreMetrics(),
-      import("@/fixtures/anomalies.json"),
-    ]);
-    return {
-      dimStores: dimStoresMod.default as unknown as DimStoreRaw[],
-      storeMetrics,
-      anomalies: anomaliesMod.default as unknown as AnomaliesRaw,
-    };
-  }
-
-  const base = getBaseUrl();
-
-  // The upstream API caps limit at 200, so anomalies are paged like the
-  // store metrics rather than requested in one call.
-  const [dimStores, storeMetrics, anomalies] = await Promise.all([
-    fetchDimStores<DimStoreRaw>(base),
-    loadFullWindowStoreMetrics(),
-    fetchPaginated<AnomalyItem>(base, "/api/anomalies"),
-  ]);
-
-  return { dimStores, storeMetrics, anomalies };
-}
-
-export async function fetchStoresIndexData(): Promise<StoresIndexEntry[]> {
-  const { dimStores, storeMetrics, anomalies } = await loadRawStoresIndexInputs();
-  return shapeStoresIndexData(dimStores, storeMetrics, anomalies);
+export async function fetchStoresIndexData(): Promise<StoresIndexResult> {
+  return loadPageData("stores", {
+    online: async (budget) => {
+      const summary = await fetchUpstreamJson<StoresSummaryPayload>("/summary/stores", budget);
+      return { entries: shapeStoresSummary(summary), freshness: freshnessFromApi(summary.freshness) };
+    },
+    offline: async (freshness) => {
+      const [dimStoresMod, storeMetricsMod, anomaliesMod] = await Promise.all([
+        import("@/fixtures/dim-stores.json"),
+        import("@/fixtures/store-metrics.json"),
+        import("@/fixtures/anomalies.json"),
+      ]);
+      const entries = shapeStoresIndexData(
+        dimStoresMod.default as unknown as DimStoreRaw[],
+        storeMetricsMod.default as unknown as StoreMetricsRaw,
+        anomaliesMod.default as unknown as AnomaliesRaw,
+      );
+      return { entries, freshness };
+    },
+  });
 }
