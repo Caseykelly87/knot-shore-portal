@@ -27,3 +27,11 @@ describe("countWord", () => {
     expect(countWord(11)).toBe("11");
   });
 });
+
+describe("formatIsoDate", () => {
+  it("formats an ISO date without a time zone shift", async () => {
+    const { formatIsoDate } = await import("@/lib/formatters");
+    expect(formatIsoDate("2025-12-31")).toBe("Dec 31, 2025");
+    expect(formatIsoDate("2026-01-01")).toBe("Jan 1, 2026");
+  });
+});
