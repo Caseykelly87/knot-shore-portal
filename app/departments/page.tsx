@@ -22,8 +22,7 @@ function formatMonthYear(iso: string): string {
 }
 
 export default async function DepartmentsIndexPage() {
-  const { entries, windowStart, windowEnd } = await fetchDepartmentsIndexData();
-  const totalStores = Math.max(...entries.map((e) => e.storeCoverage), 8);
+  const { entries, windowStart, windowEnd, totalStores } = await fetchDepartmentsIndexData();
 
   const windowText =
     windowStart && windowEnd
