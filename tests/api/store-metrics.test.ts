@@ -27,16 +27,22 @@ describe("store-metrics route handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("serves the store-metrics fixture verbatim when API_MODE is offline", async () => {
+  it("serves the first default page of the fixture when API_MODE is offline", async () => {
     vi.stubEnv("API_MODE", "offline");
     const req = new NextRequest("http://localhost/api/store-metrics");
     const res = await GET(req);
     const data = await res.json();
 
     expect(res.status).toBe(200);
-    // Offline mode returns the bundled fixture unchanged — same total,
-    // same row count, same canonical anchor row.
-    expect(data).toEqual(loadStoreMetricsFixture());
+    // Offline mode pages the bundled fixture like the API: the total is
+    // the whole canonical window, the items are the first default page.
+    const fixture = loadStoreMetricsFixture();
+    expect(data).toEqual({
+      total: fixture.total,
+      limit: 50,
+      offset: 0,
+      items: fixture.items.slice(0, 50),
+    });
     expect(data.total).toBe(5848);
     expect(res.headers.get("X-Data-Source")).toBeNull();
   });
@@ -77,7 +83,8 @@ describe("store-metrics route handler", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Data-Source")).toBe("fallback");
-    // The fallback body is the bundled fixture, identical to offline mode.
+    // The fallback body is the whole bundled fixture; fetchPaginated
+    // recognises the fallback header and takes it as the full result.
     expect(data).toEqual(loadStoreMetricsFixture());
   });
 });

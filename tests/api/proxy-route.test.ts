@@ -43,12 +43,15 @@ interface RouteCase {
   upstreamUrlMatch: string;
   loadFixture: () => unknown;
   hasFallback: boolean;
+  // Offline, the paginated routes answer the first default page, as the API does.
+  paginated?: boolean;
   fallbackBodyOverride?: { status: number; bodyMatch: (body: unknown) => void };
 }
 
 const ROUTES: RouteCase[] = [
   {
     name: "anomalies",
+    paginated: true,
     GET: anomaliesGET,
     path: "/api/anomalies",
     upstreamUrlMatch: "/anomalies",
@@ -65,6 +68,7 @@ const ROUTES: RouteCase[] = [
   },
   {
     name: "department-metrics",
+    paginated: true,
     GET: departmentMetricsGET,
     path: "/api/department-metrics",
     upstreamUrlMatch: "/department-metrics",
@@ -81,6 +85,7 @@ const ROUTES: RouteCase[] = [
   },
   {
     name: "store-metrics",
+    paginated: true,
     GET: storeMetricsGET,
     path: "/api/store-metrics",
     upstreamUrlMatch: "/store-metrics",
@@ -123,14 +128,24 @@ describe("proxy route handlers (parameterized)", () => {
   });
 
   describe.each(ROUTES)("$name", (route) => {
-    it("serves the bundled fixture verbatim when API_MODE is offline", async () => {
+    it("serves the bundled fixture when API_MODE is offline", async () => {
       vi.stubEnv("API_MODE", "offline");
       const req = new NextRequest(`http://localhost${route.path}`);
       const res = await route.GET(req);
       const data = await res.json();
 
       expect(res.status).toBe(200);
-      expect(data).toEqual(route.loadFixture());
+      if (route.paginated) {
+        const fixture = route.loadFixture() as { total: number; items: unknown[] };
+        expect(data).toEqual({
+          total: fixture.total,
+          limit: 50,
+          offset: 0,
+          items: fixture.items.slice(0, 50),
+        });
+      } else {
+        expect(data).toEqual(route.loadFixture());
+      }
       expect(res.headers.get("X-Data-Source")).toBeNull();
     });
 
