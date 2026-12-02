@@ -27,7 +27,7 @@ knot-shore-portal                     ->  this repo
 **Where the logic lives.** Anomaly detection does not happen in the portal. Every flag, threshold and severity comes from the ETL through the API, and so does the detection-quality report. Aggregation does happen here. The shapers in `lib/` turn the API's store-day and department-day rows into:
 
 - KPI totals
-- average labor and margin percentages
+- labor and margin percentages (margin is weighted by net sales, as in the warehouse)
 - period-over-period and year-over-year deltas
 - store and department rankings
 - trade-area summaries
@@ -88,7 +88,7 @@ The footer reads "Live Data". If a call to the API fails, the portal shows the f
 
 | Mode | Page fetchers | `/api/*` route handlers |
 |---|---|---|
-| `offline` (default) | import `fixtures/*.json` directly, so pages are prerendered at build time | serve the matching fixture |
+| `offline` (default) | import `fixtures/*.json` directly, so pages are prerendered at build time | answer from the matching fixture; the paginated routes apply `limit` (1 to 200, default 50), `offset` and the API's filters and return the API's `{ total, limit, offset, items }` envelope |
 | `online` | call the portal's own `/api/*` routes, paging through the API's 200-row limit | proxy `API_BASE_URL` |
 
 In online mode a route handler relays the API's status and body unchanged; a 400 for an inverted date range or a 422 is the caller's error. It serves the fixture instead, marked with `X-Data-Source: fallback`, only when the upstream cannot be reached, returns something other than JSON, or takes longer than `API_TIMEOUT_MS`. `/api/health` never falls back: it returns a 503 body that says the upstream is unreachable.
@@ -202,10 +202,16 @@ Not tested: chart rendering, browser end-to-end flows and visual regressions.
 
 **Docker.** The `Dockerfile` builds Next.js standalone output on `node:22-alpine` with pnpm 9.15.9 and runs it as a non-root user. The orchestration repo's compose stack uses this image.
 
+The mode is chosen when the image is built, because offline mode prerenders pages from the fixtures at build time. `API_MODE` is a build argument and defaults to `offline`. An image built in offline mode keeps serving the demo pages whatever `API_MODE` it is started with, so build the online image with the argument:
+
 ```bash
+# offline demo image
 docker build -t knot-shore-portal .
 docker run --rm -p 3000:3000 knot-shore-portal
-docker run --rm -p 3000:3000 -e API_MODE=online -e API_BASE_URL=http://api:8000 knot-shore-portal
+
+# image that proxies an API
+docker build --build-arg API_MODE=online -t knot-shore-portal:online .
+docker run --rm -p 3000:3000 -e API_BASE_URL=http://api:8000 knot-shore-portal:online
 ```
 
 `scripts/smoke_test_container.sh` builds the image, starts it in offline mode, waits for `/api/health` and calls four endpoints.
@@ -216,7 +222,7 @@ Every setting is listed in [.env.example](.env.example).
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `API_MODE` | `offline` | `offline` serves the bundled fixtures; `online` proxies the API. |
+| `API_MODE` | `offline` | `offline` serves the bundled fixtures; `online` proxies the API. Also a Docker build argument, see Deployment. |
 | `API_BASE_URL` | `http://localhost:8000` | Upstream API, online mode only. |
 | `API_TIMEOUT_MS` | `10000` | How long a proxied call may take before the fixture fallback is served. |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`. |
