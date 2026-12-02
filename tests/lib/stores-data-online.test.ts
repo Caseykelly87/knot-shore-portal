@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { fetchStoresIndexData } from "@/lib/stores-index-data";
 import { fetchStoreData } from "@/lib/store-data";
 import { NotFoundError } from "@/lib/errors";
-import { API_BASE, sampleRoutes, stubApi } from "../support/summary-samples";
+import { API_BASE, sampleRoutes, storeSummary, stubApi } from "../support/summary-samples";
 
 beforeEach(() => {
   vi.stubEnv("API_MODE", "online");
@@ -10,6 +10,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -53,7 +54,7 @@ describe("fetchStoreData in online mode", () => {
 
     const data = await fetchStoreData(2);
 
-    expect(api.calls.map((c) => c.url)).toEqual([
+    expect(api.calls.map((c) => c.url).sort()).toEqual([
       `${API_BASE}/dim-stores`,
       `${API_BASE}/summary/stores/2`,
     ]);
@@ -85,12 +86,39 @@ describe("fetchStoreData in online mode", () => {
     expect(data.freshness.dataThrough).toBe("2026-03-31");
   });
 
-  it("answers an id missing from the dimension with not found, without a per-store request", async () => {
+  it("answers an id missing from the dimension with not found", async () => {
     const api = stubApi();
     vi.stubGlobal("fetch", api.fetchMock);
 
     await expect(fetchStoreData(99)).rejects.toBeInstanceOf(NotFoundError);
-    expect(api.calls.map((c) => c.url)).toEqual([`${API_BASE}/dim-stores`]);
+  });
+
+  it("answers not found when the dimension lacks the id even if the summary answers", async () => {
+    const routes = sampleRoutes();
+    routes["/summary/stores/9"] = { ...storeSummary, store: { ...storeSummary.store, store_id: 9 } };
+    vi.stubGlobal("fetch", stubApi(routes).fetchMock);
+
+    await expect(fetchStoreData(9)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("requests the dimension and the store summary at the same time", async () => {
+    vi.useFakeTimers();
+    const api = stubApi();
+    vi.stubGlobal(
+      "fetch",
+      (input: string, init?: RequestInit) =>
+        new Promise<Response>((resolve) => setTimeout(() => resolve(api.fetchMock(input, init)), 3000)),
+    );
+
+    let done = false;
+    const pending = fetchStoreData(2).then((d) => {
+      done = true;
+      return d;
+    });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(done).toBe(true);
+    expect((await pending).freshness.source).toBe("database");
+    vi.useRealTimers();
   });
 
   it.each([404, 422])("treats a %i from the store summary as not found", async (status) => {

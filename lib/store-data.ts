@@ -3,11 +3,12 @@
  * drilldown page at /stores/[id].
  *
  * Offline, shapeStoreData() composes the view model from the bundled
- * fixtures. Online, fetchStoreData(storeId) first checks the id against
- * the store dimension (one cached request shared by every store page),
- * so an unknown id is a 404 without a per-store request, then reads the
- * API's /summary/stores/{id}, which shapeStoreSummary() maps onto the
- * same view model.
+ * fixtures. Online, fetchStoreData(storeId) reads the store dimension
+ * (one cached request shared by every store page) and the API's
+ * /summary/stores/{id} in parallel; the page is a 404 unless the id is in
+ * the dimension and has a summary. shapeStoreSummary() maps the summary
+ * onto the same view model. An error answer is never cached, so unknown
+ * ids cannot fill the cache.
  *
  * The yoy alignment is by month-day (e.g., 'Jul 1') rather than absolute
  * date, so the prior-year line in the chart sits directly under the
@@ -347,17 +348,20 @@ export function shapeStoreSummary(summary: StoreSummaryPayload): StoreView {
 export async function fetchStoreData(storeId: number): Promise<StoreData> {
   return loadPageData("store", {
     online: async (budget) => {
-      const dimStores = await fetchUpstreamJson<Array<{ store_id: number }>>("/dim-stores", budget, {
-        validate: validateDimStores,
-      });
+      // Both at once, so a slow API costs one round trip, not two. The
+      // id must be in the store dimension as well as have a summary.
+      const [dimStores, summary] = await Promise.all([
+        fetchUpstreamJson<Array<{ store_id: number }>>("/dim-stores", budget, {
+          validate: validateDimStores,
+        }),
+        fetchUpstreamJson<StoreSummaryPayload>(`/summary/stores/${storeId}`, budget, {
+          entity: true,
+          validate: validateStoreSummary,
+        }),
+      ]);
       if (!dimStores.some((s) => s.store_id === storeId)) {
         throw new NotFoundError(`Store ${storeId} not found in dim_stores`);
       }
-      const summary = await fetchUpstreamJson<StoreSummaryPayload>(
-        `/summary/stores/${storeId}`,
-        budget,
-        { entity: true, validate: validateStoreSummary },
-      );
       return { ...shapeStoreSummary(summary), freshness: freshnessFromApi(summary.freshness) };
     },
     offline: async (freshness) => {
