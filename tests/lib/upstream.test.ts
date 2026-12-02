@@ -109,4 +109,49 @@ describe("fetchUpstreamJson", () => {
     await vi.advanceTimersByTimeAsync(7000);
     await outcome;
   });
+
+  describe("a busy database (503 with Retry-After)", () => {
+    function busy(): Response {
+      return new Response(JSON.stringify({ detail: "The database is busy. Retry shortly." }), {
+        status: 503,
+        headers: { "Retry-After": "5" },
+      });
+    }
+
+    it("waits as asked and retries once when the budget allows it", async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi.fn().mockResolvedValueOnce(busy()).mockResolvedValueOnce(json({ ok: 2 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = fetchUpstreamJson("/summary/stores", createUpstreamBudget(7000));
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(pending).resolves.toEqual({ ok: 2 });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("fails at once, without waiting, when the wait would not fit the budget", async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi.fn().mockResolvedValue(busy());
+      vi.stubGlobal("fetch", fetchMock);
+      const budget = createUpstreamBudget(7000);
+      await vi.advanceTimersByTimeAsync(2000);
+
+      await expect(fetchUpstreamJson("/x", budget)).rejects.toThrow("answered 503");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("retries only once", async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi.fn().mockImplementation(async () => busy());
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = fetchUpstreamJson("/x", createUpstreamBudget(7000));
+      const outcome = expect(pending).rejects.toBeInstanceOf(UpstreamError);
+      await vi.advanceTimersByTimeAsync(5000);
+      await outcome;
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+  });
 });

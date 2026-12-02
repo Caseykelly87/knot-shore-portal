@@ -82,4 +82,26 @@ describe.each(PAGES)("%s page loader", (_name, load, expected) => {
     expect(settled).toBe(true);
     expect(hang.mock.calls.length).toBeLessThanOrEqual(MAX_UPSTREAM_REQUESTS_PER_PAGE);
   });
+
+  it("keeps to the request limit and the budget against a busy database", async () => {
+    vi.useFakeTimers();
+    const busy = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ detail: "The database is busy. Retry shortly." }), {
+          status: 503,
+          headers: { "Retry-After": "5" },
+        }),
+    );
+    vi.stubGlobal("fetch", busy);
+
+    let settled = false;
+    const pending = load().finally(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(PAGE_UPSTREAM_BUDGET_MS);
+    await pending;
+
+    expect(settled).toBe(true);
+    expect(busy.mock.calls.length).toBeLessThanOrEqual(MAX_UPSTREAM_REQUESTS_PER_PAGE);
+  });
 });
