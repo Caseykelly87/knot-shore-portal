@@ -118,6 +118,19 @@ describe("POST /api/revalidate", () => {
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
+  it("waits while a pipeline run is still in progress", async () => {
+    // Pages rendered now would cache a half-loaded day until the next call.
+    const running = {
+      ...freshness("database"),
+      last_run: { run_id: 9, status: "running", started_at: "2026-12-02T11:00:00+00:00", finished_at: null },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(running))));
+    const res = await POST(request(`Bearer ${SECRET}`));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ revalidated: false, reason: "run_in_progress" });
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
   it("revalidates without asking the API in offline mode", async () => {
     vi.stubEnv("API_MODE", "offline");
     const fetchMock = vi.fn();

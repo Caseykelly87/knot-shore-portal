@@ -16,8 +16,11 @@
  *   fixtures instead of its database, the tag is left alone (502 or
  *   409) and the cached pages keep being served: Next drops a page as
  *   soon as its tag is revalidated, so revalidating into an outage
- *   would replace good pages with fallback ones. The same request also
- *   wakes an API that has scaled to zero before pages are rendered.
+ *   would replace good pages with fallback ones. While the latest
+ *   pipeline run is still "running" it also answers 409, because pages
+ *   rendered then would cache a half-loaded day until the next call. The
+ *   same request also wakes an API that has scaled to zero before pages
+ *   are rendered.
  *
  * Neither the secret nor the Authorization header is logged or echoed.
  */
@@ -91,6 +94,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       logger.warn({ event: "revalidate", outcome: "upstream_serving_fixtures" }, "cached pages kept");
       return NextResponse.json(
         { revalidated: false, reason: "upstream_serving_fixtures" },
+        { status: 409 },
+      );
+    }
+    if (freshness.last_run?.status === "running") {
+      logger.info({ event: "revalidate", outcome: "run_in_progress" }, "cached pages kept");
+      return NextResponse.json(
+        { revalidated: false, reason: "run_in_progress" },
         { status: 409 },
       );
     }
