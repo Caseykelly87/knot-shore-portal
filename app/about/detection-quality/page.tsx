@@ -14,9 +14,8 @@ export const metadata = {
     "What the detection layer is measured on, what it is not, and the regression floor for the rules that can be scored against the sim engine's injected anomalies.",
 };
 
-// Rendered on every request so the verdict reflects the latest
-// detection_quality.json the API is serving (live or bundled).
-export const dynamic = "force-dynamic";
+// Cached like the data pages: the report is read under the shared data
+// tag, so the revalidate route refreshes it with them.
 
 export default async function DetectionQualityPage() {
   const data = await fetchDetectionQuality();
