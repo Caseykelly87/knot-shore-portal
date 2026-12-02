@@ -68,11 +68,10 @@ describe("queryOfflineRows", () => {
     "offset=-1",
     "offset=100001",
     "store_id=0",
-    "store_id=9",
     "start_date=2025-13-01",
     "end_date=2025-02-30",
     "end_date=yesterday",
-    "department_id=11",
+    "department_id=0",
     "severity_level=fatal",
     "rule_id=nope",
   ])("answers %s with a 422 listing the field", (query) => {
@@ -82,6 +81,15 @@ describe("queryOfflineRows", () => {
     expect(detail[0].loc[0]).toBe("query");
     expect(query.startsWith(detail[0].loc[1])).toBe(true);
   });
+
+  it.each(["store_id=9", "department_id=11", "store_id=123456"])(
+    "answers an unknown id (%s) with an empty page, as the API does",
+    (query) => {
+      const r = queryOfflineRows(rows, q(query), ALL);
+      expect(r.status).toBe(200);
+      expect(r.body).toMatchObject({ total: 0, items: [] });
+    },
+  );
 
   it("answers an inverted date range with the API's 400", () => {
     const r = queryOfflineRows(rows, q("start_date=2025-02-01&end_date=2025-01-01"));

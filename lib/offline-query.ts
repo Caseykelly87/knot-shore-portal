@@ -11,8 +11,9 @@
  *     must be 0 to 100000.
  *   - start_date and end_date are inclusive YYYY-MM-DD bounds; a start
  *     after the end is a 400.
- *   - store_id is 1 to 8, department_id 1 to 10; severity_level and
- *     rule_id take the values the API lists.
+ *   - store_id and department_id are any positive integer; an id with no
+ *     rows gives an empty page, not an error. severity_level and rule_id
+ *     take the values the API lists.
  *   - A value that fails those checks is a 422 with a `detail` list.
  *   - Unknown parameters are ignored.
  *
@@ -114,9 +115,9 @@ export function queryOfflineRows<T extends Row>(
   const problems: Problem[] = [];
   const startDate = dateParam(params, "start_date", problems);
   const endDate = dateParam(params, "end_date", problems);
-  const storeId = intParam(params, "store_id", 1, 8, problems);
+  const storeId = intParam(params, "store_id", 1, Number.MAX_SAFE_INTEGER, problems);
   const departmentId = options.departmentId
-    ? intParam(params, "department_id", 1, 10, problems)
+    ? intParam(params, "department_id", 1, Number.MAX_SAFE_INTEGER, problems)
     : null;
   const severityLevel = options.severityLevel
     ? enumParam(params, "severity_level", SEVERITY_LEVELS, problems)
