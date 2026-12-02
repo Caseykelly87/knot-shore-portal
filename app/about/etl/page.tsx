@@ -164,7 +164,7 @@ export default function EtlPage() {
               <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <th className="py-2 pr-4 font-medium">Rule</th>
                 <th className="py-2 px-4 font-medium">Statistic</th>
-                <th className="py-2 pl-4 font-medium">Band</th>
+                <th className="py-2 pl-4 font-medium">Band fitted on 2024 to 2025</th>
               </tr>
             </thead>
             <tbody>
@@ -179,7 +179,12 @@ export default function EtlPage() {
           </table>
         </div>
         <p className="text-sm text-muted-foreground">
-          Profile bands are listed suburban-family, urban-dense, value-market.
+          Profile bands are listed suburban-family, urban-dense, value-market. These are the
+          bands derived from the 2024 to 2025 reference window, the ones its flags and the
+          detection evaluation use. If a band is revised, the revision applies from its
+          effective date, and each flag is judged by the band in force on its own date. Every
+          flag row carries the band edges it was checked against, and those are what the
+          exceptions page and the store drilldowns show, so they stay right across revisions.
         </p>
         <p>
           The other three read the department grain and flag a store-day:{" "}
