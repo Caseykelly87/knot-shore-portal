@@ -5,7 +5,7 @@ import { fetchStoreData } from "@/lib/store-data";
 import { fetchDepartmentsIndexData } from "@/lib/departments-index-data";
 import { fetchDepartmentData } from "@/lib/department-data";
 import { fetchExceptionsData } from "@/lib/exceptions-data-server";
-import { fetchDetectionQuality } from "@/lib/detection-quality-data";
+import { fetchDetectionQualityPage } from "@/lib/detection-quality-data";
 import { loadDetectionQualityFixture } from "@/lib/fixture-loader";
 import { DATA_CACHE_TAG } from "@/lib/upstream";
 import { PAGE_UPSTREAM_BUDGET_MS } from "@/lib/api-mode";
@@ -27,7 +27,7 @@ const PAGES: Array<[string, () => Promise<unknown>, number]> = [
   ["departments index", () => fetchDepartmentsIndexData(), 2],
   ["department drilldown", () => fetchDepartmentData(3), 1],
   ["exceptions", () => fetchExceptionsData(), 1],
-  ["detection quality", () => fetchDetectionQuality(), 1],
+  ["detection quality", () => fetchDetectionQualityPage(), 2],
 ];
 
 function routes(): Record<string, unknown> {

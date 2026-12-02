@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { fetchDetectionQuality } from "@/lib/detection-quality-data";
-import { countWord, formatCount, formatPercent } from "@/lib/formatters";
+import { fetchDetectionQualityPage } from "@/lib/detection-quality-data";
+import { countWord, formatCount, formatIsoDate, formatPercent } from "@/lib/formatters";
+import type { PageFreshness } from "@/lib/data-source-state";
 import { ruleLabel } from "@/lib/rule-catalog";
 import type {
   DetectionQuality,
@@ -18,7 +19,7 @@ export const metadata = {
 // tag, so the revalidate route refreshes it with them.
 
 export default async function DetectionQualityPage() {
-  const data = await fetchDetectionQuality();
+  const { report: data, freshness } = await fetchDetectionQualityPage();
 
   const kinds = data.scope.injected_anomaly_types;
   const scored = Object.entries(data.scored_rules);
@@ -55,6 +56,8 @@ export default async function DetectionQualityPage() {
           other rules flag when there is nothing injected for them to find.
         </p>
       </header>
+
+      <EvaluationWindow window={data.scope.window ?? null} freshness={freshness} />
 
       {data.scope.limits && (
         <section
@@ -512,5 +515,32 @@ function SummaryRow({
       <td className="py-2 px-4 text-right tabular-nums">{training}</td>
       <td className="py-2 px-4 text-right tabular-nums border-l border-border/50">{holdout}</td>
     </tr>
+  );
+}
+
+/**
+ * The report evaluates the frozen reference window and the daily
+ * pipeline does not refresh it, while the other pages grow with the
+ * data. Say so, with the dates.
+ */
+function EvaluationWindow({
+  window,
+  freshness,
+}: {
+  window: { start: string; end: string } | null;
+  freshness: PageFreshness;
+}) {
+  const span = window
+    ? `the fixed reference window, ${formatIsoDate(window.start)} to ${formatIsoDate(window.end)}`
+    : "the fixed reference window";
+  const runsPast =
+    window !== null && freshness.dataThrough !== null && freshness.dataThrough > window.end;
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="evaluation-window">
+      This evaluation covers {span}. It is not refreshed by the daily pipeline.
+      {runsPast
+        ? ` Sales and flags on the other pages run through ${formatIsoDate(freshness.dataThrough!)}, so they include dates this evaluation does not cover.`
+        : ""}
+    </p>
   );
 }
