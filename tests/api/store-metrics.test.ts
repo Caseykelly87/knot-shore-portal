@@ -83,8 +83,8 @@ describe("store-metrics route handler", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Data-Source")).toBe("fallback");
-    // The fallback body is the whole bundled fixture; fetchPaginated
-    // recognises the fallback header and takes it as the full result.
+    // The fallback body is the whole bundled fixture, marked by the
+    // X-Data-Source header so an external caller can tell.
     expect(data).toEqual(loadStoreMetricsFixture());
   });
 });
