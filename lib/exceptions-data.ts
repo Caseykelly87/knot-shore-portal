@@ -5,7 +5,7 @@
  * This module is pure (no server-only imports). The server-only
  * fetchExceptionsData lives in lib/exceptions-data-server.ts so that
  * client components can import shapeExceptionsData, applyFilters, and
- * the type definitions without pulling in next/headers.
+ * the type definitions without pulling in server-only modules.
  *
  * Filtering happens client-side via applyFilters; the dataset is a few
  * hundred rows, small enough that re-filtering on every keystroke is

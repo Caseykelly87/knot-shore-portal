@@ -1,0 +1,50 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { DataFreshness } from "@/components/DataFreshness";
+import type { PageFreshness } from "@/lib/data-source-state";
+
+function renderWith(freshness: PageFreshness) {
+  render(<DataFreshness freshness={freshness} />);
+  return screen.getByTestId("data-freshness");
+}
+
+describe("DataFreshness", () => {
+  it("names the live database and the data-through date", () => {
+    const el = renderWith({ source: "database", dataThrough: "2026-12-01", stale: false, portalReason: null });
+    expect(el).toHaveTextContent("Source: Live database");
+    expect(el).toHaveTextContent("Data through Dec 1, 2026");
+    expect(el).toHaveAttribute("data-source", "database");
+    expect(el).toHaveAttribute("data-through", "2026-12-01");
+    expect(screen.queryByText(/stale/i)).toBeNull();
+  });
+
+  it("shows a stale badge when the API says the data is stale", () => {
+    const el = renderWith({ source: "database", dataThrough: "2026-11-25", stale: true, portalReason: null });
+    expect(screen.getByText("Stale")).toBeInTheDocument();
+    expect(el).toHaveAttribute("data-stale", "true");
+  });
+
+  it("says the API is serving its own fixtures", () => {
+    const el = renderWith({ source: "api-fixture", dataThrough: "2025-12-31", stale: false, portalReason: null });
+    expect(el).toHaveTextContent("Source: API fixtures");
+    expect(el).toHaveTextContent(/database is not available/i);
+  });
+
+  it("says the page fell back to the portal fixtures because the API failed", () => {
+    const el = renderWith({ source: "portal-fixture", dataThrough: "2025-12-31", stale: false, portalReason: "upstream_failed" });
+    expect(el).toHaveTextContent("Source: Portal fixtures");
+    expect(el).toHaveTextContent(/could not be reached/i);
+  });
+
+  it("describes offline mode as the bundled demo data", () => {
+    const el = renderWith({ source: "portal-fixture", dataThrough: "2025-12-31", stale: false, portalReason: "offline" });
+    expect(el).toHaveTextContent("Source: Portal fixtures");
+    expect(el).toHaveTextContent(/demo mode/i);
+    expect(el).not.toHaveTextContent(/could not be reached/i);
+  });
+
+  it("copes with no data-through date", () => {
+    const el = renderWith({ source: "database", dataThrough: null, stale: false, portalReason: null });
+    expect(el).toHaveTextContent("No data loaded yet");
+  });
+});

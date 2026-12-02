@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { fetchDetectionQuality } from "@/lib/detection-quality-data";
-import { countWord, formatCount, formatPercent } from "@/lib/formatters";
+import { fetchDetectionQualityPage } from "@/lib/detection-quality-data";
+import { countWord, formatCount, formatIsoDate, formatPercent } from "@/lib/formatters";
+import type { PageFreshness } from "@/lib/data-source-state";
 import { ruleLabel } from "@/lib/rule-catalog";
 import type {
   DetectionQuality,
@@ -8,18 +9,21 @@ import type {
   DetectionQualityUnscoredRule,
 } from "@/lib/types";
 
+// Rendered again at least hourly from the cached API results (no API
+// call), like the data pages.
+export const revalidate = 3600;
+
 export const metadata = {
   title: "Detection quality | Knot Shore Portal",
   description:
     "What the detection layer is measured on, what it is not, and the regression floor for the rules that can be scored against the sim engine's injected anomalies.",
 };
 
-// Rendered on every request so the verdict reflects the latest
-// detection_quality.json the API is serving (live or bundled).
-export const dynamic = "force-dynamic";
+// Cached like the data pages: the report is read under the shared data
+// tag, so the revalidate route refreshes it with them.
 
 export default async function DetectionQualityPage() {
-  const data = await fetchDetectionQuality();
+  const { report: data, freshness } = await fetchDetectionQualityPage();
 
   const kinds = data.scope.injected_anomaly_types;
   const scored = Object.entries(data.scored_rules);
@@ -56,6 +60,8 @@ export default async function DetectionQualityPage() {
           other rules flag when there is nothing injected for them to find.
         </p>
       </header>
+
+      <EvaluationWindow window={data.scope.window ?? null} freshness={freshness} />
 
       {data.scope.limits && (
         <section
@@ -513,5 +519,37 @@ function SummaryRow({
       <td className="py-2 px-4 text-right tabular-nums">{training}</td>
       <td className="py-2 px-4 text-right tabular-nums border-l border-border/50">{holdout}</td>
     </tr>
+  );
+}
+
+/**
+ * The report evaluates the frozen reference window and the daily
+ * pipeline does not refresh it, while the other pages grow with the
+ * data. Say so, with the dates.
+ */
+function EvaluationWindow({
+  window,
+  freshness,
+}: {
+  window: { start: string; end: string } | null;
+  freshness: PageFreshness;
+}) {
+  const span = window
+    ? `the fixed reference window, ${formatIsoDate(window.start)} to ${formatIsoDate(window.end)}`
+    : "the fixed reference window";
+  const runsPast =
+    window !== null && freshness.dataThrough !== null && freshness.dataThrough > window.end;
+  return (
+    <p
+      className="text-sm text-muted-foreground"
+      data-testid="evaluation-window"
+      data-source={freshness.source}
+      data-through={freshness.dataThrough ?? ""}
+    >
+      This evaluation covers {span}. It is not refreshed by the daily pipeline.
+      {runsPast
+        ? ` Sales and flags on the other pages run through ${formatIsoDate(freshness.dataThrough!)}, so they include dates this evaluation does not cover.`
+        : ""}
+    </p>
   );
 }

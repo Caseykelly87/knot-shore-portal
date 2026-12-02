@@ -4,9 +4,18 @@ import type { DetectionQuality } from "@/lib/types";
 import { loadDetectionQualityFixture } from "@/lib/fixture-loader";
 import { ruleLabel } from "@/lib/rule-catalog";
 
-vi.mock("@/lib/detection-quality-data", () => ({
-  fetchDetectionQuality: vi.fn(),
-}));
+vi.mock("@/lib/detection-quality-data", async () => {
+  const fetchDetectionQuality = vi.fn();
+  return {
+    fetchDetectionQuality,
+    // The page reads the report with the data-through date; these tests
+    // vary the report, so the page wrapper delegates to the mock above.
+    fetchDetectionQualityPage: async () => ({
+      report: await fetchDetectionQuality(),
+      freshness: { source: "portal-fixture", dataThrough: "2025-12-31", stale: false, portalReason: "offline" },
+    }),
+  };
+});
 
 import { fetchDetectionQuality } from "@/lib/detection-quality-data";
 import DetectionQualityPage from "@/app/about/detection-quality/page";

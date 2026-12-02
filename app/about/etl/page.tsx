@@ -164,7 +164,7 @@ export default function EtlPage() {
               <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <th className="py-2 pr-4 font-medium">Rule</th>
                 <th className="py-2 px-4 font-medium">Statistic</th>
-                <th className="py-2 pl-4 font-medium">Band</th>
+                <th className="py-2 pl-4 font-medium">Band fitted on 2024 to 2025</th>
               </tr>
             </thead>
             <tbody>
@@ -179,7 +179,15 @@ export default function EtlPage() {
           </table>
         </div>
         <p className="text-sm text-muted-foreground">
-          Profile bands are listed suburban-family, urban-dense, value-market.
+          Profile bands are listed suburban-family, urban-dense, value-market. These are the
+          bands derived from the 2024 to 2025 reference window, the ones its flags and the
+          detection evaluation use. Bands can be revised from a date on (
+          <a href="#threshold-revisions" className="underline hover:text-foreground">
+            revisions
+          </a>
+          ), and each row is judged by the bands in force on its own business date. Every flag
+          row carries the band edges it was checked against, and those are what the exceptions
+          page and the store drilldowns show.
         </p>
         <p>
           The other three read the department grain and flag a store-day:{" "}
@@ -213,6 +221,44 @@ export default function EtlPage() {
           and $1 sits below its smallest injected breach of $50. The bands carry no day-of-week
           or seasonal adjustment, and they were fitted to this sim; real retail data would need
           its own derivation.
+        </p>
+      </section>
+
+      <section className="space-y-4" id="threshold-revisions">
+        <h2 className="text-2xl font-semibold tracking-tight">Threshold revisions</h2>
+        <p>
+          The rules config (<code className={code}>revisions</code> in{" "}
+          <code className={code}>config/detection_rules.yaml</code>) can change band thresholds
+          from a date on. 2024 and 2025 keep the bands above, so every canonical file is
+          unchanged. One revision exists, effective 2026-01-01, for three rules:
+        </p>
+        <ul className="list-disc list-outside pl-5 space-y-1">
+          <li>
+            <code className={code}>gross_margin_band</code>, regular rows: [0.259, 0.541] (was
+            [0.262, 0.548]); the promotion band stays.
+          </li>
+          <li>
+            <code className={code}>avg_ticket_band</code>: $40.35 ± 6.5%, $29.71 ± 5.3%, $33.74 ±
+            6.1% (was $38.97 ± 7.0%, $28.71 ± 7.3%, $32.74 ± 7.5%).
+          </li>
+          <li>
+            <code className={code}>labor_pct_band</code>: 0.1135 ± 0.0067, 0.1251 ± 0.0070,
+            0.1302 ± 0.0081 (was 0.1106 ± 0.0085, 0.1211 ± 0.0091, 0.1260 ± 0.0108).
+          </li>
+        </ul>
+        <p>
+          Why: the sim moves prices, margins and labor cost with the real BLS series in its
+          bundled economic fixture, and from January 2026 those series left the range the bands
+          were fitted on. Cereals and bakery CPI rose 1.34% from December 2025 to January 2026,
+          which put center-store margin just under the regular floor, so almost every clean
+          store-day got a margin flag; food-at-home CPI and average hourly earnings pushed
+          baskets and labor share above their bands. The new bands use the same clean-day 0.1%
+          tail method on 2026-01-01 to 2026-11-30 of the seed-42 output. Over those months the
+          clean-day margin flags fall from 1,914 to 0, ticket from 109 to 5 and labor from 30 to
+          6, and the scored rules still find every injected anomaly. Eleven months is a short
+          window: on the holdout seed the ticket band fires on 0.75% of clean store-days, above
+          the 0.2% the method aims at. The detection-quality report still covers only the
+          frozen 2024 to 2025 window. The ETL README has the full table and the commands.
         </p>
       </section>
 
@@ -292,14 +338,53 @@ export default function EtlPage() {
         </p>
       </section>
 
+      <section className="space-y-4" id="warehouse">
+        <h2 className="text-2xl font-semibold tracking-tight">The dbt warehouse</h2>
+        <p>
+          <code className={code}>warehouse/</code> is a dbt project that runs on Postgres over
+          the <code className={code}>grocery</code> landing tables the ETL&apos;s database load
+          writes. Four staging views rename and type them (the department view also keeps one
+          copy of each of the sim&apos;s exact duplicate rows), with a seed listing which rules
+          are scored. Seven mart tables sit on top: a per-department summary over the loaded
+          window and per month, each store-day with its store and flag counts, a store
+          dimension, a fiscal date dimension with the sim&apos;s 4-4-5 calendar, each store-day
+          with its trailing 28-day average sales, department net sales and sales-weighted gross
+          margin per fiscal period, and anomaly flags per rule, store and month. Seven singular
+          tests state business rules, for example that department sales add up to store sales
+          on every store-day except those flagged{" "}
+          <code className={code}>department_reconciliation</code>, alongside the generic
+          uniqueness, null and relationship tests. CI runs{" "}
+          <code className={code}>dbt build</code> against a Postgres service in its own job.
+        </p>
+        <p>
+          The API reads one mart, <code className={code}>marts.department_summary</code>, when
+          it covers the latest loaded date, and computes the same figures from the landing
+          tables otherwise; nothing else depends on the warehouse, and every table can be
+          rebuilt with <code className={code}>dbt build</code>. It is separate from the macro
+          pipeline, whose marts are built by <code className={code}>src/marts.py</code>.
+        </p>
+      </section>
+
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          pytest on Python 3.12 with a 90% coverage floor in CI. No test makes a network call or
-          opens a live database: HTTP is stubbed and the warehouse tests run real SQL on
-          in-memory SQLite, so Postgres-only paths are not covered. Grocery tests cover each
-          data quality rule, each detection rule&apos;s edges, the promotion join, the atomic
-          publish and the check that fresh detection equals the committed flags.
+          pytest on Python 3.12 with a 90% coverage floor in CI, plus ruff and mypy. HTTP is
+          stubbed, so no test calls FRED, BLS or ERS. Most macro warehouse tests run real SQL on
+          in-memory SQLite. A second set,{" "}
+          <code className={code}>tests/test_load_postgres.py</code>, runs the macro load and
+          mart build on a real PostgreSQL 16 server: schema creation, NULLs through psycopg2,
+          the text-to-date cast in staging, upserts and in-place revisions, and rebuilding the
+          marts over rows that are already there. CI starts the server as a service and sets{" "}
+          <code className={code}>TEST_DATABASE_URL</code>; without it those tests skip, and
+          the database name must end in <code className={code}>_test</code> or start with{" "}
+          <code className={code}>test_</code> because they drop the warehouse schemas. The
+          grocery pipeline also writes the Postgres landing tables (a frozen-window load, date
+          ranges and the daily run of every missing date), and{" "}
+          <code className={code}>tests/test_grocery_load_postgres.py</code> and{" "}
+          <code className={code}>tests/test_migrations_postgres.py</code> run that load and the
+          schema migrations on the same PostgreSQL 16 service. Grocery tests cover each data quality rule, each detection rule&apos;s
+          edges, the promotion join, the atomic publish and the check that fresh detection
+          equals the committed flags. The dbt project described above has its own CI job.
         </p>
       </section>
 

@@ -1,32 +1,24 @@
 import { getApiMode } from "@/lib/api-mode";
-import { wasFallbackUsed } from "@/lib/data-source-state";
 
-type IndicatorState = "demo" | "live" | "live-fallback";
-
-function resolveState(): IndicatorState {
-  if (getApiMode() !== "online") return "demo";
-  return wasFallbackUsed() ? "live-fallback" : "live";
-}
-
+/**
+ * The portal's configured mode, shown in the footer of every page. It
+ * does not say where a page's data came from: the root layout renders
+ * before the page has read its data. Each data page states its own
+ * source, data-through date and any fallback with DataFreshness.
+ */
 export function ModeIndicator() {
-  const state = resolveState();
-  const label =
-    state === "demo"
-      ? "Demo Mode"
-      : state === "live-fallback"
-        ? "Live Data (Fallback)"
-        : "Live Data";
-  const colorClasses =
-    state === "live"
-      ? "bg-brand-kelp-green/10 text-brand-kelp-green border-brand-kelp-green/30"
-      : "bg-severity-warning/10 text-severity-warning-strong border-severity-warning/30";
-  const dotClasses =
-    state === "live" ? "bg-brand-kelp-green" : "bg-severity-warning";
+  const live = getApiMode() === "online";
+  const label = live ? "Live Mode" : "Demo Mode";
+  const colorClasses = live
+    ? "bg-brand-kelp-green/10 text-brand-kelp-green border-brand-kelp-green/30"
+    : "bg-severity-warning/10 text-severity-warning-strong border-severity-warning/30";
+  const dotClasses = live ? "bg-brand-kelp-green" : "bg-severity-warning";
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${colorClasses}`}
       data-testid="mode-indicator"
-      aria-label={`Data source: ${label}`}
+      aria-label={`Portal mode: ${label}. Each data page states its own data source.`}
+      title="Each data page states its own data source"
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotClasses}`} />
       {label}

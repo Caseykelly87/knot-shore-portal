@@ -72,9 +72,12 @@ export default function ApiPage() {
           hit the endpoints directly.
         </p>
         <p>
-          The grocery side reads five files: four parquet files and the detection-quality
-          JSON. Each is cached in memory under its path, modification time and size, so a file
-          rewritten in place is read again on the next request. The macro side reads the
+          The grocery side reads Postgres when{" "}
+          <code className="bg-muted px-1 rounded">DATABASE_URL</code> is set and the landing
+          tables have rows, and otherwise five files: four parquet files and the
+          detection-quality JSON (which it always reads from the file). Each file is cached in
+          memory under its path, modification time and size, so a file rewritten in place is
+          read again on the next request. The macro side reads the
           ETL&apos;s Postgres marts through SQLAlchemy and is optional: without database
           settings the macro endpoints answer 503 and everything else works. Both sides share
           one FastAPI app for middleware, logging and metrics.
@@ -148,9 +151,13 @@ export default function ApiPage() {
   "version": "1.0.0",
   "grocery_pipeline": {
     "status": "healthy" | "unavailable",
-    "mode": "live" | "fixture" | "mixed",
-    "files": {
-      "store_daily_metrics": { "source": "live" | "fixture", "readable": true },
+    "mode": "database" | "live" | "fixture" | "mixed",
+    "reason": null | "not_configured" | "unreachable" | "empty",
+    "data_through": "2025-12-31",
+    "last_run": null | { "run_id", "status", "started_at", "finished_at" },
+    "stale": false,
+    "datasets": {
+      "store_daily_metrics": { "source": "database" | "live" | "fixture", "readable": true, "data_through": "2025-12-31" },
       "department_daily_metrics": { ... },
       "anomaly_flags": { ... },
       "dim_stores": { ... },
@@ -167,9 +174,21 @@ export default function ApiPage() {
           &quot;Readable&quot; is a cheap probe: the parquet footer parses, or the JSON does.
           The portal&apos;s own <code className="bg-muted px-1 rounded">/api/health</code>{" "}
           relays this body in online mode. In offline mode, which is what the public deployment
-          runs, it serves a hand-written body of the same shape: every file from a fixture and
-          readable, and the macro pipeline <code className="bg-muted px-1 rounded">not_configured</code>{" "}
+          runs, it serves a hand-written body of the same shape: every data set from a fixture
+          and readable, and the macro pipeline <code className="bg-muted px-1 rounded">not_configured</code>{" "}
           because the portal never reads macro data.
+        </p>
+        <p>
+          For the live pipeline the API also has a database mode: when{" "}
+          <code className="bg-muted px-1 rounded">DATABASE_URL</code> is set and the landing
+          tables have rows, every grocery data set is read from Postgres, and otherwise the
+          bundled files are served as before. Its{" "}
+          <code className="bg-muted px-1 rounded">/summary/*</code> endpoints give each portal
+          page its aggregates in one response (margins weighted by net sales, exact duplicate
+          department rows dropped) with a freshness block, and{" "}
+          <code className="bg-muted px-1 rounded">/freshness</code> returns that block alone. On
+          the frozen 2024 to 2025 window both sources return the same payloads. The deployment
+          to Cloud Run is designed but not done.
         </p>
         <p>
           The bundled files in <code className="bg-muted px-1 rounded">app/fixtures/</code> are
@@ -453,12 +472,27 @@ export default function ApiPage() {
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          pytest on Python 3.12 with a 90% coverage floor in CI. Grocery tests run the real
-          services against the bundled files, including a file rewritten in place between
-          requests and a file that cannot be parsed; macro tests run the real queries on
-          in-memory SQLite with the warehouse schemas attached, so Postgres-only behaviour is
-          not covered. Contract tests pin the bundled files&apos; hashes and the constants copied
-          from the ETL. The 400 on inverted ranges is tested, and{" "}
+          pytest on Python 3.12 with a 90% coverage floor in CI, plus ruff and mypy. Grocery
+          tests run the real services against the bundled files, including a file rewritten in
+          place between requests and a file that cannot be parsed. Macro queries are tested
+          twice: on in-memory SQLite with the warehouse schemas attached, and in{" "}
+          <code className="bg-muted px-1 rounded">tests/integration</code> against a real
+          PostgreSQL 16 server that CI starts as a service (
+          <code className="bg-muted px-1 rounded">TEST_DATABASE_URL</code>; skipped without it,
+          and the database name must end in{" "}
+          <code className="bg-muted px-1 rounded">_test</code> or start with{" "}
+          <code className="bg-muted px-1 rounded">test_</code>). The Postgres tests cover the
+          service queries (series order, stable pages, inclusive date bounds, NULL values,
+          malformed dates), the macro routes including their 404, 400 and empty-database
+          answers, and <code className="bg-muted px-1 rounded">/health</code> with a connected
+          database. They create the tables from the API&apos;s own models, so they do not run
+          the ETL&apos;s mart SQL. The grocery endpoints have their own database tests: every
+          endpoint returns the same payload from the database as from the bundled files over
+          the frozen window (<code className="bg-muted px-1 rounded">test_grocery_parity.py</code>,{" "}
+          <code className="bg-muted px-1 rounded">test_summary_parity.py</code>), and the
+          database states (empty, unreachable, busy) and their{" "}
+          <code className="bg-muted px-1 rounded">/health</code> answers are tested too. Contract tests pin the bundled files&apos; hashes and the constants
+          copied from the ETL. The 400 on inverted ranges is tested, and{" "}
           <code className="bg-muted px-1 rounded">/health</code> for combinations of file
           sources and database state.
         </p>

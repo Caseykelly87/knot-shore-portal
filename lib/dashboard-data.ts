@@ -1,36 +1,30 @@
 /**
  * Server-side dashboard data fetcher and shaper.
  *
- * fetchDashboardData() runs on the server (called from app/(dashboard)/page.tsx),
- * issues parallel fetches to the portal's own /api/* route handlers
- * (which route between fixtures and upstream api based on api mode),
+ * fetchDashboardData() runs on the server (called from app/(dashboard)/page.tsx)
  * and returns a single shaped object the dashboard page renders.
  *
- * shapeDashboardData() is the pure transform separated for unit
- * testing. It composes the view model from three endpoint responses:
- * store-metrics (per-store-per-day grain), anomalies (severity items),
- * and dim_stores (store names for the top-stores chart). All KPI
- * aggregates, the daily trend, the top-stores ranking, and the
- * severity breakdown are computed here from store-metrics and
- * anomalies, so the dashboard reflects the full window present in
- * those fixtures rather than a pre-aggregated slice.
+ * Offline, shapeDashboardData() computes the view model from the bundled
+ * store-metrics, anomalies and dim_stores fixtures: KPI aggregates, the
+ * daily trend, the top-stores ranking and the severity breakdown over
+ * the full window present in the fixtures. Online, the API's
+ * /summary/dashboard returns the same aggregates in one response and
+ * shapeDashboardSummary() maps them onto the same view model; the
+ * proportional deltas are computed here in both modes.
  */
 
-import { getApiMode } from "@/lib/api-mode";
-import { getBaseUrl } from "@/lib/get-base-url";
-import { fetchPaginated } from "@/lib/pagination";
-import {
-  loadFullWindowStoreMetrics,
-  type StoreMetricItem,
-  type StoreMetricsRaw,
-} from "@/lib/store-metrics-loader";
+import { loadPageData } from "@/lib/page-data";
+import { fetchUpstreamJson } from "@/lib/upstream";
+import { validateDashboardSummary } from "@/lib/summary-validate";
+import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import type { DashboardSummaryPayload, SummaryPeriodKpis } from "@/lib/summary-types";
+import type { StoreMetricItem, StoreMetricsRaw } from "@/lib/store-metrics-loader";
 import {
   computeDashboardPeriods,
   computeDelta,
   type DashboardPeriod,
   type DashboardPeriods,
 } from "@/lib/dashboard-periods";
-import { fetchDimStores } from "@/lib/dim-stores-fetch";
 
 const TOP_STORES_COUNT = 5;
 const TRADE_AREA_ORDER = ["suburban-family", "urban-dense", "value-market"] as const;
@@ -58,7 +52,7 @@ export interface TradeAreaSummary {
   totalExceptions: number;
 }
 
-export interface DashboardData {
+export interface DashboardView {
   totalSales: number;
   totalTransactions: number;
   activeExceptions: number;
@@ -66,12 +60,15 @@ export interface DashboardData {
   dailyTrend: Array<{ date: string; totalSales: number }>;
   topStores: Array<{ storeId: string; storeName: string; totalSales: number }>;
   exceptionSeverityCounts: { info: number; warning: number; critical: number };
-  storeNames: Record<number, string>;
   windowStartDate: string | null;
   windowEndDate: string | null;
   periods: DashboardPeriods | null;
   kpiDeltas: KPIDeltas;
   tradeAreaSummaries: TradeAreaSummary[];
+}
+
+export interface DashboardData extends DashboardView {
+  freshness: PageFreshness;
 }
 
 interface AnomalyItem {
@@ -97,7 +94,7 @@ export function shapeDashboardData(
   anomalies: AnomaliesRaw,
   storeMetrics: StoreMetricsRaw,
   dimStores: DimStoreRaw[],
-): DashboardData {
+): DashboardView {
   const storeNames: Record<number, string> = {};
   for (const store of dimStores) {
     storeNames[store.store_id] = store.store_name;
@@ -164,7 +161,6 @@ export function shapeDashboardData(
     dailyTrend,
     topStores,
     exceptionSeverityCounts,
-    storeNames,
     windowStartDate: minDate,
     windowEndDate: maxDate,
     periods,
@@ -329,45 +325,95 @@ function computeKpiDeltas(
   };
 }
 
-interface RawDashboardInputs {
-  anomalies: AnomaliesRaw;
-  storeMetrics: StoreMetricsRaw;
-  dimStores: DimStoreRaw[];
-}
+/**
+ * Maps the API's /summary/dashboard response onto the view model. The
+ * API computes every aggregate with the rules shapeDashboardData uses,
+ * so on the frozen window both give the same figures.
+ */
+export function shapeDashboardSummary(summary: DashboardSummaryPayload): DashboardView {
+  const periodsPayload = summary.periods;
+  const periods: DashboardPeriods | null = periodsPayload
+    ? {
+        recent: { start: periodsPayload.recent.start, end: periodsPayload.recent.end },
+        pop: periodsPayload.pop ? { start: periodsPayload.pop.start, end: periodsPayload.pop.end } : null,
+        yoy: periodsPayload.yoy ? { start: periodsPayload.yoy.start, end: periodsPayload.yoy.end } : null,
+      }
+    : null;
 
-async function loadRawDashboardInputs(): Promise<RawDashboardInputs> {
-  if (getApiMode() === "offline") {
-    const [anomaliesMod, storeMetrics, dimStoresMod] = await Promise.all([
-      import("@/fixtures/anomalies.json"),
-      loadFullWindowStoreMetrics(),
-      import("@/fixtures/dim-stores.json"),
-    ]);
-    return {
-      anomalies: anomaliesMod.default as unknown as AnomaliesRaw,
-      storeMetrics,
-      dimStores: dimStoresMod.default as unknown as DimStoreRaw[],
-    };
-  }
+  // A period with no labor values averages to 0 offline; the API sends null.
+  const labor = (p: SummaryPeriodKpis | null) =>
+    p === null ? null : (p.avg_labor_cost_pct ?? 0);
+  const kpiDeltas: KPIDeltas = periodsPayload
+    ? {
+        totalSales: buildKpiDelta(
+          periodsPayload.recent.total_sales,
+          periodsPayload.pop?.total_sales ?? null,
+          periodsPayload.yoy?.total_sales ?? null,
+        ),
+        totalTransactions: buildKpiDelta(
+          periodsPayload.recent.total_transactions,
+          periodsPayload.pop?.total_transactions ?? null,
+          periodsPayload.yoy?.total_transactions ?? null,
+        ),
+        activeExceptions: buildKpiDelta(
+          periodsPayload.recent.exception_count,
+          periodsPayload.pop?.exception_count ?? null,
+          periodsPayload.yoy?.exception_count ?? null,
+        ),
+        avgLaborCostPct: buildKpiDelta(
+          labor(periodsPayload.recent) ?? 0,
+          labor(periodsPayload.pop),
+          labor(periodsPayload.yoy),
+        ),
+      }
+    : computeKpiDeltas([], [], null);
 
-  const base = getBaseUrl();
-
-  const [anomaliesEnvelope, storeMetrics, dimStores] = await Promise.all([
-    fetchPaginated<AnomalyItem>(base, "/api/anomalies"),
-    loadFullWindowStoreMetrics(),
-    fetchDimStores<DimStoreRaw>(base),
-  ]);
-
-  const anomalies: AnomaliesRaw = {
-    total: anomaliesEnvelope.total,
-    limit: anomaliesEnvelope.limit,
-    offset: 0,
-    items: anomaliesEnvelope.items,
+  return {
+    totalSales: summary.totals.total_sales,
+    totalTransactions: summary.totals.total_transactions,
+    activeExceptions: summary.totals.exception_count,
+    avgLaborCostPct: summary.totals.avg_labor_cost_pct ?? 0,
+    dailyTrend: summary.daily_trend.map((p) => ({ date: p.date, totalSales: p.total_sales })),
+    topStores: summary.top_stores.map((s) => ({
+      storeId: String(s.store_id),
+      storeName: s.store_name,
+      totalSales: s.total_sales,
+    })),
+    exceptionSeverityCounts: { ...summary.severity_counts },
+    windowStartDate: summary.window?.start ?? null,
+    windowEndDate: summary.window?.end ?? null,
+    periods,
+    kpiDeltas,
+    tradeAreaSummaries: summary.trade_areas.map((t) => ({
+      tradeArea: t.trade_area_profile,
+      storeCount: t.store_count,
+      totalSales: t.total_sales,
+      avgSalesPerStore: t.avg_sales_per_store,
+      totalExceptions: t.exception_count,
+    })),
   };
-
-  return { anomalies, storeMetrics, dimStores };
 }
 
 export async function fetchDashboardData(): Promise<DashboardData> {
-  const { anomalies, storeMetrics, dimStores } = await loadRawDashboardInputs();
-  return shapeDashboardData(anomalies, storeMetrics, dimStores);
+  return loadPageData("dashboard", {
+    online: async (budget) => {
+      const summary = await fetchUpstreamJson<DashboardSummaryPayload>("/summary/dashboard", budget, {
+        validate: validateDashboardSummary,
+      });
+      return { ...shapeDashboardSummary(summary), freshness: freshnessFromApi(summary.freshness) };
+    },
+    offline: async (freshness) => {
+      const [anomaliesMod, storeMetricsMod, dimStoresMod] = await Promise.all([
+        import("@/fixtures/anomalies.json"),
+        import("@/fixtures/store-metrics.json"),
+        import("@/fixtures/dim-stores.json"),
+      ]);
+      const view = shapeDashboardData(
+        anomaliesMod.default as unknown as AnomaliesRaw,
+        storeMetricsMod.default as unknown as StoreMetricsRaw,
+        dimStoresMod.default as unknown as DimStoreRaw[],
+      );
+      return { ...view, freshness };
+    },
+  });
 }

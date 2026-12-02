@@ -61,16 +61,32 @@ export interface DashboardSummary {
 }
 
 /** Where the API read one grocery file from, and whether it parses. */
-export interface HealthFile {
-  source: "live" | "fixture";
+export interface HealthDataset {
+  source: "database" | "live" | "fixture";
   readable: boolean;
+  /** Latest date in the data set; null for data sets without dates. */
+  data_through: string | null;
 }
 
 export interface GroceryHealth {
   status: "healthy" | "unavailable";
-  /** "live" when every file is a live path, "fixture" when none is, "mixed" otherwise. */
-  mode: "live" | "fixture" | "mixed";
-  files: Record<string, HealthFile>;
+  /**
+   * "database" when the grocery data comes from the API's database. In
+   * file mode: "live" when every file is a configured path, "fixture"
+   * when none is, "mixed" otherwise.
+   */
+  mode: "database" | "live" | "fixture" | "mixed";
+  /** Why the files are served instead of the database; null in database mode. */
+  reason: "not_configured" | "unreachable" | "empty" | null;
+  data_through: string | null;
+  last_run: {
+    run_id: number;
+    status: "running" | "succeeded" | "failed";
+    started_at: string;
+    finished_at: string | null;
+  } | null;
+  stale: boolean;
+  datasets: Record<string, HealthDataset>;
 }
 
 export interface MacroHealth {

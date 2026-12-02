@@ -1,41 +1,50 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-
-// getBaseUrl() calls headers(), which returns null on Vercel's prerender
-// path — the fault that crashed /about/detection-quality in demo mode
-// (TypeError: Cannot read properties of null (reading 'get')). In offline
-// mode this fetcher must never reach getBaseUrl; force it to throw so a
-// regression back to unconditional self-fetching fails loudly here. The
-// page test mocks fetchDetectionQuality wholesale and never exercises
-// this branch, which is why the original crash slipped past a green suite.
-vi.mock("@/lib/get-base-url", () => ({
-  getBaseUrl: vi.fn(() => {
-    throw new TypeError("Cannot read properties of null (reading 'get')");
-  }),
-}));
-
 import { fetchDetectionQuality } from "@/lib/detection-quality-data";
-import { getBaseUrl } from "@/lib/get-base-url";
+import { loadDetectionQualityFixture } from "@/lib/fixture-loader";
 
-describe("fetchDetectionQuality — offline branch", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.clearAllMocks();
-  });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
-  it("returns the bundled fixture without calling getBaseUrl/headers", async () => {
-    // Business-correctness: in offline mode the fetcher resolves from the
-    // bundled fixture and never builds a request URL. Asserting getBaseUrl
-    // is never called is what makes this a regression guard for the
-    // prerender crash rather than a happy-path smoke test.
+describe("fetchDetectionQuality", () => {
+  it("returns the bundled fixture offline without any network request", async () => {
+    // Offline pages are prerendered with no request context and no API,
+    // so this path must not build a URL or fetch anything.
     vi.stubEnv("API_MODE", "offline");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
 
     const data = await fetchDetectionQuality();
 
-    expect(getBaseUrl).not.toHaveBeenCalled();
-    expect(data.contract).toBeDefined();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(data.contract.passes).toBe(true);
     expect(data.contract.reasons).toEqual([]);
     expect(Object.keys(data.by_anomaly_type).length).toBeGreaterThan(0);
     expect(data.total_flags).toBe(476);
+  });
+
+  it("reads the API directly online", async () => {
+    vi.stubEnv("API_MODE", "online");
+    vi.stubEnv("API_BASE_URL", "http://api.test");
+    const body = loadDetectionQualityFixture();
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body)));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const data = await fetchDetectionQuality();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://api.test/insights/detection-quality");
+    expect(data.total_flags).toBe(476);
+  });
+
+  it("falls back to the bundled fixture when the API fails", async () => {
+    vi.stubEnv("API_MODE", "online");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
+
+    const data = await fetchDetectionQuality();
+
+    expect(data).toEqual(loadDetectionQualityFixture());
   });
 });

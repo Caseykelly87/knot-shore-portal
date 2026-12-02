@@ -43,7 +43,8 @@ pnpm build
 
 If you touch anything that reads `API_MODE`, also run
 `API_MODE=online pnpm build` with no API reachable. It must succeed, with the
-data pages rendered per request.
+data pages prerendered from the fixtures and a 5 minute lifetime
+(`.next/prerender-manifest.json` shows `initialRevalidateSeconds: 300`).
 
 ## Tests
 

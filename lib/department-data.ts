@@ -12,15 +12,13 @@
  * the full fixture window, so every department's deltas compare the
  * same calendar periods. A department with no rows in a comparison
  * period yields a null delta for that period.
+ *
+ * Online, the API's /summary/departments/{id} returns the totals, the
+ * same three periods, the per-store breakdown and the daily trend in
+ * one response; a 404 or 422 for the id is a 404 page.
  */
 
-import { getApiMode } from "@/lib/api-mode";
-import { getBaseUrl } from "@/lib/get-base-url";
-import {
-  loadFullWindowDepartmentMetrics,
-  type DepartmentMetricsRaw,
-  type DepartmentMetricItem,
-} from "@/lib/store-metrics-loader";
+import type { DepartmentMetricsRaw, DepartmentMetricItem } from "@/lib/store-metrics-loader";
 import { dropExactDuplicateRows } from "@/lib/department-rows";
 import {
   computeDashboardPeriods,
@@ -29,8 +27,12 @@ import {
   type DashboardPeriods,
 } from "@/lib/dashboard-periods";
 import { DEPARTMENT_NAMES, getDepartmentName } from "@/lib/dim-departments";
-import { fetchDimStores } from "@/lib/dim-stores-fetch";
 import { NotFoundError } from "@/lib/errors";
+import { loadPageData } from "@/lib/page-data";
+import { fetchUpstreamJson } from "@/lib/upstream";
+import { validateDepartmentSummary } from "@/lib/summary-validate";
+import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import type { DepartmentPeriodPayload, DepartmentSummaryPayload } from "@/lib/summary-types";
 
 export interface DepartmentByStoreBreakdown {
   storeId: number;
@@ -62,7 +64,7 @@ export interface DepartmentKpiDeltas {
   revenueShare: DepartmentKpiDelta;
 }
 
-export interface DepartmentData {
+export interface DepartmentView {
   departmentId: number;
   departmentName: string;
   totalSales: number;
@@ -81,6 +83,10 @@ export interface DepartmentData {
   trend: DepartmentTrendPoint[];
 }
 
+export interface DepartmentData extends DepartmentView {
+  freshness: PageFreshness;
+}
+
 interface DimStoreRaw {
   store_id: number;
   store_name: string;
@@ -95,7 +101,7 @@ export function shapeDepartmentData(
   departmentId: number,
   deptMetrics: DepartmentMetricsRaw,
   dimStores: DimStoreRaw[],
-): DepartmentData {
+): DepartmentView {
   if (!isValidDepartmentId(departmentId)) {
     throw new NotFoundError(`Department ${departmentId} not found`);
   }
@@ -108,8 +114,10 @@ export function shapeDepartmentData(
   let totalSales = 0;
   let totalTransactions = 0;
   let totalUnitsSold = 0;
-  let marginSum = 0;
-  let marginCount = 0;
+  // Sales-weighted margin: sum(net_sales * margin) / sum(net_sales), as in
+  // the warehouse.
+  let marginDollars = 0;
+  let marginSales = 0;
   const distinctDates = new Set<string>();
   const salesByStore = new Map<number, number>();
   const txnsByStore = new Map<number, number>();
@@ -122,8 +130,8 @@ export function shapeDepartmentData(
     totalTransactions += item.transactions;
     totalUnitsSold += item.units_sold;
     if (typeof item.gross_margin_pct === "number") {
-      marginSum += item.gross_margin_pct;
-      marginCount += 1;
+      marginDollars += item.net_sales * item.gross_margin_pct;
+      marginSales += item.net_sales;
     }
     distinctDates.add(item.date);
     salesByStore.set(item.store_id, (salesByStore.get(item.store_id) ?? 0) + item.net_sales);
@@ -175,7 +183,7 @@ export function shapeDepartmentData(
     totalSales,
     totalTransactions,
     totalUnitsSold,
-    avgGrossMarginPct: marginCount === 0 ? 0 : marginSum / marginCount,
+    avgGrossMarginPct: marginSales === 0 ? 0 : marginDollars / marginSales,
     storeCoverage: storeIdsCarrying.size,
     totalStores: dimStores.length,
     avgDailySales: distinctDates.size === 0 ? 0 : totalSales / distinctDates.size,
@@ -271,32 +279,80 @@ function computeDepartmentKpiDeltas(
   };
 }
 
-interface RawDepartmentInputs {
-  deptMetrics: DepartmentMetricsRaw;
-  dimStores: DimStoreRaw[];
-}
-
-async function loadRawDepartmentInputs(): Promise<RawDepartmentInputs> {
-  if (getApiMode() === "offline") {
-    const [deptMetrics, dimStoresMod] = await Promise.all([
-      loadFullWindowDepartmentMetrics(),
-      import("@/fixtures/dim-stores.json"),
-    ]);
-    return {
-      deptMetrics,
-      dimStores: dimStoresMod.default as unknown as DimStoreRaw[],
+/** Maps the API's /summary/departments/{id} response onto the view model. */
+export function shapeDepartmentSummary(summary: DepartmentSummaryPayload): DepartmentView {
+  const t = summary.totals;
+  const periods = summary.periods;
+  const metric = (p: DepartmentPeriodPayload | null, key: keyof DepartmentPeriodAggregate) => {
+    if (p === null) return null;
+    const values: DepartmentPeriodAggregate = {
+      totalSales: p.net_sales,
+      totalTransactions: p.transactions,
+      avgDailySales: p.avg_daily_sales,
+      revenueShare: p.revenue_share,
     };
-  }
-
-  const base = getBaseUrl();
-  const [deptMetrics, dimStores] = await Promise.all([
-    loadFullWindowDepartmentMetrics(),
-    fetchDimStores<DimStoreRaw>(base),
-  ]);
-  return { deptMetrics, dimStores };
+    return values[key];
+  };
+  const deltaFor = (key: keyof DepartmentPeriodAggregate): DepartmentKpiDelta => {
+    if (!periods) return { pop: null, yoy: null };
+    const recent = metric(periods.recent, key) ?? 0;
+    return {
+      pop: computeDelta(recent, metric(periods.pop, key)),
+      yoy: computeDelta(recent, metric(periods.yoy, key)),
+    };
+  };
+  return {
+    departmentId: summary.department_id,
+    departmentName: getDepartmentName(summary.department_id),
+    totalSales: t.net_sales,
+    totalTransactions: t.transactions,
+    totalUnitsSold: t.units_sold,
+    // No sales gives a zero margin offline; the API sends null.
+    avgGrossMarginPct: t.gross_margin_pct ?? 0,
+    storeCoverage: t.store_count,
+    totalStores: t.total_stores,
+    avgDailySales: t.avg_daily_sales,
+    revenueShare: t.revenue_share,
+    kpiDeltas: {
+      totalSales: deltaFor("totalSales"),
+      totalTransactions: deltaFor("totalTransactions"),
+      avgDailySales: deltaFor("avgDailySales"),
+      revenueShare: deltaFor("revenueShare"),
+    },
+    windowStart: summary.window?.start ?? null,
+    windowEnd: summary.window?.end ?? null,
+    byStore: summary.by_store.map((s) => ({
+      storeId: s.store_id,
+      storeName: s.store_name,
+      tradeAreaProfile: s.trade_area_profile,
+      totalSales: s.net_sales,
+      totalTransactions: s.transactions,
+    })),
+    trend: summary.daily_trend.map((p) => ({ date: p.date, totalSales: p.net_sales })),
+  };
 }
 
 export async function fetchDepartmentData(departmentId: number): Promise<DepartmentData> {
-  const { deptMetrics, dimStores } = await loadRawDepartmentInputs();
-  return shapeDepartmentData(departmentId, deptMetrics, dimStores);
+  return loadPageData("department", {
+    online: async (budget) => {
+      const summary = await fetchUpstreamJson<DepartmentSummaryPayload>(
+        `/summary/departments/${departmentId}`,
+        budget,
+        { entity: true, validate: validateDepartmentSummary },
+      );
+      return { ...shapeDepartmentSummary(summary), freshness: freshnessFromApi(summary.freshness) };
+    },
+    offline: async (freshness) => {
+      const [deptMetricsMod, dimStoresMod] = await Promise.all([
+        import("@/fixtures/department-metrics.json"),
+        import("@/fixtures/dim-stores.json"),
+      ]);
+      const view = shapeDepartmentData(
+        departmentId,
+        deptMetricsMod.default as unknown as DepartmentMetricsRaw,
+        dimStoresMod.default as unknown as DimStoreRaw[],
+      );
+      return { ...view, freshness };
+    },
+  });
 }

@@ -27,16 +27,22 @@ describe("store-metrics route handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("serves the store-metrics fixture verbatim when API_MODE is offline", async () => {
+  it("serves the first default page of the fixture when API_MODE is offline", async () => {
     vi.stubEnv("API_MODE", "offline");
     const req = new NextRequest("http://localhost/api/store-metrics");
     const res = await GET(req);
     const data = await res.json();
 
     expect(res.status).toBe(200);
-    // Offline mode returns the bundled fixture unchanged — same total,
-    // same row count, same canonical anchor row.
-    expect(data).toEqual(loadStoreMetricsFixture());
+    // Offline mode pages the bundled fixture like the API: the total is
+    // the whole canonical window, the items are the first default page.
+    const fixture = loadStoreMetricsFixture();
+    expect(data).toEqual({
+      total: fixture.total,
+      limit: 50,
+      offset: 0,
+      items: fixture.items.slice(0, 50),
+    });
     expect(data.total).toBe(5848);
     expect(res.headers.get("X-Data-Source")).toBeNull();
   });
@@ -77,7 +83,25 @@ describe("store-metrics route handler", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Data-Source")).toBe("fallback");
-    // The fallback body is the bundled fixture, identical to offline mode.
-    expect(data).toEqual(loadStoreMetricsFixture());
+    // The fallback is the offline answer to the same query: the first
+    // default page of the bundled fixture, marked by the header.
+    expect(data.items).toEqual(loadStoreMetricsFixture().items.slice(0, 50));
+  });
+
+  it("applies the query's limit and filters to the fallback", async () => {
+    vi.stubEnv("API_MODE", "online");
+    vi.stubEnv("API_BASE_URL", "http://upstream.test");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ECONNREFUSED")));
+
+    const res = await GET(new NextRequest("http://localhost/api/store-metrics?limit=1&store_id=3"));
+    const data = await res.json();
+
+    expect(res.headers.get("X-Data-Source")).toBe("fallback");
+    expect(data.items).toHaveLength(1);
+    expect(data.items[0].store_id).toBe(3);
+    expect(data.total).toBe(loadStoreMetricsFixture().items.filter((r) => r.store_id === 3).length);
+
+    const invalid = await GET(new NextRequest("http://localhost/api/store-metrics?limit=500"));
+    expect(invalid.status).toBe(422);
   });
 });

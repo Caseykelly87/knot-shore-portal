@@ -37,6 +37,24 @@ describe("shapeDepartmentData", () => {
     expect(shaped.avgGrossMarginPct).toBeCloseTo(0.50, 5);
   });
 
+  it("weights gross margin by net sales rather than averaging daily rates", () => {
+    const shaped = shapeDepartmentData(
+      4,
+      {
+        total: 3,
+        items: [
+          { date: "2025-07-01", store_id: 1, department_id: 4, net_sales: 900, transactions: 90, units_sold: 300, gross_margin_pct: 0.2 },
+          { date: "2025-07-01", store_id: 1, department_id: 4, net_sales: 900, transactions: 90, units_sold: 300, gross_margin_pct: 0.2 },
+          { date: "2025-07-02", store_id: 1, department_id: 4, net_sales: 100, transactions: 10, units_sold: 30, gross_margin_pct: 0.6 },
+        ],
+      },
+      sampleDimStores,
+    );
+    // (900 * 0.2 + 100 * 0.6) / 1000 after the exact duplicate is dropped;
+    // the unweighted mean of the two days would be 0.40.
+    expect(shaped.avgGrossMarginPct).toBeCloseTo(0.24, 10);
+  });
+
   it("computes average daily sales across the distinct dates the department appears", () => {
     const shaped = shapeDepartmentData(1, sampleMetrics, sampleDimStores);
     expect(shaped.avgDailySales).toBeCloseTo(315, 5);

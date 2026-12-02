@@ -1,38 +1,54 @@
 /**
  * Server-side fetcher for the detection-quality measurement payload.
  *
- * In offline mode the bundled fixture is imported directly — no HTTP,
- * no headers() — which keeps this fetcher safe to call during Next.js
- * partial prerendering where headers() returns null. In online mode the
- * existing fetch path against the portal's own
- * /api/insights/detection-quality route is preserved, including
- * trackResponse and the !res.ok throw, so the data-source indicator and
- * error handling are unchanged when an upstream API is wired.
+ * Offline, the bundled fixture is imported directly: no request
+ * context and no network, so the page prerenders. Online, the API's
+ * /insights/detection-quality is read directly and cached under the
+ * shared data tag; if the API fails, the bundled fixture is used.
  *
- * Mirrors the dual-mode shape of lib/exceptions-data-server.ts; the
- * dashboard, exceptions, and store fetchers were given this offline
- * short-circuit in an earlier pass and this fetcher was missed.
+ * The report is the evaluation of the frozen reference window and is
+ * not refreshed by the daily pipeline, so the page also reads the data's
+ * freshness to say how far the other pages run past it.
  */
 
-import { getApiMode } from "@/lib/api-mode";
-import { getBaseUrl } from "@/lib/get-base-url";
-import { trackResponse } from "@/lib/data-source-state";
+import { loadPageData } from "@/lib/page-data";
+import { fetchUpstreamJson, type UpstreamBudget } from "@/lib/upstream";
+import { validateDetectionQuality, validateFreshness } from "@/lib/summary-validate";
+import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
 import type { DetectionQuality } from "@/lib/types";
 
-export async function fetchDetectionQuality(): Promise<DetectionQuality> {
-  if (getApiMode() === "offline") {
-    const mod = await import("@/fixtures/insights-detection-quality.json");
-    return mod.default as unknown as DetectionQuality;
-  }
+export interface DetectionQualityPageData {
+  report: DetectionQuality;
+  freshness: PageFreshness;
+}
 
-  const res = await fetch(`${getBaseUrl()}/api/insights/detection-quality`, {
-    cache: "no-store",
+function readReport(budget: UpstreamBudget): Promise<DetectionQuality> {
+  return fetchUpstreamJson<DetectionQuality>("/insights/detection-quality", budget, {
+    validate: validateDetectionQuality,
   });
-  if (!res.ok) {
-    throw new Error(
-      `detection-quality fetch failed: status ${res.status}`,
-    );
-  }
-  trackResponse(res);
-  return (await res.json()) as DetectionQuality;
+}
+
+async function bundledReport(): Promise<DetectionQuality> {
+  const mod = await import("@/fixtures/insights-detection-quality.json");
+  return mod.default as unknown as DetectionQuality;
+}
+
+export async function fetchDetectionQuality(): Promise<DetectionQuality> {
+  return loadPageData("detection-quality", {
+    online: readReport,
+    offline: bundledReport,
+  });
+}
+
+export async function fetchDetectionQualityPage(): Promise<DetectionQualityPageData> {
+  return loadPageData("detection-quality", {
+    online: async (budget) => {
+      const [report, freshness] = await Promise.all([
+        readReport(budget),
+        fetchUpstreamJson<unknown>("/freshness", budget, { validate: validateFreshness }),
+      ]);
+      return { report, freshness: freshnessFromApi(freshness) };
+    },
+    offline: async (freshness) => ({ report: await bundledReport(), freshness }),
+  });
 }

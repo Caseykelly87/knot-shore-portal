@@ -2,11 +2,13 @@
  * Server-side per-store data fetcher and shape transformer for the
  * drilldown page at /stores/[id].
  *
- * fetchStoreData(storeId) issues five parallel fetches via the portal's
- * own /api/* route handlers (which route between fixtures and upstream
- * api based on api mode). shapeStoreData() is a pure transform separated
- * for unit testing — it composes the raw responses into a view model
- * the drilldown components render.
+ * Offline, shapeStoreData() composes the view model from the bundled
+ * fixtures. Online, fetchStoreData(storeId) reads the store dimension
+ * (one cached request shared by every store page) and the API's
+ * /summary/stores/{id} in parallel; the page is a 404 unless the id is in
+ * the dimension and has a summary. shapeStoreSummary() maps the summary
+ * onto the same view model. An error answer is never cached, so unknown
+ * ids cannot fill the cache.
  *
  * The yoy alignment is by month-day (e.g., 'Jul 1') rather than absolute
  * date, so the prior-year line in the chart sits directly under the
@@ -17,14 +19,15 @@
  * description field.
  */
 
-import { getApiMode } from "@/lib/api-mode";
-import { getBaseUrl } from "@/lib/get-base-url";
 import { getDepartmentName } from "@/lib/dim-departments";
-import { fetchPaginated } from "@/lib/pagination";
 import { describeAnomaly } from "@/lib/anomaly-format";
 import { dropExactDuplicateRows } from "@/lib/department-rows";
-import { fetchDimStores } from "@/lib/dim-stores-fetch";
 import { NotFoundError } from "@/lib/errors";
+import { loadPageData } from "@/lib/page-data";
+import { fetchUpstreamJson } from "@/lib/upstream";
+import { validateDimStores, validateStoreSummary } from "@/lib/summary-validate";
+import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import type { StoreSummaryPayload } from "@/lib/summary-types";
 
 // The drilldown shows the latest calendar year in the store's data and
 // compares it with the year before. Both years are read from the data,
@@ -48,17 +51,21 @@ export function latestYearForStore(
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function periodLabelFor(year: number, dates: string[]): string {
-  if (dates.length === 0) return `Calendar ${year}`;
-  const sorted = [...dates].sort();
-  const first = sorted[0];
-  const last = sorted[sorted.length - 1];
+/** "Calendar 2025" for a whole year, else the months covered: "Jan to Mar 2026". */
+export function periodLabelFor(year: number, first: string | null, last: string | null): string {
+  if (first === null || last === null) return `Calendar ${year}`;
   if (first === `${year}-01-01` && last === `${year}-12-31`) return `Calendar ${year}`;
   const month = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1];
   return `${month(first)} to ${month(last)} ${year}`;
 }
 
-export interface StoreData {
+function periodLabelForDates(year: number, dates: string[]): string {
+  if (dates.length === 0) return periodLabelFor(year, null, null);
+  const sorted = [...dates].sort();
+  return periodLabelFor(year, sorted[0], sorted[sorted.length - 1]);
+}
+
+export interface StoreView {
   storeId: number;
   storeName: string;
   address: string;
@@ -103,6 +110,10 @@ export interface StoreData {
     ruleId: string;
     description: string;
   }>;
+}
+
+export interface StoreData extends StoreView {
+  freshness: PageFreshness;
 }
 
 export interface DimStoreRaw {
@@ -178,7 +189,7 @@ export function shapeStoreData(
   priorYearMetrics: StoreMetricsRaw,
   deptMetrics: DeptMetricsRaw,
   anomalies: AnomaliesRaw,
-): StoreData {
+): StoreView {
   const dimStore = dimStores.find((s) => s.store_id === storeId);
   if (!dimStore) {
     throw new NotFoundError(`Store ${storeId} not found in dim_stores`);
@@ -243,14 +254,7 @@ export function shapeStoreData(
       revenueShare: totalDeptSales === 0 ? 0 : sales / totalDeptSales,
     }));
 
-  const topDepartments = [...departmentMix]
-    .sort((a, b) => b.totalSales - a.totalSales)
-    .slice(0, 5)
-    .map((d) => ({
-      departmentId: d.departmentId,
-      departmentName: d.departmentName,
-      totalSales: d.totalSales,
-    }));
+  const topDepartments = topFiveDepartments(departmentMix);
 
   const storeAnomalies = storeAnomalyItems.map((a) => ({
     date: a.date,
@@ -270,7 +274,7 @@ export function shapeStoreData(
     openDate: dimStore.open_date,
     currentYear,
     priorYear,
-    periodLabel: periodLabelFor(currentYear, currentYearItems.map((i) => i.date)),
+    periodLabel: periodLabelForDates(currentYear, currentYearItems.map((i) => i.date)),
     totalSales,
     totalTransactions,
     avgLaborCostPct,
@@ -282,56 +286,103 @@ export function shapeStoreData(
   };
 }
 
-interface RawStoreInputs {
-  dimStores: DimStoreRaw[];
-  currentYear: StoreMetricsRaw;
-  priorYear: StoreMetricsRaw;
-  deptMetrics: DeptMetricsRaw;
-  anomalies: AnomaliesRaw;
+function topFiveDepartments(departmentMix: StoreView["departmentMix"]): StoreView["topDepartments"] {
+  return [...departmentMix]
+    .sort((a, b) => b.totalSales - a.totalSales)
+    .slice(0, 5)
+    .map((d) => ({
+      departmentId: d.departmentId,
+      departmentName: d.departmentName,
+      totalSales: d.totalSales,
+    }));
 }
 
-async function loadRawStoreInputs(storeId: number): Promise<RawStoreInputs> {
-  if (getApiMode() === "offline") {
-    const [dimStoresMod, storeMetricsMod, deptMetricsMod, anomaliesMod] = await Promise.all([
-      import("@/fixtures/dim-stores.json"),
-      import("@/fixtures/store-metrics.json"),
-      import("@/fixtures/department-metrics.json"),
-      import("@/fixtures/anomalies.json"),
-    ]);
-    // shapeStoreData filters items by store_id and by date window, so the
-    // unfiltered full fixture is sufficient for both year slices.
-    const allStoreMetrics = storeMetricsMod.default as unknown as StoreMetricsRaw;
-    return {
-      dimStores: dimStoresMod.default as unknown as DimStoreRaw[],
-      currentYear: allStoreMetrics,
-      priorYear: allStoreMetrics,
-      deptMetrics: deptMetricsMod.default as unknown as DeptMetricsRaw,
-      anomalies: anomaliesMod.default as unknown as AnomaliesRaw,
-    };
-  }
-
-  const base = getBaseUrl();
-
-  // The store's full window first: the year the page shows comes from
-  // its latest date, and the department rows are fetched for that year.
-  const [dimStores, storeMetrics, anomalies] = await Promise.all([
-    fetchDimStores<DimStoreRaw>(base),
-    fetchPaginated<StoreMetricsRaw["items"][number]>(base, `/api/store-metrics?store_id=${storeId}`),
-    fetchPaginated<AnomaliesRaw["items"][number]>(base, `/api/anomalies?store_id=${storeId}`),
-  ]);
-  const year = latestYearForStore(storeMetrics.items, storeId) ?? new Date().getUTCFullYear();
-  const { start, end } = yearBounds(year);
-  const deptMetrics = await fetchPaginated<DeptMetricsRaw["items"][number]>(
-    base,
-    `/api/department-metrics?store_id=${storeId}&start_date=${start}&end_date=${end}`,
-  );
-
-  return { dimStores, currentYear: storeMetrics, priorYear: storeMetrics, deptMetrics, anomalies };
+/** Maps the API's /summary/stores/{id} response onto the view model. */
+export function shapeStoreSummary(summary: StoreSummaryPayload): StoreView {
+  const store = summary.store;
+  const currentYear = summary.current_year ?? new Date().getUTCFullYear();
+  const departmentMix = [...summary.departments]
+    .sort((a, b) => a.department_id - b.department_id)
+    .map((d) => ({
+      departmentId: d.department_id,
+      departmentName: getDepartmentName(d.department_id),
+      totalSales: d.net_sales,
+      revenueShare: d.revenue_share,
+    }));
+  return {
+    storeId: store.store_id,
+    storeName: store.store_name,
+    address: store.address,
+    city: store.city,
+    zip: store.zip,
+    tradeAreaProfile: store.trade_area_profile,
+    sqft: store.sqft,
+    openDate: store.open_date,
+    currentYear,
+    priorYear: summary.prior_year ?? currentYear - 1,
+    periodLabel: periodLabelFor(
+      currentYear,
+      summary.current_year_window?.start ?? null,
+      summary.current_year_window?.end ?? null,
+    ),
+    totalSales: summary.totals.total_sales,
+    totalTransactions: summary.totals.total_transactions,
+    avgLaborCostPct: summary.totals.avg_labor_cost_pct ?? 0,
+    activeExceptions: summary.exception_count,
+    yoyTrend: summary.yoy_trend.map((p) => ({
+      monthDay: formatMonthDay(p.date),
+      currentYearSales: p.total_sales,
+      priorYearSales: p.prior_year_total_sales,
+    })),
+    departmentMix,
+    topDepartments: topFiveDepartments(departmentMix),
+    anomalies: summary.anomalies.map((a) => ({
+      date: a.date,
+      severity: a.severity_level,
+      ruleId: a.rule_id,
+      description: describeAnomaly(a),
+    })),
+  };
 }
 
 export async function fetchStoreData(storeId: number): Promise<StoreData> {
-  const { dimStores, currentYear, priorYear, deptMetrics, anomalies } =
-    await loadRawStoreInputs(storeId);
-
-  return shapeStoreData(storeId, dimStores, currentYear, priorYear, deptMetrics, anomalies);
+  return loadPageData("store", {
+    online: async (budget) => {
+      // Both at once, so a slow API costs one round trip, not two. The
+      // id must be in the store dimension as well as have a summary.
+      const [dimStores, summary] = await Promise.all([
+        fetchUpstreamJson<Array<{ store_id: number }>>("/dim-stores", budget, {
+          validate: validateDimStores,
+        }),
+        fetchUpstreamJson<StoreSummaryPayload>(`/summary/stores/${storeId}`, budget, {
+          entity: true,
+          validate: validateStoreSummary,
+        }),
+      ]);
+      if (!dimStores.some((s) => s.store_id === storeId)) {
+        throw new NotFoundError(`Store ${storeId} not found in dim_stores`);
+      }
+      return { ...shapeStoreSummary(summary), freshness: freshnessFromApi(summary.freshness) };
+    },
+    offline: async (freshness) => {
+      const [dimStoresMod, storeMetricsMod, deptMetricsMod, anomaliesMod] = await Promise.all([
+        import("@/fixtures/dim-stores.json"),
+        import("@/fixtures/store-metrics.json"),
+        import("@/fixtures/department-metrics.json"),
+        import("@/fixtures/anomalies.json"),
+      ]);
+      // shapeStoreData filters items by store_id and by date window, so the
+      // unfiltered full fixture is sufficient for both year slices.
+      const allStoreMetrics = storeMetricsMod.default as unknown as StoreMetricsRaw;
+      const view = shapeStoreData(
+        storeId,
+        dimStoresMod.default as unknown as DimStoreRaw[],
+        allStoreMetrics,
+        allStoreMetrics,
+        deptMetricsMod.default as unknown as DeptMetricsRaw,
+        anomaliesMod.default as unknown as AnomaliesRaw,
+      );
+      return { ...view, freshness };
+    },
+  });
 }

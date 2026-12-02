@@ -186,3 +186,22 @@ describe("computeDelta", () => {
     expect(computeDelta(100, 100)).toBe(0);
   });
 });
+
+describe("computeDashboardPeriods on a live window past the frozen data", () => {
+  // The live window starts with the frozen data and grows by a day per
+  // pipeline run, so the periods move with its end date.
+  it("uses the latest complete months when the window ends mid-month", () => {
+    expect(computeDashboardPeriods("2024-01-01", "2026-12-01")).toEqual({
+      recent: { start: "2026-09-01", end: "2026-11-30" },
+      pop: { start: "2026-06-01", end: "2026-08-31" },
+      yoy: { start: "2025-09-01", end: "2025-11-30" },
+    });
+  });
+
+  it("moves into the new month once its last day is loaded", () => {
+    expect(computeDashboardPeriods("2024-01-01", "2026-12-31")?.recent).toEqual({
+      start: "2026-10-01",
+      end: "2026-12-31",
+    });
+  });
+});

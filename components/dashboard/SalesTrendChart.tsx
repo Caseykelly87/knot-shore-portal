@@ -38,31 +38,20 @@ export function formatTooltipDate(dateStr: string): string {
   });
 }
 
-// Derive the series years from the plotted dates rather than hardcoding them,
-// so a changed dashboard window keeps the legend truthful. The current series
-// year is the most common year among the rows (ties resolve to the later year);
-// the prior series is that minus one. Returns null for empty data so the
-// component can fall back to non-year labels.
-export function deriveSeriesYears(
-  data: Array<{ date: string }>,
-): { currentYear: number; priorYear: number } | null {
-  if (data.length === 0) return null;
-  const counts: Record<number, number> = {};
-  data.forEach((row) => {
-    const year = new Date(row.date + "T00:00:00Z").getUTCFullYear();
-    counts[year] = (counts[year] ?? 0) + 1;
-  });
-  let currentYear = -Infinity;
-  let bestCount = -1;
-  Object.keys(counts).forEach((key) => {
-    const year = Number(key);
-    const count = counts[year];
-    if (count > bestCount || (count === bestCount && year > currentYear)) {
-      bestCount = count;
-      currentYear = year;
-    }
-  });
-  return { currentYear, priorYear: currentYear - 1 };
+// The chart draws one line over the whole window, so its name is the span
+// of years the plotted dates cover ("2024 to 2026", or "2025" for one
+// year), read from the data so it stays true as the live window grows.
+export function seriesLabelFor(data: Array<{ date: string }>): string {
+  if (data.length === 0) return "Daily sales";
+  let first = data[0].date;
+  let last = data[0].date;
+  for (const row of data) {
+    if (row.date < first) first = row.date;
+    if (row.date > last) last = row.date;
+  }
+  const firstYear = first.slice(0, 4);
+  const lastYear = last.slice(0, 4);
+  return firstYear === lastYear ? firstYear : `${firstYear} to ${lastYear}`;
 }
 
 function formatTickValue(value: number): string {
@@ -85,8 +74,7 @@ export function SalesTrendChart({ data }: SalesTrendChartProps) {
   const ticks = data
     .filter((_, i) => i % tickInterval === 0)
     .map((d) => d.date);
-  const seriesYears = deriveSeriesYears(data);
-  const currentName = seriesYears ? String(seriesYears.currentYear) : "Current";
+  const seriesName = seriesLabelFor(data);
 
   return (
     <Card>
@@ -127,7 +115,7 @@ export function SalesTrendChart({ data }: SalesTrendChartProps) {
               <Line
                 type="monotone"
                 dataKey="totalSales"
-                name={currentName}
+                name={seriesName}
                 stroke="var(--brand-kelp-green)"
                 strokeWidth={2}
                 dot={false}

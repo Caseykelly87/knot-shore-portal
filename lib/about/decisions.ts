@@ -40,7 +40,7 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "The platform needs a clone-and-demo path that works without infrastructure alongside a production path that reads live data, and a deployment that is partly configured must not look fully configured.",
         decision:
-          "Both the API and the portal support offline mode (bundled fixtures) and online mode (live data). On the API each of the five grocery files resolves on its own: if its `*_PATH` variable (`STORE_METRICS_PATH`, `DEPARTMENT_METRICS_PATH`, `ANOMALY_FLAGS_PATH`, `DIM_STORES_PATH`, `DETECTION_QUALITY_PATH`) points at an existing file it is read live, otherwise the bundled copy is read. `/health` lists each file's source and whether it parses, plus an overall mode of `live`, `fixture` or `mixed`, and the startup log line warns whenever the mode is not `live`. The portal switches on `API_MODE`: offline imports its JSON fixtures, online proxies the API.",
+          "Both the API and the portal support offline mode (bundled fixtures) and online mode (live data). On the API each of the five grocery files resolves on its own: if its `*_PATH` variable (`STORE_METRICS_PATH`, `DEPARTMENT_METRICS_PATH`, `ANOMALY_FLAGS_PATH`, `DIM_STORES_PATH`, `DETECTION_QUALITY_PATH`) points at an existing file it is read live, otherwise the bundled copy is read. `/health` lists each file's source and whether it parses, plus an overall mode of `live`, `fixture` or `mixed`, and the startup log line warns whenever the mode is not `live`. The portal switches on `API_MODE`: offline imports its JSON fixtures, online its page loaders read the API's summary endpoints through Next's data cache.",
         rejected:
           "All-or-nothing resolution (live only when every path is set), which silently served fixtures for a file that was configured correctly. Failing at startup on partial config, which would block local work that points one path at a custom file. Live-only operation, which is fragile for a demo.",
         cost:
@@ -51,11 +51,24 @@ export const DECISIONS: DecisionCategory[] = [
           "Per-file fallback is the right default for a demo and a risky one for production. The production answer is [alerting on operational signals](/about/operations#alerting-on-operational-signals), keyed on `mode` not being `live`.",
       },
       {
+        title: "Cached pages revalidated by the pipeline",
+        problem:
+          "In the live setup the data changes once a day, when the pipeline job loads the previous day. The API on Cloud Run scales to zero, so a page that calls it on every visit pays a cold start on many of them, and a page that renders per request has nothing to show when the API is down.",
+        decision:
+          "Online, page loaders call the API's aggregate endpoints directly (one or two requests per page) and cache each validated result under one tag with `unstable_cache`; a malformed answer or one the API served from its own fixtures is not cached. The dashboard, indexes, exceptions and detection-quality pages are prerendered, re-rendered at least hourly from the cached results without calling the API, and rendered from the API again when the daily job calls `POST /api/revalidate` with a shared secret. The route checks the API's `/freshness` first and leaves the cache alone when the API is down, serving its own fixtures, or mid-run; otherwise it calls `revalidateTag()` and answers 200, and the job must then request each prerendered page and check that it came from the database with the new date. A page load waits at most 7 seconds for the API; on failure it is built from the bundled fixtures, says so on the page, and is rendered from the API again within the hour. Each data page shows its source, its data-through date and a stale badge judged at render time against the Chicago date.",
+        rejected:
+          "Rendering every request against the API (`no-store`), which made every visit depend on a cold API. Time-based revalidation every few minutes, which renders pages that cannot have changed and still shows stale data for up to the interval after a run. Calling the portal's own `/api/*` routes from the loaders, which needs the request's host and so stops pages from prerendering. A footer badge for fallback, which cannot work because the layout renders before the page reads its data.",
+        cost:
+          "Next 14.2 drops a page as soon as its tag is revalidated, and a render that failed would have nothing older to fall back on; the freshness check, the fixture fallback and the job's warming check exist for that. Warming sits with the job, not the route, because `revalidateTag` takes effect only after a route handler returns and the only way around that is an internal Next API. An hourly re-render per prerendered page. One more secret to share between the job and the portal.",
+        revisitWhen:
+          "If data arrives more often than daily, or per-store pages need to update independently: then tags per store or per page, or time-based revalidation, become worth their cost.",
+      },
+      {
         title: "Offline mode as the public-deploy default",
         problem:
           "The public deployment needed to work reliably for any reviewer landing on the URL. Pointing at a live API adds: a separate API deployment, CORS configuration, the API needing to be always-up, and a larger surface area for things that can break in production. None of that serves the goal of a deployment that just works.",
         decision:
-          "The deployed Vercel portal runs with `API_MODE=offline` and serves JSON fixtures captured from the API, instead of calling a live API. Each page fetcher in `lib/` checks the mode: offline it imports the fixture files directly, so pages are prerendered at build time; online it goes through the portal's own `/api/*` route handlers, which proxy the API. The shapers and components are the same in both modes.",
+          "The deployed Vercel portal runs with `API_MODE=offline` and serves JSON fixtures captured from the API, instead of calling a live API. Each page loader in `lib/` checks the mode: offline it imports the fixture files directly, so pages are prerendered at build time; online it calls the API's summary endpoints directly and caches the responses. The view models and components are the same in both modes.",
         rejected:
           "Live-only deployment, which is fragile for a demo. Loading fixtures from a CDN, which adds moving parts for no benefit. Rendering against the API with build-time caching, which hides the dual-mode design instead of showing it.",
         cost:
@@ -63,7 +76,7 @@ export const DECISIONS: DecisionCategory[] = [
         revisitWhen:
           "When someone wants to see live-API integration behaviour. At that point, a separate online-mode deployment, or a `?mode=live` URL parameter that triggers live fetching, makes sense. For now offline mode is the better default for the public surface.",
         honestNote:
-          "Offline mode imports the JSON fixtures directly with a dynamic import instead of fetching the portal's own routes. A server fetcher that calls `headers()` to build a base URL and self-fetch `/api/*` fails under Vercel's partial prerender, and it also keeps the pages from prerendering. The mode-branching fetchers avoid both: the offline branch never touches `headers()`, so the offline pages are static, and the online branch is the only place that needs the request. The lessons page tells how I found this.",
+          "Offline mode imports the JSON fixtures directly with a dynamic import instead of fetching the portal's own routes. A server fetcher that calls `headers()` to build a base URL and self-fetch `/api/*` fails under Vercel's partial prerender, and it also keeps the pages from prerendering. The loaders avoid both: neither branch reads the request, so pages are static in both modes. The lessons page tells how I found this.",
       },
       {
         title: "Source-adapter / transform separation in ETL",
@@ -80,7 +93,7 @@ export const DECISIONS: DecisionCategory[] = [
         decision:
           "The platform operates at daily grain. No real-time data, no streaming, no SSE/WebSockets.",
         rationale:
-          "Stakeholder dashboards answer end-of-day questions, not minute-by-minute questions. The data sources (FRED, BLS, ERS) and the simulated retail data are themselves daily-grain. Adding real-time would multiply complexity without serving a real user need.",
+          "Stakeholder dashboards answer end-of-day questions, not minute-by-minute questions. The simulated retail data is daily, and the macro series (FRED, BLS and ERS) are monthly, quarterly or annual, so nothing in the platform needs a finer grain. Adding real-time would multiply complexity without serving a real user need.",
         cost:
           "The platform cannot answer questions like 'what is happening right now.' Acceptable given the user audience.",
         revisitWhen:
@@ -240,7 +253,7 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "No shared cache",
         decision:
-          "No Redis, Memcached or response cache. The API keeps one in-memory copy of each grocery file, keyed on its path, modification time and size, so a rewritten file is read again on the next request; filtering and aggregation run on every request.",
+          "No Redis or Memcached. The API keeps one in-memory copy of each grocery file, keyed on its path, modification time and size, so a rewritten file is read again on the next request; its row endpoints filter on every request, and its summary endpoints keep their results in process, keyed on the latest pipeline run. The portal caches pages and API responses in Next's own cache until the pipeline revalidates them (see Cached pages revalidated by the pipeline).",
         rationale:
           "At this data size a request is a few milliseconds of pandas work on an in-memory frame. A shared cache would optimize a non-bottleneck. The largest aggregation, /dashboard-summary for a year, scans 2,920 store-day rows.",
         cost:
@@ -262,7 +275,7 @@ export const DECISIONS: DecisionCategory[] = [
         rationale:
           "200 rows is large enough that a filtered query often fits one page (a single store-year is 365 rows, two pages; the typical store-day has 10 departments). When pagination IS needed, 200 rows is small enough to keep response payloads under 100KB. The cap is enforced via Pydantic validation; queries with limit > 200 return 422.",
         cost:
-          "Capture scripts and bulk readers must paginate; the portal's `fetchPaginated` does it for every online fetcher. The anomaly fixture (476 rows) is captured across 3 pages of 200.",
+          "Capture scripts and bulk readers must paginate. The anomaly fixture (476 rows) is captured across 3 pages of 200. The portal's pages read the summary endpoints instead, so they never page; `/summary/exceptions` returns up to 1,000 flags in one response by design, because the page filters the whole set in the browser.",
         revisitWhen:
           "If a future endpoint needs to return more than 200 rows in a single response and pagination is a meaningful UX cost.",
       },
@@ -338,7 +351,7 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "Filter changes should feel instant. Round-tripping every filter change to the server makes the UI feel sluggish even on fast connections.",
         decision:
-          "The `/exceptions` page fetches all 476 anomalies on page load (paged through the API's 200-row cap in online mode, one fixture in offline mode), then filters client-side with `applyFilters`. At this size re-filtering on every change is imperceptible.",
+          "The `/exceptions` page loads every flag when it is rendered (476 in the fixtures; online, one request to `/summary/exceptions`, which returns at most the newest 1,000 and says when there are more), then filters client-side with `applyFilters`. At this size re-filtering on every change is imperceptible.",
         rejected:
           "Server-side filtering with debounced fetches: would handle larger datasets but adds latency and complexity for a small table. Hybrid (paginate on server, filter on client within the page): wastes work on both sides.",
         cost:
@@ -351,9 +364,9 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Module split for next/headers boundary",
         decision:
-          "Data layer files that use next/headers (server-only) are split from files containing pure types and utilities (importable from client components).",
+          "Data layer files with server-only imports are split from files containing pure types and utilities (importable from client components).",
         rationale:
-          "Next.js refuses to bundle modules importing next/headers into client components. A client component importing applyFilters from a module that also exports fetchExceptionsData (which uses headers()) triggers a webpack error. The split is mandatory for any data layer with both server-fetch and client-importable utilities.",
+          "Next.js refuses to bundle modules importing next/headers into client components, and other server-only imports (next/cache, the whole fixture set) do not belong in a browser bundle either. A client component importing applyFilters from a module that also exports fetchExceptionsData would pull the loader in. The split is mandatory for any data layer with both a server loader and client-importable utilities.",
         cost: "Two files instead of one. Naming convention: -server.ts suffix for the server-only file.",
         revisitWhen: "Never. This is a Next.js architecture invariant.",
       },
@@ -366,7 +379,7 @@ export const DECISIONS: DecisionCategory[] = [
         rejected:
           "SWR or React Query on the client: would have added a dependency and shifted fetching to client-side, defeating App Router's main feature. Pure server components for the charts: recharts requires a browser environment. Storing fetched data in a context: overkill for single-page data flow.",
         cost:
-          "Two files for the exceptions data layer: `lib/exceptions-data.ts` (isomorphic; types, filter logic, shape function) and `lib/exceptions-data-server.ts` (server-only; the fetcher with the `headers()` import). Client components can import from the first; the second is server-only. This split is forced by `next/headers` being unavailable in client bundles. Every chart file starts with \"use client\"; components that do nothing interactive (KPI cards) stay server-side.",
+          "Two files for the exceptions data layer: `lib/exceptions-data.ts` (isomorphic; types, filter logic, shape function) and `lib/exceptions-data-server.ts` (server-only; the loader, which imports `next/cache` through the API client and the whole fixture set). Client components can import from the first; the second is server-only. This split is forced by server-only modules such as `next/headers` and `next/cache` being unavailable in client bundles. Every chart file starts with \"use client\"; components that do nothing interactive (KPI cards) stay server-side.",
         revisitWhen:
           "When data needs to be fetched dynamically client-side, such as polling or real-time updates. At that point the server-component pattern becomes the wrong shape and a state library would help.",
         honestNote:
@@ -432,13 +445,13 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "The dual-mode pattern (offline serves bundled fixtures, online proxies the upstream with a fixture fallback on failure) was a deliberate platform decision (see \"Two-mode demo as first-class\"). I implemented it once correctly in the first /api/* route handler, then copy-pasted the same ~60-line shape into each of the next five handlers. The same thing happened with pagination: the canonical 200-row-walker landed in lib/store-data.ts; lib/store-metrics-loader.ts and lib/exceptions-data-server.ts each grew their own inline paginators with the same shape; lib/dashboard-data.ts skipped pagination entirely and asked the upstream for limit=5000, which it caps at 200 and rejects with 422.",
         decision:
-          "Extracted `lib/proxy-route.ts`'s `makeProxyRoute<T>(config)` factory and `lib/pagination.ts`'s `fetchPaginated<T>(base, path)`. Each `/api/*` route file is a config object naming its path, upstream path and fixture loader; `/api/health` adds a 503 body for an unreachable upstream (health is never replaced by a fixture) and a transform that drops path fields. The factory validates the request id, times out a hanging upstream and falls back to the fixture only when the upstream cannot be reached; error statuses pass through. Every online fetcher that needs more than 200 rows calls `fetchPaginated`, which advances by the rows it received and takes a fallback page as the whole result. The store dimension has its own small helper, `lib/dim-stores-fetch.ts`.",
+          "Extracted `lib/proxy-route.ts`'s `makeProxyRoute<T>(config)` factory and `lib/pagination.ts`'s `fetchPaginated<T>(base, path)`. Each `/api/*` route file is a config object naming its path, upstream path and fixture loader; `/api/health` adds a 503 body for an unreachable upstream (health is never replaced by a fixture) and a transform that drops path fields. The factory validates the request id, times out a hanging upstream and falls back to the fixture only when the upstream cannot be reached; error statuses pass through. The pagination helper extracted at the same time, `fetchPaginated`, was removed when the page loaders moved to the API's summary endpoints and stopped paging.",
         rejected:
-          "Leave the duplication and add a unit test per route handler: would have caught the dashboard bug in the test gap (only store-metrics had a handler test, so the other five were uncovered), but adding five more 90-line copies of the existing test would have made the next refactor harder, not easier. Extract only the proxy pattern and leave pagination alone: would have left the dashboard bug in place and the three pagination copies in place; the abstraction effort doesn't earn its keep without addressing both. Move the X-Data-Source: fallback header to a separate observability channel: the response header is the right signal, just needs a reader; the ModeIndicator extension reads it.",
+          "Leave the duplication and add a unit test per route handler: would have caught the dashboard bug in the test gap (only store-metrics had a handler test, so the other five were uncovered), but adding five more 90-line copies of the existing test would have made the next refactor harder, not easier. Extract only the proxy pattern and leave pagination alone: would have left the dashboard bug in place and the three pagination copies in place; the abstraction effort doesn't earn its keep without addressing both. Move the X-Data-Source: fallback header to a separate observability channel: the response header stays the signal for external callers of the `/api/*` routes; pages report their own fallback on the page.",
         cost:
-          "Two new modules to maintain, lib/proxy-route.ts and lib/pagination.ts, plus a thin per-request flag module (lib/data-source-state.ts) that records fallback for the indicator (the footer renders too early to read it; see the operations page). The proxy-route abstraction is portal-specific; if a non-Next.js consumer ever needed similar behavior the factory shape wouldn't transfer directly. lib/data-source-state.ts uses React's cache() through a fallback for environments where the vitest React build doesn't expose it, which is an extra five lines of polyfill that wouldn't exist if test and runtime shared a React build.",
+          "One module to maintain, lib/proxy-route.ts. The proxy-route abstraction is portal-specific; if a non-Next.js consumer ever needed similar behavior the factory shape wouldn't transfer directly.",
         revisitWhen:
-          "If the upstream cap moves off 200, lib/pagination.ts's PAGE_SIZE constant moves with it; the rest of the module is shape-stable. If route-specific behaviour keeps accumulating in the config object (it already carries a fallback body and a response transform), splitting back to per-route handlers becomes the better shape.",
+          "If route-specific behaviour keeps accumulating in the config object (it already carries a fallback body and a response transform), splitting back to per-route handlers becomes the better shape.",
         honestNote:
           "External code review caught both the dashboard bug and the broader duplication pattern that produced it. I had written the second through sixth route handlers without noticing the shape was already three copies deep; the rule-of-three line was crossed quietly. The lesson isn't \"extract aggressively from day one\" (premature abstractions have their own tax) but \"when you've written the same shape three times, that's the cue to extract before writing the fourth.\" The bug in lib/dashboard-data.ts was the consequence of skipping that cue.",
       },

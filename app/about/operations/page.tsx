@@ -41,9 +41,12 @@ const SECTIONS: OperationsSection[] = [
           <p>
             SQLAlchemy abstracts the dialect, so no code changes are needed, only{" "}
             <code className="bg-muted px-1 rounded">DATABASE_URL</code> configuration.
-            Migrations would be managed via Alembic (already a SQLAlchemy convention). The
-            macro pipeline&apos;s tests run against in-memory SQLite, which forces the SQL
-            to stay portable.
+            Migrations would be managed via Alembic (already a SQLAlchemy convention). Most of
+            the macro pipeline&apos;s tests run on in-memory SQLite, which keeps the SQL
+            portable, and the ETL and API repos also run integration tests on a real
+            PostgreSQL 16 server in CI: the load, the mart build and the API&apos;s queries.
+            What that does not cover is a managed database, connection pooling or a
+            migration history.
           </p>
         ),
       },
@@ -150,9 +153,11 @@ const SECTIONS: OperationsSection[] = [
     title: "Caching and performance",
     intro: (
       <p>
-        The API keeps one in-memory copy of each grocery file and recomputes every filter and
-        aggregation per request. The portal&apos;s offline pages are prerendered; online pages
-        fetch on every load.
+        The API keeps one in-memory copy of each grocery file, filters its row endpoints per
+        request, and keeps its summary results in process, keyed on the latest pipeline run.
+        The portal&apos;s data pages are prerendered in both modes; in online mode they stay
+        cached until the pipeline job revalidates them, and the drilldowns render per request
+        from cached API responses.
       </p>
     ),
     considerations: [
@@ -160,12 +165,10 @@ const SECTIONS: OperationsSection[] = [
         heading: "Caching beyond one copy per file",
         body: (
           <p>
-            The file reads are already cached, keyed on path, modification time and size, so
-            the remaining per-request cost is pandas filtering and aggregation. At higher load
-            the next steps are caching aggregate responses such as{" "}
-            <code className="bg-muted px-1 rounded">/dashboard-summary</code> under the same
-            file signature, and moving the files into a columnar engine (DuckDB) that filters
-            without materializing whole frames.
+            The file reads are already cached, keyed on path, modification time and size, and
+            the summary endpoints cache their results per pipeline run, so the remaining
+            per-request cost is the row endpoints&apos; filtering. At higher load the next step
+            is a columnar engine (DuckDB) that filters without materializing whole frames.
           </p>
         ),
       },
@@ -173,11 +176,22 @@ const SECTIONS: OperationsSection[] = [
         heading: "CDN-level caching for the portal",
         body: (
           <p>
-            Vercel does this already for static pages; the dashboard and exceptions pages
-            are static in offline mode. The dynamic routes (the store and department
-            drilldowns, <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
-            <code className="bg-muted px-1 rounded">/departments/[id]</code>) could be
-            CDN-cached with revalidation.
+            The dashboard, the indexes, the exceptions page and the detection-quality page are
+            static in both modes, and in online mode they are revalidated on demand when the
+            pipeline job calls{" "}
+            <code className="bg-muted px-1 rounded">/api/revalidate</code>. After a 200 the job
+            must request each of them (the list is{" "}
+            <code className="bg-muted px-1 rounded">PAGES_TO_WARM</code> in{" "}
+            <code className="bg-muted px-1 rounded">lib/warm-pages.ts</code>) and check that the
+            HTML carries <code className="bg-muted px-1 rounded">data-source=&quot;database&quot;</code>{" "}
+            and the new data-through date, retrying briefly; otherwise the first visitor renders
+            them, possibly after the API has scaled to zero, and gets the fixture fallback. The
+            drilldowns (
+            <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
+            <code className="bg-muted px-1 rounded">/departments/[id]</code>) render per
+            request from API responses held in the same cache, so they make no API call
+            between runs. Prerendering the 18 drilldowns would take their rendering off the
+            request path as well.
           </p>
         ),
       },
@@ -213,20 +227,20 @@ const SECTIONS: OperationsSection[] = [
         ),
       },
       {
-        heading: "Fallback state in the footer",
+        heading: "Fallback visibility",
         body: (
           <p>
-            In online mode the footer reads &quot;Live Data&quot; even while a data page is
-            showing the bundled fixtures because the API is unreachable. The footer is
-            rendered by the root layout in the same server pass as the page, before the
-            page&apos;s fetches have returned, so it cannot yet see the fallback header that
-            those fetches record. The log line{" "}
-            <code className="bg-muted px-1 rounded">upstream_unreachable</code> and the{" "}
-            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code> header on
-            the <code className="bg-muted px-1 rounded">/api/*</code> responses are the
-            reliable signals. Fixing the footer means deferring it until the page&apos;s data
-            has settled, which needs a registry of in-flight fetches; I judged that too much
-            machinery for a demo indicator.
+            A data page built from the portal&apos;s fixtures because the API failed says so on
+            the page, next to its data-through date: the line is rendered from the
+            page&apos;s own data, so it is true for that page. The footer only shows the
+            configured mode, because the root layout renders before the page has read
+            anything. The server logs{" "}
+            <code className="bg-muted px-1 rounded">page_upstream_fallback</code> with the page
+            and the reason, and the <code className="bg-muted px-1 rounded">/api/*</code>{" "}
+            routes mark a fallback body with{" "}
+            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code> and log{" "}
+            <code className="bg-muted px-1 rounded">upstream_unreachable</code>. What is
+            missing is an alert on those log lines.
           </p>
         ),
       },
@@ -239,7 +253,8 @@ const SECTIONS: OperationsSection[] = [
             that scrapes the metrics is the lowest-friction path; Datadog or an existing ELK
             stack are equally fine choices, and the structured shape of the log lines is the
             same either way. The runbook content that goes alongside is concrete: what to do
-            when <code className="bg-muted px-1 rounded">upstream_unreachable</code> spikes,
+            when <code className="bg-muted px-1 rounded">upstream_unreachable</code> or{" "}
+            <code className="bg-muted px-1 rounded">page_upstream_fallback</code> spikes,
             what to check when the canonical regeneration falls behind schedule, and how to
             confirm whether a portal route is silently degrading to its fallback fixture.
           </p>
@@ -251,9 +266,9 @@ const SECTIONS: OperationsSection[] = [
           <p>
             Structured logs and Prometheus metrics cover two legs of the observability triad;
             traces would cover the third. The spans worth wiring first are the request path
-            through the request-correlation middleware, the upstream fetch from each{" "}
-            <code className="bg-muted px-1 rounded">/api/*</code> route handler when the portal
-            runs in online mode, and the data-layer transformations on the API side. With those
+            through the request-correlation middleware, the upstream fetch from each page
+            loader and <code className="bg-muted px-1 rounded">/api/*</code> route handler when
+            the portal runs in online mode, and the data-layer transformations on the API side. With those
             three in place, a slow page render can be attributed to a specific upstream hop
             rather than guessed at from log timestamps.
           </p>
@@ -304,9 +319,15 @@ const SECTIONS: OperationsSection[] = [
     title: "CI/CD and deployment",
     intro: (
       <p>
-        Every repo has a GitHub Actions workflow that runs its lint and test suite. Only the
-        portal is deployed, to Vercel in offline mode; the API and ETL run locally or in the
-        orchestration repo&apos;s compose stack.
+        Every repo has a GitHub Actions workflow that runs its lint and test suite. The three
+        Python repos also run mypy, the ETL and API tests run against a PostgreSQL 16 service,
+        and the ETL has a second job that builds the dbt project. Only the portal is deployed,
+        to Vercel in offline mode; the API and ETL run locally or in the orchestration
+        repo&apos;s compose stack. The live setup described on the{" "}
+        <Link href="/about/architecture#live-pipeline" className="underline hover:text-foreground">
+          architecture page
+        </Link>{" "}
+        is designed but not deployed.
       </p>
     ),
     considerations: [
@@ -398,10 +419,19 @@ const SECTIONS: OperationsSection[] = [
         heading: "Lineage tracking",
         body: (
           <p>
-            dbt would provide this for the macro pipeline. For the grocery pipeline, the
-            sim engine → ETL → API → portal flow is documented but not machine-tracked. A
-            lineage tool (dbt docs, OpenLineage) would surface &quot;if I change column X
-            in the sim engine, what downstream artifacts need to update?&quot;
+            The ETL&apos;s <code className="bg-muted px-1 rounded">warehouse/</code> folder is
+            a dbt project on Postgres over the grocery landing tables, with four staging views
+            and seven marts. Its models declare their dependencies, so dbt can draw the path
+            from each landing table through the staging views to the marts, and its tests
+            state business rules on them. The API reads one of those marts,{" "}
+            <code className="bg-muted px-1 rounded">marts.department_summary</code>, when it is
+            current, so dbt traces that part of what the portal shows and not the rest, and it
+            does not cover the macro pipeline, whose marts are built by{" "}
+            <code className="bg-muted px-1 rounded">src/marts.py</code>. The flow across
+            repos, sim engine → ETL → API → portal, is documented but not machine-tracked. A
+            lineage tool that spanned them (dbt docs over a warehouse the API reads, or
+            OpenLineage) would surface &quot;if I change column X in the sim engine, what
+            downstream artifacts need to update?&quot;
           </p>
         ),
       },

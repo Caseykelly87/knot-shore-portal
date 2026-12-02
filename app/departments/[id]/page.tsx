@@ -9,14 +9,16 @@ import { DepartmentKPICards } from "@/components/departments/DepartmentKPICards"
 import { DepartmentByStoreChart } from "@/components/departments/DepartmentByStoreChart";
 import { DepartmentTrendChart } from "@/components/departments/DepartmentTrendChart";
 import { NotFoundError } from "@/lib/errors";
+import { DataFreshness } from "@/components/DataFreshness";
+import { parseRouteId } from "@/lib/route-id";
 
 interface DepartmentPageProps {
   params: { id: string };
 }
 
 export default async function DepartmentPage({ params }: DepartmentPageProps) {
-  const departmentId = parseInt(params.id, 10);
-  if (isNaN(departmentId) || !isValidDepartmentId(departmentId)) {
+  const departmentId = parseRouteId(params.id);
+  if (departmentId === null || !isValidDepartmentId(departmentId)) {
     notFound();
   }
 
@@ -39,6 +41,8 @@ export default async function DepartmentPage({ params }: DepartmentPageProps) {
         storeCoverage={data.storeCoverage}
         totalStores={data.totalStores}
       />
+
+      <DataFreshness freshness={data.freshness} />
 
       <DepartmentKPICards
         totalSales={data.totalSales}

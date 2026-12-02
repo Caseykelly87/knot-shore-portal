@@ -1,5 +1,10 @@
 import { fetchDepartmentsIndexData } from "@/lib/departments-index-data";
 import { DepartmentsIndexClient } from "@/components/departments/DepartmentsIndexClient";
+import { DataFreshness } from "@/components/DataFreshness";
+
+// Rendered again at least hourly from the cached API results (no API
+// call), so the stale badge follows the date between pipeline runs.
+export const revalidate = 3600;
 
 const MONTHS = [
   "Jan",
@@ -22,8 +27,8 @@ function formatMonthYear(iso: string): string {
 }
 
 export default async function DepartmentsIndexPage() {
-  const { entries, windowStart, windowEnd } = await fetchDepartmentsIndexData();
-  const totalStores = Math.max(...entries.map((e) => e.storeCoverage), 8);
+  const { entries, windowStart, windowEnd, totalStores, freshness } =
+    await fetchDepartmentsIndexData();
 
   const windowText =
     windowStart && windowEnd
@@ -39,6 +44,7 @@ export default async function DepartmentsIndexPage() {
         <p className="text-muted-foreground">
           Knot Shore Grocery: performance across product departments
         </p>
+        <DataFreshness freshness={freshness} />
       </header>
 
       <p className="text-sm text-muted-foreground max-w-3xl">

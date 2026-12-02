@@ -37,7 +37,8 @@ whatever rows it contains, so a windowed capture silently truncates them.
 `health.json` is not captured. The API's `/health` describes the API
 process (which files it found, whether its database answers), not the
 portal, so the portal ships a hand-written file of the same shape: every
-grocery file from a fixture and readable, mode `fixture`, and the macro
+grocery data set from a fixture, readable and dated through 2025-12-31
+where it has dates, mode `fixture` with reason `not_configured`, and the macro
 pipeline `not_configured`, because the portal never reads macro data. It
 must never contain a filesystem path; `tests/api/health.test.ts` checks
 that.

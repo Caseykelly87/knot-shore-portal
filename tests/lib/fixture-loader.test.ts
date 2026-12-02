@@ -82,7 +82,8 @@ describe("fixture loaders", () => {
     expect(data.status).toBe("healthy");
     expect(data.grocery_pipeline.status).toBe("healthy");
     expect(data.grocery_pipeline.mode).toBe("fixture");
-    expect(Object.values(data.grocery_pipeline.files).every((f) => f.readable)).toBe(true);
+    expect(Object.values(data.grocery_pipeline.datasets).every((d) => d.readable)).toBe(true);
+    expect(data.grocery_pipeline.data_through).toBe("2025-12-31");
     expect(data.macro_pipeline.status).toBe("not_configured");
   });
 });

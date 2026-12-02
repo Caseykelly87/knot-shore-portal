@@ -126,17 +126,16 @@ describe("shapeDashboardData", () => {
     expect(shaped.exceptionSeverityCounts).toEqual({ info: 1, warning: 1, critical: 0 });
   });
 
-  it("composes storeNames from dim_stores", () => {
+  it("names the top stores from dim_stores", () => {
     const shaped = shapeDashboardData(sampleAnomalies, sampleStoreMetrics, sampleDimStores);
-    expect(shaped.storeNames).toEqual({
-      1: "Knot Shore - Kirkwood",
-      2: "Knot Shore - Chesterfield",
-    });
+    expect(shaped.topStores.map((s) => s.storeName)).toEqual([
+      "Knot Shore - Chesterfield",
+      "Knot Shore - Kirkwood",
+    ]);
   });
 
   it("falls back to synthesized name when dim_stores is empty", () => {
     const shaped = shapeDashboardData(sampleAnomalies, sampleStoreMetrics, []);
-    expect(shaped.storeNames).toEqual({});
     expect(shaped.topStores[0].storeName).toBe("Store 2");
   });
 

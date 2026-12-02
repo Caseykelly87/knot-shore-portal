@@ -47,3 +47,10 @@ export function formatMonthRange(startIso: string | null, endIso: string | null)
   const [ey, em] = endIso.split("-").map(Number);
   return `${MONTH_ABBREVIATIONS[sm - 1]} ${sy} to ${MONTH_ABBREVIATIONS[em - 1]} ${ey}`;
 }
+
+// "2025-12-31" -> "Dec 31, 2025". Parsed by hand so the server's time
+// zone cannot move the date.
+export function formatIsoDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${MONTH_ABBREVIATIONS[m - 1]} ${d}, ${y}`;
+}

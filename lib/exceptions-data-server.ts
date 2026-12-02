@@ -1,66 +1,90 @@
 /**
  * Server-only fetcher for the /exceptions page.
  *
- * In offline mode the bundled JSON fixtures are imported directly — no
- * HTTP, no headers() — which keeps this fetcher safe to call during
- * Next.js partial prerendering where headers() returns null. In online
- * mode the existing fetch path against the portal's own /api/* routes
- * is preserved, including the page-2..N fan-out for the upstream's
- * paginated response shape.
+ * Offline, the bundled anomalies and dim_stores fixtures are imported
+ * directly. Online, the API's /summary/exceptions returns every flag
+ * with its store name in one cached response (the newest 1000 when
+ * there are more, with the full count). Both are shaped by
+ * shapeExceptionsData, and filtering then happens client-side.
  *
  * Split from lib/exceptions-data.ts so client components can import
  * shapeExceptionsData, applyFilters, and the type definitions without
- * pulling in next/headers.
+ * pulling in server-only modules.
  */
 
-import { getApiMode } from "@/lib/api-mode";
-import { getBaseUrl } from "@/lib/get-base-url";
 import {
   shapeExceptionsData,
   type ExceptionsData,
   type AnomaliesEnvelope,
-  type AnomalyFlagRaw,
   type DimStoreRaw,
 } from "@/lib/exceptions-data";
-import { fetchPaginated } from "@/lib/pagination";
-import { fetchDimStores } from "@/lib/dim-stores-fetch";
+import { loadPageData } from "@/lib/page-data";
+import { fetchUpstreamJson } from "@/lib/upstream";
+import { validateExceptionsSummary } from "@/lib/summary-validate";
+import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import type { ExceptionsSummaryPayload } from "@/lib/summary-types";
 
-interface RawExceptionsInputs {
-  anomalies: AnomaliesEnvelope;
-  dimStores: DimStoreRaw[];
+export interface ExceptionsPageData extends ExceptionsData {
+  /** Flags in the data; more than rows.length when truncated. */
+  totalFlags: number;
+  /** True when the API returned only the newest flags. */
+  truncated: boolean;
+  /** First and last date among the flags. */
+  windowStart: string | null;
+  windowEnd: string | null;
+  freshness: PageFreshness;
 }
 
-async function loadRawExceptionsInputs(): Promise<RawExceptionsInputs> {
-  if (getApiMode() === "offline") {
-    const [anomaliesMod, dimStoresMod] = await Promise.all([
-      import("@/fixtures/anomalies.json"),
-      import("@/fixtures/dim-stores.json"),
-    ]);
-    return {
-      anomalies: anomaliesMod.default as unknown as AnomaliesEnvelope,
-      dimStores: dimStoresMod.default as unknown as DimStoreRaw[],
-    };
+function flagWindow(dates: string[]): { windowStart: string | null; windowEnd: string | null } {
+  let windowStart: string | null = null;
+  let windowEnd: string | null = null;
+  for (const d of dates) {
+    if (windowStart === null || d < windowStart) windowStart = d;
+    if (windowEnd === null || d > windowEnd) windowEnd = d;
   }
-
-  const base = getBaseUrl();
-
-  const [anomaliesEnvelope, dimStores] = await Promise.all([
-    fetchPaginated<AnomalyFlagRaw>(base, "/api/anomalies"),
-    fetchDimStores<DimStoreRaw>(base),
-  ]);
-
-  return {
-    anomalies: {
-      total: anomaliesEnvelope.total,
-      limit: anomaliesEnvelope.limit ?? anomaliesEnvelope.items.length,
-      offset: 0,
-      items: anomaliesEnvelope.items,
-    } satisfies AnomaliesEnvelope,
-    dimStores,
-  };
+  return { windowStart, windowEnd };
 }
 
-export async function fetchExceptionsData(): Promise<ExceptionsData> {
-  const { anomalies, dimStores } = await loadRawExceptionsInputs();
-  return shapeExceptionsData(anomalies, dimStores);
+export async function fetchExceptionsData(): Promise<ExceptionsPageData> {
+  return loadPageData("exceptions", {
+    online: async (budget) => {
+      const summary = await fetchUpstreamJson<ExceptionsSummaryPayload>("/summary/exceptions", budget, {
+        validate: validateExceptionsSummary,
+      });
+      const names = new Map<number, string>();
+      for (const item of summary.items) names.set(item.store_id, item.store_name);
+      const dimStores: DimStoreRaw[] = Array.from(names, ([store_id, store_name]) => ({
+        store_id,
+        store_name,
+      }));
+      const envelope: AnomaliesEnvelope = {
+        total: summary.total,
+        limit: summary.items.length,
+        offset: 0,
+        items: summary.items,
+      };
+      return {
+        ...shapeExceptionsData(envelope, dimStores),
+        totalFlags: summary.total,
+        truncated: summary.truncated,
+        windowStart: summary.window?.start ?? null,
+        windowEnd: summary.window?.end ?? null,
+        freshness: freshnessFromApi(summary.freshness),
+      };
+    },
+    offline: async (freshness) => {
+      const [anomaliesMod, dimStoresMod] = await Promise.all([
+        import("@/fixtures/anomalies.json"),
+        import("@/fixtures/dim-stores.json"),
+      ]);
+      const anomalies = anomaliesMod.default as unknown as AnomaliesEnvelope;
+      return {
+        ...shapeExceptionsData(anomalies, dimStoresMod.default as unknown as DimStoreRaw[]),
+        totalFlags: anomalies.items.length,
+        truncated: false,
+        ...flagWindow(anomalies.items.map((i) => i.date)),
+        freshness,
+      };
+    },
+  });
 }

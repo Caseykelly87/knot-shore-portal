@@ -28,21 +28,21 @@ describe("ModeIndicator", () => {
     expect(screen.getByText(/demo mode/i)).toBeInTheDocument();
   });
 
-  it("renders 'Live Data' when API_MODE is online and no fallback was observed", async () => {
+  it("renders 'Live Mode' when API_MODE is online", async () => {
     process.env.API_MODE = "online";
     const { ModeIndicator } = await import("@/components/ModeIndicator");
     render(<ModeIndicator />);
-    // The text is "Live Data" without the parenthetical; matching with
-    // an exact string avoids accidental collision with "Live Data (Fallback)".
-    expect(screen.getByText("Live Data")).toBeInTheDocument();
+    expect(screen.getByText("Live Mode")).toBeInTheDocument();
   });
 
-  it("renders 'Live Data (Fallback)' when API_MODE is online and a fetch observed X-Data-Source: fallback", async () => {
+  it("makes no claim about where a page's data came from", async () => {
+    // The footer renders before the page reads its data, so a data-source
+    // claim here could not be true; each page carries DataFreshness instead.
     process.env.API_MODE = "online";
-    const { markFallbackUsed } = await import("@/lib/data-source-state");
-    markFallbackUsed();
     const { ModeIndicator } = await import("@/components/ModeIndicator");
     render(<ModeIndicator />);
-    expect(screen.getByText(/live data \(fallback\)/i)).toBeInTheDocument();
+    const el = screen.getByTestId("mode-indicator");
+    expect(el).not.toHaveTextContent(/live data|fallback|fixture/i);
+    expect(el).toHaveAttribute("aria-label", expect.stringMatching(/each data page states its own data source/i));
   });
 });
