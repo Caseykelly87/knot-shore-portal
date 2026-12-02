@@ -25,16 +25,57 @@ All notable changes to this project are recorded here. The format follows
   serve prerendered demo pages even when started with `-e API_MODE=online`.
   The README commands show both builds.
 - The about pages describe the PostgreSQL 16 integration tests in the ETL and
-  API repos and what they do not cover, the ETL's dbt warehouse, mypy in CI, the
-  grain of the macro series (monthly, quarterly or annual), and that the footer
-  indicator cannot show a fallback on data pages. They link the platform repo's
-  decision records.
+  API repos and what they do not cover, the ETL's dbt warehouse, mypy in CI and
+  the grain of the macro series (monthly, quarterly or annual). They link the
+  platform repo's decision records.
+- Online, page loaders call the API's `/summary/*` endpoints at `API_BASE_URL`
+  directly, at most two requests per page, instead of paging every row through
+  the portal's own `/api/*` routes with `no-store`. Every response is cached
+  under the tag `knot-shore-data`, so the data pages are prerendered and served
+  from the cache until revalidated. The `/api/*` routes are unchanged for
+  external callers.
+- A page waits at most 7 seconds for the API in total and each request at most
+  `API_PAGE_TIMEOUT_MS` (default 5000). On any API failure the page is built
+  from the bundled fixtures, says so, and is cached for 5 minutes.
+- Online, an unknown store id is resolved against `/dim-stores` before any
+  per-store request, and a 404 or 422 from a store or department summary is a
+  404 page. The margin shown online is the API's sales-weighted figure.
+- The footer shows the configured mode only ("Demo Mode" or "Live Mode"); the
+  per-request fallback flag in `lib/data-source-state.ts` is replaced by a page
+  freshness model.
+- The departments index takes the number of stores from the store dimension;
+  the sales trend series is named for the years it spans; the store exception
+  card no longer says "both years"; the exceptions header states the flags' own
+  date span.
+- `/api/health` and `fixtures/health.json` follow the API's new shape:
+  `datasets` instead of `files`, with `reason`, `data_through`, `last_run` and
+  `stale`.
+- `/about/detection-quality` is prerendered and cached with the data pages
+  instead of rendered on every request.
+- README and about pages describe cached online mode, revalidation, the
+  freshness line and the live pipeline as designed (not deployed).
 
 ### Added
 
 - `.env` and `.env.*` are git-ignored; `.env.example` stays tracked.
 - Tests for route id parsing, the sales-weighted margin and the offline
   pagination and filters.
+- `POST /api/revalidate`, protected by `REVALIDATE_SECRET` (bearer token,
+  compared in constant time, never logged). Disabled with a 503 when the
+  secret is unset. It checks the API's `/freshness` first and keeps the cached
+  pages when the API is down (502), serving fixtures (409) or mid-run (409).
+- Each data page shows its source (live database, API fixtures or portal
+  fixtures), its data-through date, a stale badge and any fallback.
+- `API_PAGE_TIMEOUT_MS` and `REVALIDATE_SECRET` in `.env.example`.
+- Tests for the online loaders, the request budget per page, the revalidate
+  route, the freshness line on every page, the offline figures against the
+  API contract's frozen-window values, and an opt-in parity run against a live
+  API.
+
+### Removed
+
+- `lib/get-base-url.ts`, `lib/pagination.ts` and `lib/dim-stores-fetch.ts`,
+  which existed for loaders that called the portal's own routes.
 
 ## [1.1.0] - 2026-11-29
 

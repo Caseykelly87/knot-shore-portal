@@ -74,10 +74,29 @@ cover the offline answers of the three paginated routes: the API's envelope,
 `limit` capped at 200, `offset`, the date, store, department, severity and
 rule filters, and the 422 and 400 responses.
 
-**Online fetchers:** `stores-index-data-online.test.ts`,
-`department-data-online.test.ts` and `pagination.test.ts` run against a
-fake upstream that enforces the 200-row limit, returns short pages, fails
-partway, or reports a fallback.
+**Online loaders:** `dashboard-data-online.test.ts`,
+`stores-data-online.test.ts`, `departments-data-online.test.ts`,
+`exceptions-data-online.test.ts` and `detection-quality-data.test.ts` run
+each loader against hand-written summary responses
+(`tests/support/summary-samples.ts`, a window that reaches into 2026): the
+exact requests, the mapping to the view model, 404 and 422 as not found, and
+the fallback to the fixtures, which must equal the offline result apart from
+the source line. `page-upstream-budget.test.ts` holds every page to at most
+five requests, all cached under the data tag, and checks with fake timers
+that a page stops waiting on an API that never answers within the 7 second
+budget. `upstream.test.ts` and `page-data.test.ts` cover the client and the
+source selection underneath.
+
+**Revalidation:** `tests/api/revalidate.test.ts` covers the 503 without a
+secret, 401 for a missing or wrong token, the secret never appearing in a
+response or log line, and the cache left alone when the API is down, serving
+fixtures or mid-run.
+
+**Frozen-window parity:** `tests/contract/summary-contract.test.ts` checks the
+offline figures against the values the API contract publishes for its bundled
+files. `tests/contract/live-api-parity.test.ts` builds every page online and
+offline and compares them; it runs only with `PARITY_API_BASE_URL` set to a
+running API (fixture mode is enough) and is skipped otherwise.
 
 **Pages:** `about-detection-quality.test.tsx` checks the verdict is only
 shown with its scope and that no overall accuracy figure appears;
@@ -85,7 +104,8 @@ shown with its scope and that no overall accuracy figure appears;
 that is not in the data, and `drilldown-id-parsing.test.tsx` that an id which
 is not plain digits (`1abc`, `1e3`, `-1`) answers 404 without a lookup; `drilldown-status.test.ts` checks no
 `loading.tsx` sits on or above a drilldown, which would turn the 404 into a
-200; `about-anchor-links.test.ts` checks every link to
+200; `data-pages-freshness.test.tsx` checks every data page shows its source
+and data-through date, offline and after a fallback; `about-anchor-links.test.ts` checks every link to
 a decision, lesson or operations item points at an anchor that exists.
 
 ## Conventions
@@ -109,7 +129,7 @@ a decision, lesson or operations item points at an anchor that exists.
   (the logger's methods exist, the registry exports Prometheus text).
   Observability is not a data hot path; the other tests in those files
   assert behaviour.
-- The online page fetchers for the dashboard and exceptions are covered
-  only through the shared pagination and dim-stores helpers, not end to
-  end.
+- Next's caching itself (static pages, tag revalidation, the 5 minute
+  fallback lifetime) is not covered by the suite; it was checked by hand
+  against a production build and a stub API, as the README describes.
 - No browser end-to-end tests and no visual regression tests.
