@@ -72,9 +72,12 @@ export default function ApiPage() {
           hit the endpoints directly.
         </p>
         <p>
-          The grocery side reads five files: four parquet files and the detection-quality
-          JSON. Each is cached in memory under its path, modification time and size, so a file
-          rewritten in place is read again on the next request. The macro side reads the
+          The grocery side reads Postgres when{" "}
+          <code className="bg-muted px-1 rounded">DATABASE_URL</code> is set and the landing
+          tables have rows, and otherwise five files: four parquet files and the
+          detection-quality JSON (which it always reads from the file). Each file is cached in
+          memory under its path, modification time and size, so a file rewritten in place is
+          read again on the next request. The macro side reads the
           ETL&apos;s Postgres marts through SQLAlchemy and is optional: without database
           settings the macro endpoints answer 503 and everything else works. Both sides share
           one FastAPI app for middleware, logging and metrics.
@@ -483,8 +486,12 @@ export default function ApiPage() {
           malformed dates), the macro routes including their 404, 400 and empty-database
           answers, and <code className="bg-muted px-1 rounded">/health</code> with a connected
           database. They create the tables from the API&apos;s own models, so they do not run
-          the ETL&apos;s mart SQL, and the grocery endpoints, which read files, have no
-          database test. Contract tests pin the bundled files&apos; hashes and the constants
+          the ETL&apos;s mart SQL. The grocery endpoints have their own database tests: every
+          endpoint returns the same payload from the database as from the bundled files over
+          the frozen window (<code className="bg-muted px-1 rounded">test_grocery_parity.py</code>,{" "}
+          <code className="bg-muted px-1 rounded">test_summary_parity.py</code>), and the
+          database states (empty, unreachable, busy) and their{" "}
+          <code className="bg-muted px-1 rounded">/health</code> answers are tested too. Contract tests pin the bundled files&apos; hashes and the constants
           copied from the ETL. The 400 on inverted ranges is tested, and{" "}
           <code className="bg-muted px-1 rounded">/health</code> for combinations of file
           sources and database state.

@@ -413,11 +413,13 @@ const SECTIONS: OperationsSection[] = [
         body: (
           <p>
             The ETL&apos;s <code className="bg-muted px-1 rounded">warehouse/</code> folder is
-            a dbt project on DuckDB over the five canonical files. Its models declare their
-            dependencies, so dbt can draw the path from each canonical file through the
-            staging views to the marts, and its tests state business rules on them. It is
-            additive: nothing reads its marts yet, so it does not trace what the API or the
-            portal serve, and it does not cover the macro pipeline, whose marts are built by{" "}
+            a dbt project on Postgres over the grocery landing tables, with four staging views
+            and seven marts. Its models declare their dependencies, so dbt can draw the path
+            from each landing table through the staging views to the marts, and its tests
+            state business rules on them. The API reads one of those marts,{" "}
+            <code className="bg-muted px-1 rounded">marts.department_summary</code>, when it is
+            current, so dbt traces that part of what the portal shows and not the rest, and it
+            does not cover the macro pipeline, whose marts are built by{" "}
             <code className="bg-muted px-1 rounded">src/marts.py</code>. The flow across
             repos, sim engine → ETL → API → portal, is documented but not machine-tracked. A
             lineage tool that spanned them (dbt docs over a warehouse the API reads, or

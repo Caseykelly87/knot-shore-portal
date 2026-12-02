@@ -300,23 +300,27 @@ export default function EtlPage() {
       <section className="space-y-4" id="warehouse">
         <h2 className="text-2xl font-semibold tracking-tight">The dbt warehouse</h2>
         <p>
-          <code className={code}>warehouse/</code> is a dbt project that runs on DuckDB and
-          reads the five canonical files in place. Five staging views rename and type them
-          (the department view also drops the sim&apos;s exact duplicate rows). Five tables sit
-          on top: a store dimension, a fiscal date dimension with the sim&apos;s 4-4-5
-          calendar, each store-day with its trailing 28-day average sales, department net
-          sales and sales-weighted gross margin per fiscal period, and anomaly flags per rule,
-          store and month. Seven singular tests state business rules, for example that
-          department sales add up to store sales on every store-day except those flagged{" "}
+          <code className={code}>warehouse/</code> is a dbt project that runs on Postgres over
+          the <code className={code}>grocery</code> landing tables the ETL&apos;s database load
+          writes. Four staging views rename and type them (the department view also keeps one
+          copy of each of the sim&apos;s exact duplicate rows), with a seed listing which rules
+          are scored. Seven mart tables sit on top: a per-department summary over the loaded
+          window and per month, each store-day with its store and flag counts, a store
+          dimension, a fiscal date dimension with the sim&apos;s 4-4-5 calendar, each store-day
+          with its trailing 28-day average sales, department net sales and sales-weighted gross
+          margin per fiscal period, and anomaly flags per rule, store and month. Seven singular
+          tests state business rules, for example that department sales add up to store sales
+          on every store-day except those flagged{" "}
           <code className={code}>department_reconciliation</code>, alongside the generic
           uniqueness, null and relationship tests. CI runs{" "}
-          <code className={code}>dbt build</code> in its own job.
+          <code className={code}>dbt build</code> against a Postgres service in its own job.
         </p>
         <p>
-          It is additive. The API and the portal still read the canonical files, nothing reads
-          the marts yet, and removing the folder changes nothing else. It is also separate
-          from the macro pipeline, whose marts are built by{" "}
-          <code className={code}>src/marts.py</code>.
+          The API reads one mart, <code className={code}>marts.department_summary</code>, when
+          it covers the latest loaded date, and computes the same figures from the landing
+          tables otherwise; nothing else depends on the warehouse, and every table can be
+          rebuilt with <code className={code}>dbt build</code>. It is separate from the macro
+          pipeline, whose marts are built by <code className={code}>src/marts.py</code>.
         </p>
       </section>
 
@@ -333,8 +337,11 @@ export default function EtlPage() {
           <code className={code}>TEST_DATABASE_URL</code>; without it those tests skip, and
           the database name must end in <code className={code}>_test</code> or start with{" "}
           <code className={code}>test_</code> because they drop the warehouse schemas. The
-          grocery pipeline reads and writes files and never touches a database, so no database
-          test covers it. Grocery tests cover each data quality rule, each detection rule&apos;s
+          grocery pipeline also writes the Postgres landing tables (a frozen-window load, date
+          ranges and the daily run of every missing date), and{" "}
+          <code className={code}>tests/test_grocery_load_postgres.py</code> and{" "}
+          <code className={code}>tests/test_migrations_postgres.py</code> run that load and the
+          schema migrations on the same PostgreSQL 16 service. Grocery tests cover each data quality rule, each detection rule&apos;s
           edges, the promotion join, the atomic publish and the check that fresh detection
           equals the committed flags. The dbt project described above has its own CI job.
         </p>
