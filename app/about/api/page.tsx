@@ -148,9 +148,13 @@ export default function ApiPage() {
   "version": "1.0.0",
   "grocery_pipeline": {
     "status": "healthy" | "unavailable",
-    "mode": "live" | "fixture" | "mixed",
-    "files": {
-      "store_daily_metrics": { "source": "live" | "fixture", "readable": true },
+    "mode": "database" | "live" | "fixture" | "mixed",
+    "reason": null | "not_configured" | "unreachable" | "empty",
+    "data_through": "2025-12-31",
+    "last_run": null | { "run_id", "status", "started_at", "finished_at" },
+    "stale": false,
+    "datasets": {
+      "store_daily_metrics": { "source": "database" | "live" | "fixture", "readable": true, "data_through": "2025-12-31" },
       "department_daily_metrics": { ... },
       "anomaly_flags": { ... },
       "dim_stores": { ... },
@@ -167,9 +171,21 @@ export default function ApiPage() {
           &quot;Readable&quot; is a cheap probe: the parquet footer parses, or the JSON does.
           The portal&apos;s own <code className="bg-muted px-1 rounded">/api/health</code>{" "}
           relays this body in online mode. In offline mode, which is what the public deployment
-          runs, it serves a hand-written body of the same shape: every file from a fixture and
-          readable, and the macro pipeline <code className="bg-muted px-1 rounded">not_configured</code>{" "}
+          runs, it serves a hand-written body of the same shape: every data set from a fixture
+          and readable, and the macro pipeline <code className="bg-muted px-1 rounded">not_configured</code>{" "}
           because the portal never reads macro data.
+        </p>
+        <p>
+          For the live pipeline the API also has a database mode: when{" "}
+          <code className="bg-muted px-1 rounded">DATABASE_URL</code> is set and the landing
+          tables have rows, every grocery data set is read from Postgres, and otherwise the
+          bundled files are served as before. Its{" "}
+          <code className="bg-muted px-1 rounded">/summary/*</code> endpoints give each portal
+          page its aggregates in one response (margins weighted by net sales, exact duplicate
+          department rows dropped) with a freshness block, and{" "}
+          <code className="bg-muted px-1 rounded">/freshness</code> returns that block alone. On
+          the frozen 2024 to 2025 window both sources return the same payloads. The deployment
+          to Cloud Run is designed but not done.
         </p>
         <p>
           The bundled files in <code className="bg-muted px-1 rounded">app/fixtures/</code> are

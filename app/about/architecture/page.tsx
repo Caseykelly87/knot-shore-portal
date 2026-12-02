@@ -74,7 +74,12 @@ export default function ArchitecturePage() {
           question. Four repositories form the pipeline (sim engine, ETL, API, portal) and a
           fifth runs them together. They communicate through files and HTTP: CSV from the sim,
           parquet and one JSON report from the ETL, JSON over HTTP from the API, and captured
-          JSON in the portal for offline mode.
+          JSON in the portal for offline mode. A daily, database-backed version is designed and
+          in the code but not deployed (see{" "}
+          <a href="#live-pipeline" className="underline hover:text-foreground">
+            The live pipeline, as designed
+          </a>
+          ).
         </p>
       </section>
 
@@ -263,24 +268,69 @@ export default function ArchitecturePage() {
         <h2 className="text-2xl font-semibold tracking-tight">Operational modes</h2>
         <p>
           The portal switches on <code className={code}>API_MODE</code>: offline imports its
-          captured JSON, online proxies the API through its own{" "}
-          <code className={code}>/api/*</code> routes, which fall back to the fixtures when the
-          upstream cannot be reached and say so with an{" "}
-          <code className={code}>X-Data-Source: fallback</code> header. The footer indicator
-          does not show it on data pages, because the footer renders before the page&apos;s
-          fetches return; the header and the{" "}
-          <code className={code}>upstream_unreachable</code> log line are how a fallback is
-          observed (see{" "}
+          captured JSON, online reads the API&apos;s summary endpoints and caches the pages until
+          they are revalidated. If the API cannot be reached, a page is built from the captured
+          JSON and says so on the page (see{" "}
           <Link
-            href="/about/operations#fallback-state-in-the-footer"
+            href="/about/operations#fallback-visibility"
             className="underline hover:text-foreground"
           >
-            Fallback state in the footer
+            Fallback visibility
           </Link>
-          ).
-          The API resolves each grocery file on its own, so it can be live, fixture-backed or
-          mixed. The two choices are independent: an online portal can talk to a fixture-backed
-          API.
+          ). The API serves its database when one is configured and has data, and its bundled
+          files otherwise, and every summary it returns names its source. The two choices are
+          independent: an online portal can talk to an API that is serving files, and its pages
+          then say &quot;API fixtures&quot;.
+        </p>
+      </section>
+
+      <section className="space-y-4" id="live-pipeline">
+        <h2 className="text-2xl font-semibold tracking-tight">The live pipeline, as designed</h2>
+        <p>
+          The code for a daily, hosted version of the platform is in the repositories; it is
+          not deployed yet. It is designed to work like this:
+        </p>
+        <ul className="list-disc list-outside ml-5 space-y-2">
+          <li>
+            <strong>A daily job</strong>, a scheduled GitHub Actions workflow in the platform
+            repo, loads every missing business date from the last loaded date through yesterday
+            (America/Chicago): the sim generates each day with the fixed seed, and the ETL
+            validates it, runs detection over a date range with its lookback and writes the
+            rows to Postgres in one transaction per date. A macro data refresh runs alongside
+            and cannot stop the grocery load. The workflow does nothing until a repository
+            variable switches it on.
+          </li>
+          <li>
+            <strong>Postgres</strong> (Neon, version 16) holds the landing tables, the run log
+            and the dbt marts; the ETL owns the schema through migrations.
+          </li>
+          <li>
+            <strong>The API</strong> runs on Google Cloud Run with zero minimum instances and
+            reads the database through a pooled, read-only connection. Its summary endpoints
+            give each portal page its aggregates in one response, with a freshness block: the
+            source, the data-through date, the last run and a stale flag. When the database is
+            unavailable it serves its bundled files and says so.
+          </li>
+          <li>
+            <strong>The portal</strong> runs on Vercel in online mode. Its pages are cached and
+            rendered again only when the daily job, after its run is final, calls{" "}
+            <code className={code}>POST /api/revalidate</code> with a shared secret. Each data
+            page shows its source, data-through date and a stale badge when the data is more
+            than two days behind. If the API cannot be reached, cached pages keep being served;
+            a page that has to be rendered then uses the bundled fixtures and says so.
+          </li>
+        </ul>
+        <p>
+          The two-year window from 2024-01-01 to 2025-12-31 stays frozen as the reference: the
+          tests, the holdout evaluation, the bundled fixtures and offline mode all use it, and
+          the live tables are designed to reproduce it exactly for those dates. See{" "}
+          <Link
+            href="/about/decisions#cached-pages-revalidated-by-the-pipeline"
+            className="underline hover:text-foreground"
+          >
+            Cached pages revalidated by the pipeline
+          </Link>
+          .
         </p>
       </section>
 
