@@ -292,14 +292,46 @@ export default function EtlPage() {
         </p>
       </section>
 
+      <section className="space-y-4" id="warehouse">
+        <h2 className="text-2xl font-semibold tracking-tight">The dbt warehouse</h2>
+        <p>
+          <code className={code}>warehouse/</code> is a dbt project that runs on DuckDB and
+          reads the five canonical files in place. Five staging views rename and type them
+          (the department view also drops the sim&apos;s exact duplicate rows). Five tables sit
+          on top: a store dimension, a fiscal date dimension with the sim&apos;s 4-4-5
+          calendar, each store-day with its trailing 28-day average sales, department net
+          sales and sales-weighted gross margin per fiscal period, and anomaly flags per rule,
+          store and month. Seven singular tests state business rules, for example that
+          department sales add up to store sales on every store-day except those flagged{" "}
+          <code className={code}>department_reconciliation</code>, alongside the generic
+          uniqueness, null and relationship tests. CI runs{" "}
+          <code className={code}>dbt build</code> in its own job.
+        </p>
+        <p>
+          It is additive. The API and the portal still read the canonical files, nothing reads
+          the marts yet, and removing the folder changes nothing else. It is also separate
+          from the macro pipeline, whose marts are built by{" "}
+          <code className={code}>src/marts.py</code>.
+        </p>
+      </section>
+
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          pytest on Python 3.12 with a 90% coverage floor in CI. No test makes a network call or
-          opens a live database: HTTP is stubbed and the warehouse tests run real SQL on
-          in-memory SQLite, so Postgres-only paths are not covered. Grocery tests cover each
-          data quality rule, each detection rule&apos;s edges, the promotion join, the atomic
-          publish and the check that fresh detection equals the committed flags.
+          pytest on Python 3.12 with a 90% coverage floor in CI, plus ruff and mypy. HTTP is
+          stubbed, so no test calls FRED, BLS or ERS. Most macro warehouse tests run real SQL on
+          in-memory SQLite. A second set,{" "}
+          <code className={code}>tests/test_load_postgres.py</code>, runs the macro load and
+          mart build on a real PostgreSQL 16 server: schema creation, NULLs through psycopg2,
+          the text-to-date cast in staging, upserts and in-place revisions, and rebuilding the
+          marts over rows that are already there. CI starts the server as a service and sets{" "}
+          <code className={code}>TEST_DATABASE_URL</code>; without it those tests skip, and
+          the database name must end in <code className={code}>_test</code> or start with{" "}
+          <code className={code}>test_</code> because they drop the warehouse schemas. The
+          grocery pipeline reads and writes files and never touches a database, so no database
+          test covers it. Grocery tests cover each data quality rule, each detection rule&apos;s
+          edges, the promotion join, the atomic publish and the check that fresh detection
+          equals the committed flags. The dbt project described above has its own CI job.
         </p>
       </section>
 

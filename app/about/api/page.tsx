@@ -453,12 +453,23 @@ export default function ApiPage() {
       <section className="space-y-4" id="testing">
         <h2 className="text-2xl font-semibold tracking-tight">Testing</h2>
         <p>
-          pytest on Python 3.12 with a 90% coverage floor in CI. Grocery tests run the real
-          services against the bundled files, including a file rewritten in place between
-          requests and a file that cannot be parsed; macro tests run the real queries on
-          in-memory SQLite with the warehouse schemas attached, so Postgres-only behaviour is
-          not covered. Contract tests pin the bundled files&apos; hashes and the constants copied
-          from the ETL. The 400 on inverted ranges is tested, and{" "}
+          pytest on Python 3.12 with a 90% coverage floor in CI, plus ruff and mypy. Grocery
+          tests run the real services against the bundled files, including a file rewritten in
+          place between requests and a file that cannot be parsed. Macro queries are tested
+          twice: on in-memory SQLite with the warehouse schemas attached, and in{" "}
+          <code className="bg-muted px-1 rounded">tests/integration</code> against a real
+          PostgreSQL 16 server that CI starts as a service (
+          <code className="bg-muted px-1 rounded">TEST_DATABASE_URL</code>; skipped without it,
+          and the database name must end in{" "}
+          <code className="bg-muted px-1 rounded">_test</code> or start with{" "}
+          <code className="bg-muted px-1 rounded">test_</code>). The Postgres tests cover the
+          service queries (series order, stable pages, inclusive date bounds, NULL values,
+          malformed dates), the macro routes including their 404, 400 and empty-database
+          answers, and <code className="bg-muted px-1 rounded">/health</code> with a connected
+          database. They create the tables from the API&apos;s own models, so they do not run
+          the ETL&apos;s mart SQL, and the grocery endpoints, which read files, have no
+          database test. Contract tests pin the bundled files&apos; hashes and the constants
+          copied from the ETL. The 400 on inverted ranges is tested, and{" "}
           <code className="bg-muted px-1 rounded">/health</code> for combinations of file
           sources and database state.
         </p>
