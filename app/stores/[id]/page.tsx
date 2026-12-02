@@ -7,16 +7,17 @@ import { YearOverYearChart } from "@/components/store-drilldown/YearOverYearChar
 import { TopDepartmentsChart } from "@/components/store-drilldown/TopDepartmentsChart";
 import { StoreAnomaliesCard } from "@/components/store-drilldown/StoreAnomaliesCard";
 import { NotFoundError } from "@/lib/errors";
+import { parseRouteId } from "@/lib/route-id";
 
 interface StorePageProps {
   params: { id: string };
 }
 
 export default async function StorePage({ params }: StorePageProps) {
-  const storeId = parseInt(params.id, 10);
+  const storeId = parseRouteId(params.id);
   // Any positive integer is looked up; a store missing from dim_stores
   // becomes a 404 through NotFoundError below.
-  if (isNaN(storeId) || storeId < 1) {
+  if (storeId === null || storeId < 1) {
     notFound();
   }
 
