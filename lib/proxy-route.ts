@@ -5,8 +5,8 @@
  * read API_MODE, log route_started, branch on mode, serve the fixture
  * in offline mode (the paginated routes apply the request's limit,
  * offset and filters to it) or proxy the upstream in online mode (falling back
- * to the fixture and setting X-Data-Source: fallback when the upstream
- * is unreachable), set x-request-id on the response, increment the two
+ * to that same offline answer and setting X-Data-Source: fallback when the
+ * upstream is unreachable), set x-request-id on the response, increment the two
  * prom-client metrics, and log route_completed.
  *
  * makeProxyRoute returns a GET handler that does exactly that. Each
@@ -38,9 +38,10 @@ export interface ProxyRouteConfig<T> {
   // Applied to a successful upstream body before it is returned. Used by
   // /api/health to drop fields that describe the upstream host.
   transformUpstream?: (body: unknown) => unknown;
-  // Offline mode only: answer from the fixture using the request's query
-  // string instead of returning the fixture whole. Used by the paginated
-  // routes so offline honours limit, offset and the filters.
+  // Answer from the fixture using the request's query string instead of
+  // returning the fixture whole: in offline mode, and as the online
+  // fallback. Used by the paginated routes so both honour limit, offset
+  // and the filters.
   offlineResponse?: (params: URLSearchParams) => { status: number; body: unknown };
 }
 
@@ -112,7 +113,14 @@ export function makeProxyRoute<T>(
             status: onUpstreamFailure.status,
           });
         } else {
-          response = NextResponse.json(loadFixture());
+          // Answer the request as offline mode would, so a caller that
+          // asked for one page of one store does not get the whole fixture.
+          if (offlineResponse) {
+            const answer = offlineResponse(req.nextUrl.searchParams);
+            response = NextResponse.json(answer.body, { status: answer.status });
+          } else {
+            response = NextResponse.json(loadFixture());
+          }
           response.headers.set("X-Data-Source", "fallback");
         }
       }

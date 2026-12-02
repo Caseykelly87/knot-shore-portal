@@ -188,7 +188,10 @@ describe("proxy route handlers (parameterized)", () => {
         expect(fetchMock).toHaveBeenCalledOnce();
         expect(res.status).toBe(200);
         expect(res.headers.get("X-Data-Source")).toBe("fallback");
-        expect(data).toEqual(route.loadFixture());
+        // The fallback answers the query as offline mode would.
+        vi.stubEnv("API_MODE", "offline");
+        const offline = await route.GET(new NextRequest(`http://localhost${route.path}`));
+        expect(data).toEqual(await offline.json());
       });
     } else {
       it("returns the structured upstream_unreachable body when the upstream is unreachable", async () => {
@@ -268,7 +271,7 @@ describe("proxy route handlers (parameterized)", () => {
 
       expect(res.status).toBe(200);
       expect(res.headers.get("X-Data-Source")).toBe("fallback");
-      expect(await res.json()).toEqual(loadAnomaliesFixture());
+      expect((await res.json()).items).toEqual(loadAnomaliesFixture().items.slice(0, 50));
     });
   });
 
