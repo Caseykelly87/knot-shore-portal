@@ -66,9 +66,11 @@ describe("describeAnomaly", () => {
     ).toBe("Actual $49,317 (2.54σ from 28-day baseline $60,298)");
   });
 
-  it("gross_margin_band: department gross margin as a percent, including negatives", () => {
+  it("gross_margin_band: the store-day's most extreme department margin, including negatives", () => {
+    // The ETL emits one flag per store-day carrying the department
+    // furthest outside its band; the flag does not say which department.
     expect(describeAnomaly(row("gross_margin_band", -0.1618, 0.15, 0.62))).toBe(
-      "Actual -16.2% (expected 15.0%–62.0%)",
+      "Most extreme department margin -16.2% (expected 15.0%–62.0%)",
     );
   });
 

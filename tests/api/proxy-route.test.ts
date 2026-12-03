@@ -275,6 +275,30 @@ describe("proxy route handlers (parameterized)", () => {
     });
   });
 
+  describe("upstream base URL", () => {
+    it("calls the upstream path once when API_BASE_URL ends in a slash", async () => {
+      // A base URL pasted with a trailing slash must not turn every proxied
+      // path into "//store-metrics", which the API answers with a 404.
+      vi.stubEnv("API_MODE", "online");
+      vi.stubEnv("API_BASE_URL", "http://upstream.test/");
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ proxied: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+
+      const res = await storeMetricsGET(
+        new NextRequest("http://localhost/api/store-metrics?limit=5"),
+      );
+
+      expect(fetchMock.mock.calls[0][0]).toBe("http://upstream.test/store-metrics?limit=5");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("X-Data-Source")).toBeNull();
+    });
+  });
+
   describe("upstream client errors", () => {
     it("passes a 400 for an inverted date range through instead of falling back", async () => {
       // The API answers 400 when start_date is after end_date. That is

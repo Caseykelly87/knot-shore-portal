@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { fetchExceptionsData } from "@/lib/exceptions-data-server";
-import { API_BASE, stubApi } from "../support/summary-samples";
+import { API_BASE, exceptionsSummary, sampleRoutes, stubApi } from "../support/summary-samples";
+import "../support/warm-fixtures";
 
 beforeEach(() => {
   vi.stubEnv("API_MODE", "online");
@@ -27,9 +28,21 @@ describe("fetchExceptionsData in online mode", () => {
     expect(data.storeNamesById).toEqual({ 1: "Knot Shore - Kirkwood", 2: "Knot Shore - Chesterfield" });
     expect(data.totalFlags).toBe(1500);
     expect(data.truncated).toBe(true);
+    expect(data.storeCount).toBe(2);
     expect(data.windowStart).toBe("2026-03-30");
     expect(data.windowEnd).toBe("2026-03-31");
     expect(data.freshness.source).toBe("database");
+  });
+
+  it("treats an answer without a truncated field as complete", async () => {
+    const { truncated: _absent, ...withoutFlag } = exceptionsSummary;
+    const api = stubApi({ ...sampleRoutes(), "/summary/exceptions": withoutFlag });
+    vi.stubGlobal("fetch", api.fetchMock);
+
+    const data = await fetchExceptionsData();
+
+    expect(data.truncated).toBe(false);
+    expect(data.rows).toHaveLength(2);
   });
 
   it("reports the whole fixture, not truncated, offline", async () => {
@@ -38,6 +51,7 @@ describe("fetchExceptionsData in online mode", () => {
     expect(data.totalFlags).toBe(476);
     expect(data.rows).toHaveLength(476);
     expect(data.truncated).toBe(false);
+    expect(data.storeCount).toBe(8);
     expect(data.windowEnd! <= "2025-12-31").toBe(true);
   });
 

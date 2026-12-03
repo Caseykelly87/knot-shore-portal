@@ -48,7 +48,7 @@ export default async function DepartmentsIndexPage() {
       </header>
 
       <p className="text-sm text-muted-foreground max-w-3xl">
-        Ten product departments span the Knot Shore Grocery network. Each
+        Ten product departments span the fictional Knot Shore Grocery chain. Each
         card aggregates sales, transactions, and gross-margin context across
         the {entries.length === 0 ? "available window" : "stores carrying that department"}
         {windowText ? ` (${windowText}).` : "."}

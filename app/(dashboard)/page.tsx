@@ -28,9 +28,15 @@ export default async function DashboardPage() {
         <DataFreshness freshness={data.freshness} />
       </header>
 
+      <p className="max-w-3xl text-sm text-muted-foreground" data-testid="portfolio-intro">
+        Knot Shore is a fictional grocery chain. This is a portfolio project built to learn and
+        demonstrate data engineering and analytics engineering: a simulator generates daily
+        sales, a pipeline validates and loads them, and this portal reports on the result.
+      </p>
+
       <p className="max-w-3xl text-muted-foreground">
         This page is the start-of-day view for operations leads and regional managers across the
-        eight Knot Shore Grocery stores. It shows period-level revenue and transaction totals
+        eight stores of the Knot Shore Grocery chain. It shows period-level revenue and transaction totals
         against prior-period and year-over-year baselines, the leading stores by revenue, the
         exception severity breakdown, and a trade-area comparison. From here a viewer decides
         which stores need a closer look, which exceptions are worth triaging today, and which

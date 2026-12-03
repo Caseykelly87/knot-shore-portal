@@ -69,10 +69,36 @@ All notable changes to this project are recorded here. The format follows
   ticket and labor bands. The ETL, operations and API about pages describe dbt
   on Postgres, the grocery database load and the API's database tests.
 - README and about pages describe cached online mode, revalidation, the
-  freshness line and the live pipeline as designed (not deployed).
+  freshness line and the live pipeline as it runs: the portal on Vercel in
+  online mode, the API on Cloud Run, Neon Postgres and the daily job in the
+  platform repo. The decision on the public site's mode is now "Online mode
+  for the public deployment, with fixtures as fallback", and a test keeps the
+  about sources and the README free of the phrases that called the site
+  fixtures-only or the pipeline undeployed.
+- The README says `/api/metrics` is public on the demo deployment on purpose,
+  as the API's `/metrics` is, and what a real deployment should do instead.
+- `/stores/[id]` and `/departments/[id]` are prerendered for the eight stores
+  and ten departments, cached under the data tag until the revalidate route
+  clears it, and rendered again at least hourly, like the index pages. In
+  online mode they were rendered per request, so a visit while the API was
+  starting from zero ran past the page's time budget and fell back to the
+  fixtures. Other ids are still rendered on request and answer 404.
+- `PAGES_TO_WARM` lists the 18 drilldowns after the five existing pages, as
+  literal paths, so the daily job warms 23 pages.
+- A gross margin flag is described as the store-day's most extreme department
+  margin instead of a bare "Actual" value.
 
 ### Added
 
+- A short introduction on the home page and `/about`: Knot Shore is a fictional
+  grocery chain, the project is a portfolio piece, and a simulator generates the
+  data. `/about` and the decisions page also say that sign-in is out of scope on
+  purpose. The README opening says the same.
+- A note at the top of `/exceptions` saying that the simulator plants known
+  faults on purpose for the detection rules to catch, linking to the
+  detection-quality figures, and giving the flags per 100 store-days.
+- `pnpm test:coverage`: `@vitest/coverage-v8` 2.1.9 over `lib/` and
+  `app/api/`, failing below 90% lines, statements, branches or functions.
 - `.env` and `.env.*` are git-ignored; `.env.example` stays tracked.
 - Tests for route id parsing, the sales-weighted margin and the offline
   pagination and filters.
@@ -95,6 +121,18 @@ All notable changes to this project are recorded here. The format follows
 
 - `lib/get-base-url.ts`, `lib/pagination.ts` and `lib/dim-stores-fetch.ts`,
   which existed for loaders that called the portal's own routes.
+
+### Fixed
+
+- When the API returns only the newest exceptions (`truncated: true`), a
+  notice above the table gives both numbers and says the counts and filters
+  cover the returned flags only. `truncated` is optional; an answer without
+  it is read as complete.
+- `getUpstreamBaseUrl()` strips trailing slashes, so an `API_BASE_URL` ending
+  in `/` no longer sends the `/api/*` proxy routes to `//path` and a 404.
+- Tests that run a loader's offline or fallback path import the large fixture
+  files at collection time, so `pnpm test` no longer times out on a slower
+  machine while the department rows are first loaded.
 
 ## [1.1.0] - 2026-11-29
 

@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { fetchDepartmentsIndexData } from "@/lib/departments-index-data";
 import { fetchDepartmentData } from "@/lib/department-data";
 import { NotFoundError } from "@/lib/errors";
+import "../support/warm-fixtures";
 import {
   API_BASE,
   departmentSummary,

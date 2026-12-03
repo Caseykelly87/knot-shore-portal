@@ -75,19 +75,27 @@ export default function PortalPage() {
           <code className="bg-muted px-1 rounded">/about</code> hub.
         </p>
         <p>
+          The exceptions page opens with a short note, because its rows are easy to misread:
+          the simulator plants known faults on purpose (a department margin of 95% or below
+          zero, a missing or repeated department row, department sales that do not add up) so
+          the detection rules have something to catch. The note says so, links to the
+          detection-quality figures, and gives the flags per 100 store-days, so a reader does
+          not take a list of flags for a chain of broken stores.
+        </p>
+        <p>
           The portal can run in offline mode (against bundled JSON fixtures) or online mode
           (against an upstream API). Both modes serve the same dashboards with the same shape;
           neither is a degraded fallback. A clone-and-run demo against fixtures looks the same
           as a deployment against an API, and every data page says which one it is showing.
-          The public Vercel deployment runs offline mode;
-          see{" "}
+          The public Vercel deployment runs online mode against the API on Google Cloud Run,
+          and a page that cannot reach the API is built from the fixtures and says so; see{" "}
           <Link
-            href="/about/decisions#offline-mode-as-the-public-deploy-default"
+            href="/about/decisions#online-mode-for-the-public-deployment-with-fixtures-as-fallback"
             className="underline hover:text-foreground"
           >
-            Offline mode as the public-deploy default
-          </Link>{" "}
-          for why a public reviewer should not depend on a live API being up.
+            Online mode for the public deployment, with fixtures as fallback
+          </Link>
+          .
         </p>
       </section>
 
@@ -185,7 +193,8 @@ export default function PortalPage() {
           a page should be rendered once a day, not on every visit. In online mode every API
           response a page is built from is cached by Next under one tag,{" "}
           <code className="bg-muted px-1 rounded">knot-shore-data</code>, and the dashboard,
-          indexes, exceptions and detection-quality pages are prerendered. They stay cached
+          indexes, exceptions and detection-quality pages are prerendered, as are the eight
+          store and ten department drilldowns. They stay cached
           until the daily job calls{" "}
           <code className="bg-muted px-1 rounded">POST /api/revalidate</code> with a shared
           secret; the next visit to each page then renders it again from the API. Repeat
@@ -265,7 +274,8 @@ export default function PortalPage() {
           Filter application itself runs client-side after one fetch. The exceptions page
           loads every flag when it is rendered (476 in the fixtures; online, one request to the
           API&apos;s exceptions summary, which returns at most the newest 1,000 and says when
-          there are more), then re-filters in memory on every filter change. At this dataset size the re-filter is imperceptible; at a million
+          there are more; the page then shows a notice that the counts and filters cover only
+          those), then re-filters in memory on every filter change. At this dataset size the re-filter is imperceptible; at a million
           rows it would freeze the browser. The decision is explicit that the choice
           won&apos;t scale, and that&apos;s the right call at current scale. See{" "}
           <Link
@@ -290,7 +300,9 @@ export default function PortalPage() {
           layout (KPI card outlines, chart rectangles, table rows). The store and department
           indexes render quickly enough without one. The two drilldowns have none on purpose:
           a loading boundary starts the response before the page can reject an unknown id, so
-          an unknown store or department would come back as a 200.
+          an unknown store or department would come back as a 200. They are prerendered for
+          every store and department, so a visitor gets a cached page and the missing skeleton
+          rarely shows.
         </p>
         <p>
           A global <code className="bg-muted px-1 rounded">app/global-error.tsx</code>{" "}

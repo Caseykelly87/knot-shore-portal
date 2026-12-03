@@ -55,7 +55,7 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "In the live setup the data changes once a day, when the pipeline job loads the previous day. The API on Cloud Run scales to zero, so a page that calls it on every visit pays a cold start on many of them, and a page that renders per request has nothing to show when the API is down.",
         decision:
-          "Online, page loaders call the API's aggregate endpoints directly (one or two requests per page) and cache each validated result under one tag with `unstable_cache`; a malformed answer or one the API served from its own fixtures is not cached. The dashboard, indexes, exceptions and detection-quality pages are prerendered, re-rendered at least hourly from the cached results without calling the API, and rendered from the API again when the daily job calls `POST /api/revalidate` with a shared secret. The route checks the API's `/freshness` first and leaves the cache alone when the API is down, serving its own fixtures, or mid-run; otherwise it calls `revalidateTag()` and answers 200, and the job must then request each prerendered page and check that it came from the database with the new date. A page load waits at most 7 seconds for the API; on failure it is built from the bundled fixtures, says so on the page, and is rendered from the API again within the hour. Each data page shows its source, its data-through date and a stale badge judged at render time against the Chicago date.",
+          "Online, page loaders call the API's aggregate endpoints directly (one or two requests per page) and cache each validated result under one tag with `unstable_cache`; a malformed answer or one the API served from its own fixtures is not cached. The dashboard, indexes, exceptions and detection-quality pages and the 18 store and department drilldowns are prerendered, re-rendered at least hourly from the cached results without calling the API, and rendered from the API again when the daily job calls `POST /api/revalidate` with a shared secret. The route checks the API's `/freshness` first and leaves the cache alone when the API is down, serving its own fixtures, or mid-run; otherwise it calls `revalidateTag()` and answers 200, and the job must then request each prerendered page and check that it came from the database with the new date. A page load waits at most 7 seconds for the API; on failure it is built from the bundled fixtures, says so on the page, and is rendered from the API again within the hour. Each data page shows its source, its data-through date and a stale badge judged at render time against the Chicago date.",
         rejected:
           "Rendering every request against the API (`no-store`), which made every visit depend on a cold API. Time-based revalidation every few minutes, which renders pages that cannot have changed and still shows stale data for up to the interval after a run. Calling the portal's own `/api/*` routes from the loaders, which needs the request's host and so stops pages from prerendering. A footer badge for fallback, which cannot work because the layout renders before the page reads its data.",
         cost:
@@ -64,17 +64,17 @@ export const DECISIONS: DecisionCategory[] = [
           "If data arrives more often than daily, or per-store pages need to update independently: then tags per store or per page, or time-based revalidation, become worth their cost.",
       },
       {
-        title: "Offline mode as the public-deploy default",
+        title: "Online mode for the public deployment, with fixtures as fallback",
         problem:
-          "The public deployment needed to work reliably for any reviewer landing on the URL. Pointing at a live API adds: a separate API deployment, CORS configuration, the API needing to be always-up, and a larger surface area for things that can break in production. None of that serves the goal of a deployment that just works.",
+          "The public site should show the platform as it runs, with the data the daily job loaded, and still answer every visitor. Every hosted service is on a free tier: the API on Cloud Run scales to zero and the Neon database suspends when idle, so the first request after a quiet spell is slow.",
         decision:
-          "The deployed Vercel portal runs with `API_MODE=offline` and serves JSON fixtures captured from the API, instead of calling a live API. Each page loader in `lib/` checks the mode: offline it imports the fixture files directly, so pages are prerendered at build time; online it calls the API's summary endpoints directly and caches the responses. The view models and components are the same in both modes.",
+          "The Vercel portal runs with `API_MODE=online` and reads the API on Cloud Run, which reads the Neon database the daily job loads. Pages are prerendered and cached until the job revalidates them, so most visits do not wait on the API. A page that cannot get an answer from the API is built from the bundled fixtures and says so. `API_MODE` defaults to offline, so a fresh clone runs with no settings. Each page loader in `lib/` checks the mode: offline it imports the fixture files directly; online it calls the API's summary endpoints and caches the responses. The view models and components are the same in both modes.",
         rejected:
-          "Live-only deployment, which is fragile for a demo. Loading fixtures from a CDN, which adds moving parts for no benefit. Rendering against the API with build-time caching, which hides the dual-mode design instead of showing it.",
+          "Keeping the public site in offline mode, which never fails but shows a fixed snapshot and nothing of the pipeline. Rendering every request against the API, which makes visitors wait on cold starts. A second, offline deployment beside the live one, which doubles what has to be kept in step.",
         cost:
-          "The deployed portal can't show real-time updates or live-API failure modes. The fixtures are a snapshot: they don't reflect API changes until the canonical regeneration sequence runs and the fixtures are recommitted.",
+          "Three hosted services, one daily job and the secrets shared between them. A page rendered while the API is cold or down waits several seconds or falls back to the fixtures. The fixtures cover only the frozen window and change only when the canonical regeneration sequence runs and they are recommitted.",
         revisitWhen:
-          "When someone wants to see live-API integration behaviour. At that point, a separate online-mode deployment, or a `?mode=live` URL parameter that triggers live fetching, makes sense. For now offline mode is the better default for the public surface.",
+          "If the free tiers make the public site fall back often: then a minimum API instance, or the public site back in offline mode, which needs only `API_MODE` unset and a rebuild.",
         honestNote:
           "Offline mode imports the JSON fixtures directly with a dynamic import instead of fetching the portal's own routes. A server fetcher that calls `headers()` to build a base URL and self-fetch `/api/*` fails under Vercel's partial prerender, and it also keeps the pages from prerendering. The loaders avoid both: neither branch reads the request, so pages are static in both modes. The lessons page tells how I found this.",
       },
@@ -219,6 +219,16 @@ export const DECISIONS: DecisionCategory[] = [
         cost:
           "The portal is not multi-tenant-safe. Deployment must include an [auth boundary at the infrastructure layer](/about/operations#authentication). Reverse-proxy auth also requires consuming whatever principal header the proxy injects (typically `X-Forwarded-User` or `X-Forwarded-Email`) and surfacing it in structured logs alongside `X-Request-ID`. That wiring isn't in the platform today; the request middleware propagates correlation IDs but doesn't capture a principal. Adding it would be a small middleware extension at the moment of first proxied deployment, not architectural work.",
         revisitWhen: "If the portal needs to serve external users or per-user customization.",
+      },
+      {
+        title: "No sign-in on this site",
+        decision:
+          "The public site has no sign-in and no user roles. Anyone can open every page without an account.",
+        rationale:
+          "A portal like this would normally sit behind a company login, as described in [authentication at the infrastructure layer](/about/decisions#authentication-at-the-infrastructure-layer). The project is about the data pipeline and the analytics, the data is synthetic, and an open site lets a reviewer see everything without an account.",
+        cost:
+          "The site would not be safe to point at real data. Nothing here is personal or confidential, so the cost is only that the access-control side of a real deployment is described and not built.",
+        revisitWhen: "If an authentication layer is added, or the site is pointed at data that is not synthetic.",
       },
       {
         title: "No write paths",

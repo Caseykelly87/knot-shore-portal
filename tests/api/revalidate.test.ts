@@ -196,7 +196,14 @@ describe("POST /api/revalidate", () => {
 });
 
 describe("pages the daily job must warm", () => {
-  it("are the prerendered data pages, the same list that re-renders hourly", () => {
-    expect([...PAGES_TO_WARM]).toEqual(["/", "/stores", "/departments", "/exceptions", "/about/detection-quality"]);
+  it("start with the five index and insight pages, in their original order", () => {
+    expect(PAGES_TO_WARM.slice(0, 5)).toEqual(["/", "/stores", "/departments", "/exceptions", "/about/detection-quality"]);
+  });
+
+  it("then list every store and department drilldown", () => {
+    expect(PAGES_TO_WARM.slice(5)).toEqual([
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((id) => `/stores/${id}`),
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((id) => `/departments/${id}`),
+    ]);
   });
 });

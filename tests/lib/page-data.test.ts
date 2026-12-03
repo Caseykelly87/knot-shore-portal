@@ -13,6 +13,7 @@ import { NotFoundError } from "@/lib/errors";
 import { UpstreamError } from "@/lib/upstream";
 import { FALLBACK_RETRY_SECONDS } from "@/lib/api-mode";
 import type { PageFreshness } from "@/lib/data-source-state";
+import "../support/warm-fixtures";
 
 afterEach(() => {
   vi.unstubAllEnvs();

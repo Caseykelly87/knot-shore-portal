@@ -50,6 +50,32 @@ jobs:
 
       - run: pnpm tsc --noEmit
 
-      - run: pnpm vitest run
+      # The full suite, with coverage of lib/ and app/api/ gated at 90%
+      # (vitest.config.ts).
+      - run: pnpm test:coverage
 
       - run: pnpm build
+
+  # The suite has to pass on Windows too: the repo is developed there, and
+  # timing and path differences show up only on that platform.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      - run: pnpm tsc --noEmit
+
+      - run: pnpm vitest run

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { shapeExceptionsData, applyFilters } from "@/lib/exceptions-data";
+import { shapeExceptionsData, applyFilters, flagRate } from "@/lib/exceptions-data";
 
 describe("shapeExceptionsData", () => {
   const sampleAnomalies = {
@@ -224,7 +224,7 @@ describe("shapeExceptionsData", () => {
       sampleDimStores,
     );
     const byRule = Object.fromEntries(shaped.rows.map((r) => [r.ruleId, r.description]));
-    expect(byRule.gross_margin_band).toBe("Actual -16.2% (expected 15.0%–62.0%)");
+    expect(byRule.gross_margin_band).toBe("Most extreme department margin -16.2% (expected 15.0%–62.0%)");
     expect(byRule.department_coverage).toBe("9 department rows (expected 10)");
   });
 
@@ -339,5 +339,21 @@ describe("applyFilters", () => {
   it("returns empty array when filters match nothing", () => {
     const filtered = applyFilters(sampleRows, { storeId: 99 });
     expect(filtered).toEqual([]);
+  });
+});
+
+describe("flagRate", () => {
+  it("counts store-days from the first flag to the last, both days included", () => {
+    expect(flagRate(5, 2, "2024-01-01", "2024-01-10")).toEqual({ days: 10, storeDays: 20, per100: 25 });
+  });
+
+  it("counts a leap day", () => {
+    expect(flagRate(1, 1, "2024-02-28", "2024-03-01")?.days).toBe(3);
+  });
+
+  it("has nothing to measure without flags, stores or a window", () => {
+    expect(flagRate(0, 0, null, null)).toBeNull();
+    expect(flagRate(3, 0, "2024-01-01", "2024-01-02")).toBeNull();
+    expect(flagRate(3, 2, null, "2024-01-02")).toBeNull();
   });
 });
