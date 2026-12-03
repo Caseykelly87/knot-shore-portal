@@ -33,6 +33,7 @@ import StorePage from "@/app/stores/[id]/page";
 import DepartmentsIndexPage from "@/app/departments/page";
 import DepartmentPage from "@/app/departments/[id]/page";
 import ExceptionsPage from "@/app/exceptions/page";
+import "../support/warm-fixtures";
 
 const PAGES: Array<[string, () => Promise<ReactElement>]> = [
   ["dashboard", () => DashboardPage()],

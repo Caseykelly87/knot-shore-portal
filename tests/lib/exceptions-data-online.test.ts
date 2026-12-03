@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { fetchExceptionsData } from "@/lib/exceptions-data-server";
 import { API_BASE, stubApi } from "../support/summary-samples";
+import "../support/warm-fixtures";
 
 beforeEach(() => {
   vi.stubEnv("API_MODE", "online");

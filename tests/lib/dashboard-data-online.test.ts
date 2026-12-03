@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { fetchDashboardData } from "@/lib/dashboard-data";
 import { API_BASE, dashboardSummary, stubApi } from "../support/summary-samples";
+import "../support/warm-fixtures";
 
 beforeEach(() => {
   vi.stubEnv("API_MODE", "online");
