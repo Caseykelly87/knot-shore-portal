@@ -34,7 +34,7 @@ const REPOS = [
     href: "https://github.com/Caseykelly87/knot-shore-platform",
     name: "knot-shore-platform",
     description:
-      "Orchestration repo. Brings the four service repos together as Git submodules and runs the full pipeline locally with `docker compose up`. The only place the four services run end-to-end against live data.",
+      "Orchestration repo. Brings the four service repos together as Git submodules and runs the full pipeline locally with `docker compose up`. Also holds the daily job that loads the hosted database.",
   },
 ];
 
@@ -185,8 +185,9 @@ export default function AboutPage() {
           >
             knot-shore-portal.vercel.app
           </a>{" "}
-          is the portal alone against bundled JSON fixtures. The orchestration repo above is the
-          full-stack path that wires the four services together.
+          runs in online mode against the API on Google Cloud Run, which reads a Neon Postgres
+          database that a daily job in the orchestration repo loads. The same repo runs the four
+          services together on one machine with Docker Compose.
         </p>
       </section>
 

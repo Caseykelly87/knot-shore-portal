@@ -74,10 +74,10 @@ export default function ArchitecturePage() {
           question. Four repositories form the pipeline (sim engine, ETL, API, portal) and a
           fifth runs them together. They communicate through files and HTTP: CSV from the sim,
           parquet and one JSON report from the ETL, JSON over HTTP from the API, and captured
-          JSON in the portal for offline mode. A daily, database-backed version is designed and
-          in the code but not deployed (see{" "}
+          JSON in the portal for offline mode. The public site runs a daily, database-backed
+          version of the same pipeline (see{" "}
           <a href="#live-pipeline" className="underline hover:text-foreground">
-            The live pipeline, as designed
+            The live pipeline
           </a>
           ).
         </p>
@@ -241,10 +241,10 @@ export default function ArchitecturePage() {
                 Brings the four service repos together as Git submodules and runs the pipeline
                 with <code className={code}>docker compose up</code>: the sim generates the
                 window, the ETL writes the canonical files, the API serves them and the portal
-                shows them, all on <code className={code}>localhost</code>. It is the only place
-                the services run end to end against live data, and where the cross-repo checks
-                run, including the one that the ETL canonical and the API&apos;s bundled copy are
-                the same bytes.
+                shows them, all on <code className={code}>localhost</code>. It also holds the
+                daily job that loads the hosted database, and the cross-repo checks, including
+                the one that the ETL canonical and the API&apos;s bundled copy are the same
+                bytes.
               </>
             }
           />
@@ -259,8 +259,12 @@ export default function ArchitecturePage() {
           >
             knot-shore-portal.vercel.app
           </a>{" "}
-          is the portal alone in offline mode, for clicking through the dashboards without
-          running anything.
+          is the hosted version: the portal on Vercel in online mode, reading the API on Google
+          Cloud Run, which reads the Postgres database the daily job loads. See{" "}
+          <a href="#live-pipeline" className="underline hover:text-foreground">
+            The live pipeline
+          </a>
+          .
         </p>
       </section>
 
@@ -285,20 +289,21 @@ export default function ArchitecturePage() {
       </section>
 
       <section className="space-y-4" id="live-pipeline">
-        <h2 className="text-2xl font-semibold tracking-tight">The live pipeline, as designed</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">The live pipeline</h2>
         <p>
-          The code for a daily, hosted version of the platform is in the repositories; it is
-          not deployed yet. It is designed to work like this:
+          The public site runs a daily, hosted version of the platform. Every service is on a
+          free tier, so the first request after an idle spell can take several seconds while
+          the API and the database wake up. It works like this:
         </p>
         <ul className="list-disc list-outside ml-5 space-y-2">
           <li>
-            <strong>A daily job</strong>, a scheduled GitHub Actions workflow in the platform
-            repo, loads every missing business date from the last loaded date through yesterday
-            (America/Chicago): the sim generates each day with the fixed seed, and the ETL
-            validates it, runs detection over a date range with its lookback and writes the
-            rows to Postgres in one transaction per date. A macro data refresh runs alongside
-            and cannot stop the grocery load. The workflow does nothing until a repository
-            variable switches it on.
+            <strong>A daily job</strong>, a GitHub Actions workflow in the platform repo
+            scheduled for 11:23 UTC, loads every missing business date from the last loaded
+            date through yesterday (America/Chicago): the sim generates each day with the
+            fixed seed, and the ETL validates it, runs detection over a date range with its
+            lookback and writes the rows to Postgres in one transaction per date. A macro data
+            refresh runs alongside and cannot stop the grocery load. A repository variable
+            switches the workflow on, so a copy of the repo without it does nothing.
           </li>
           <li>
             <strong>Postgres</strong> (Neon, version 16) holds the landing tables, the run log

@@ -79,15 +79,15 @@ export default function PortalPage() {
           (against an upstream API). Both modes serve the same dashboards with the same shape;
           neither is a degraded fallback. A clone-and-run demo against fixtures looks the same
           as a deployment against an API, and every data page says which one it is showing.
-          The public Vercel deployment runs offline mode;
-          see{" "}
+          The public Vercel deployment runs online mode against the API on Google Cloud Run,
+          and a page that cannot reach the API is built from the fixtures and says so; see{" "}
           <Link
-            href="/about/decisions#offline-mode-as-the-public-deploy-default"
+            href="/about/decisions#online-mode-for-the-public-deployment-with-fixtures-as-fallback"
             className="underline hover:text-foreground"
           >
-            Offline mode as the public-deploy default
-          </Link>{" "}
-          for why a public reviewer should not depend on a live API being up.
+            Online mode for the public deployment, with fixtures as fallback
+          </Link>
+          .
         </p>
       </section>
 

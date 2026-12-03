@@ -13,7 +13,7 @@ A Next.js 14 application with the dashboards and the documentation hub for the K
 
 The `/about` pages explain how the platform is built.
 
-The portal runs in one of two modes. In **offline** mode, the default and what Vercel runs today, it reads JSON responses captured from the API. In **online** mode its pages read the API's summary endpoints and are cached until the daily pipeline asks for a refresh. The pages and components are the same in both modes.
+The portal runs in one of two modes. In **offline** mode, the default when `API_MODE` is unset, it reads JSON responses captured from the API. In **online** mode, which the Vercel deployment runs, its pages read the API's summary endpoints and are cached until the daily pipeline asks for a refresh. The pages and components are the same in both modes.
 
 ## The platform
 

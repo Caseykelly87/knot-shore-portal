@@ -321,13 +321,15 @@ const SECTIONS: OperationsSection[] = [
       <p>
         Every repo has a GitHub Actions workflow that runs its lint and test suite. The three
         Python repos also run mypy, the ETL and API tests run against a PostgreSQL 16 service,
-        and the ETL has a second job that builds the dbt project. Only the portal is deployed,
-        to Vercel in offline mode; the API and ETL run locally or in the orchestration
-        repo&apos;s compose stack. The live setup described on the{" "}
+        and the ETL has a second job that builds the dbt project. The portal runs on Vercel in
+        online mode and the API on Google Cloud Run; a scheduled workflow in the platform repo
+        runs the sim and the ETL against a Neon Postgres database every day and then refreshes
+        the portal&apos;s cached pages. The{" "}
         <Link href="/about/architecture#live-pipeline" className="underline hover:text-foreground">
           architecture page
         </Link>{" "}
-        is designed but not deployed.
+        describes the setup. The orchestration repo&apos;s compose stack runs the same services
+        on one machine.
       </p>
     ),
     considerations: [
