@@ -9,6 +9,18 @@ import { StoreAnomaliesCard } from "@/components/store-drilldown/StoreAnomaliesC
 import { NotFoundError } from "@/lib/errors";
 import { DataFreshness } from "@/components/DataFreshness";
 import { parseRouteId } from "@/lib/route-id";
+import dimStores from "@/fixtures/dim-stores.json";
+
+// Built at build time for every store and kept in the page cache until
+// the pipeline job revalidates the data tag, like the index pages, so a
+// visitor never waits on an API that is starting from zero. Rendered
+// again at least hourly from the cached API results (no API call), so
+// the stale badge follows the date between pipeline runs.
+export const revalidate = 3600;
+
+export function generateStaticParams(): Array<{ id: string }> {
+  return dimStores.map((store) => ({ id: String(store.store_id) }));
+}
 
 interface StorePageProps {
   params: { id: string };
