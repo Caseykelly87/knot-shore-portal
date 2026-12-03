@@ -90,6 +90,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- A short introduction on the home page and `/about`: Knot Shore is a fictional
+  grocery chain, the project is a portfolio piece, and a simulator generates the
+  data. `/about` and the decisions page also say that sign-in is out of scope on
+  purpose. The README opening says the same.
 - A note at the top of `/exceptions` saying that the simulator plants known
   faults on purpose for the detection rules to catch, linking to the
   detection-quality figures, and giving the flags per 100 store-days.
