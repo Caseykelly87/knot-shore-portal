@@ -35,6 +35,7 @@ function pageData(over: Partial<ExceptionsPageData> = {}): ExceptionsPageData {
     storeNamesById: { 1: "Store 1", 2: "Store 2" },
     totalFlags: 5,
     truncated: false,
+    storeCount: 2,
     windowStart: "2024-01-01",
     windowEnd: "2024-01-10",
     freshness: { source: "database", dataThrough: "2024-01-10", stale: false, portalReason: null },
@@ -50,6 +51,38 @@ async function renderPage(data: ExceptionsPageData) {
 afterEach(() => {
   cleanup();
   fetchExceptionsData.mockReset();
+});
+
+describe("/exceptions explains what its rows are", () => {
+  it("says the simulator plants faults on purpose for the rules to catch", async () => {
+    await renderPage(pageData());
+    const note = screen.getByTestId("exceptions-context");
+    expect(note).toHaveTextContent(/simulat/i);
+    expect(note).toHaveTextContent(/on purpose/i);
+    expect(note).toHaveTextContent(/95% margin/);
+    expect(note).toHaveTextContent(/negative margin/);
+    expect(note).toHaveTextContent(/not a sign that a store is broken/i);
+  });
+
+  it("links to the detection-quality figures", async () => {
+    await renderPage(pageData());
+    const link = within(screen.getByTestId("exceptions-context")).getByRole("link");
+    expect(link).toHaveAttribute("href", "/about/detection-quality");
+  });
+
+  it("puts the count in proportion to the store-days it covers", async () => {
+    // 2 stores x 10 days (Jan 1 to Jan 10 inclusive) = 20 store-days.
+    await renderPage(pageData());
+    expect(screen.getByTestId("exceptions-rate")).toHaveTextContent(
+      "5 flags over 20 store-days (2 stores, 10 days from the first flag to the last): 25 per 100 store-days.",
+    );
+  });
+
+  it("leaves the proportion out when there are no flags to measure", async () => {
+    await renderPage(pageData({ rows: [], totalFlags: 0, windowStart: null, windowEnd: null, storeCount: 0 }));
+    expect(screen.queryByTestId("exceptions-rate")).toBeNull();
+    expect(screen.getByTestId("exceptions-context")).toBeInTheDocument();
+  });
 });
 
 describe("/exceptions when the API returned only part of the flags", () => {

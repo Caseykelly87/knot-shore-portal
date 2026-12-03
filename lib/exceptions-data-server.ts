@@ -30,6 +30,8 @@ export interface ExceptionsPageData extends ExceptionsData {
   totalFlags: number;
   /** True when the API returned only the newest flags. */
   truncated: boolean;
+  /** Stores with at least one flag, over every flag, not only the rows returned. */
+  storeCount: number;
   /** First and last date among the flags. */
   windowStart: string | null;
   windowEnd: string | null;
@@ -64,10 +66,12 @@ export async function fetchExceptionsData(): Promise<ExceptionsPageData> {
         offset: 0,
         items: summary.items,
       };
+      const shaped = shapeExceptionsData(envelope, dimStores);
       return {
-        ...shapeExceptionsData(envelope, dimStores),
+        ...shaped,
         totalFlags: summary.total,
         truncated: summary.truncated === true,
+        storeCount: Array.isArray(summary.store_ids) ? summary.store_ids.length : shaped.uniqueStores.length,
         windowStart: summary.window?.start ?? null,
         windowEnd: summary.window?.end ?? null,
         freshness: freshnessFromApi(summary.freshness),
@@ -79,10 +83,12 @@ export async function fetchExceptionsData(): Promise<ExceptionsPageData> {
         import("@/fixtures/dim-stores.json"),
       ]);
       const anomalies = anomaliesMod.default as unknown as AnomaliesEnvelope;
+      const shaped = shapeExceptionsData(anomalies, dimStoresMod.default as unknown as DimStoreRaw[]);
       return {
-        ...shapeExceptionsData(anomalies, dimStoresMod.default as unknown as DimStoreRaw[]),
+        ...shaped,
         totalFlags: anomalies.items.length,
         truncated: false,
+        storeCount: shaped.uniqueStores.length,
         ...flagWindow(anomalies.items.map((i) => i.date)),
         freshness,
       };

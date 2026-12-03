@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { fetchExceptionsData } from "@/lib/exceptions-data-server";
 import { ExceptionsContent } from "@/components/exceptions/ExceptionsContent";
+import { ExceptionsContext } from "@/components/exceptions/ExceptionsContext";
 import { formatCount, formatIsoDate } from "@/lib/formatters";
 import { DataFreshness } from "@/components/DataFreshness";
 
@@ -27,6 +28,13 @@ export default async function ExceptionsPage() {
         </p>
         <DataFreshness freshness={data.freshness} />
       </header>
+
+      <ExceptionsContext
+        totalFlags={data.totalFlags}
+        storeCount={data.storeCount}
+        windowStart={data.windowStart}
+        windowEnd={data.windowEnd}
+      />
 
       {data.truncated ? (
         <p
