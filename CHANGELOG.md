@@ -69,7 +69,14 @@ All notable changes to this project are recorded here. The format follows
   ticket and labor bands. The ETL, operations and API about pages describe dbt
   on Postgres, the grocery database load and the API's database tests.
 - README and about pages describe cached online mode, revalidation, the
-  freshness line and the live pipeline as designed (not deployed).
+  freshness line and the live pipeline as it runs: the portal on Vercel in
+  online mode, the API on Cloud Run, Neon Postgres and the daily job in the
+  platform repo. The decision on the public site's mode is now "Online mode
+  for the public deployment, with fixtures as fallback", and a test keeps the
+  about sources and the README free of the phrases that called the site
+  fixtures-only or the pipeline undeployed.
+- The README says `/api/metrics` is public on the demo deployment on purpose,
+  as the API's `/metrics` is, and what a real deployment should do instead.
 
 ### Added
 
@@ -95,6 +102,14 @@ All notable changes to this project are recorded here. The format follows
 
 - `lib/get-base-url.ts`, `lib/pagination.ts` and `lib/dim-stores-fetch.ts`,
   which existed for loaders that called the portal's own routes.
+
+### Fixed
+
+- `getUpstreamBaseUrl()` strips trailing slashes, so an `API_BASE_URL` ending
+  in `/` no longer sends the `/api/*` proxy routes to `//path` and a 404.
+- Tests that run a loader's offline or fallback path import the large fixture
+  files at collection time, so `pnpm test` no longer times out on a slower
+  machine while the department rows are first loaded.
 
 ## [1.1.0] - 2026-11-29
 
