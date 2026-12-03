@@ -36,7 +36,7 @@ export default async function DashboardPage() {
 
       <p className="max-w-3xl text-muted-foreground">
         This page is the start-of-day view for operations leads and regional managers across the
-        eight stores of the fictional Knot Shore Grocery chain. It shows period-level revenue and transaction totals
+        eight stores of the Knot Shore Grocery chain. It shows period-level revenue and transaction totals
         against prior-period and year-over-year baselines, the leading stores by revenue, the
         exception severity breakdown, and a trade-area comparison. From here a viewer decides
         which stores need a closer look, which exceptions are worth triaging today, and which
