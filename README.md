@@ -230,7 +230,7 @@ Every `/api/*` request gets a request id:
 
 The default Node.js process metrics are served alongside them.
 
-The registry is kept on `globalThis` because Next.js bundles each route separately. On a serverless host each instance has its own counters, so the numbers mean something only in the container deployment. The endpoint is unauthenticated; keep it inside a trusted network.
+The registry is kept on `globalThis` because Next.js bundles each route separately. On a serverless host each instance has its own counters, so the numbers mean something only in the container deployment. The endpoint is unauthenticated and, on the Vercel deployment, public on purpose, as the API's `/metrics` is: this is a demo over synthetic data, and the metrics hold request counts, latencies and Node.js process figures, nothing about visitors. A deployment that serves real data should keep it behind a proxy or on a private network.
 
 ## Testing
 
