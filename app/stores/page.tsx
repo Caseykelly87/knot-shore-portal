@@ -22,7 +22,7 @@ export default async function StoresIndexPage() {
       </header>
 
       <p className="text-sm text-muted-foreground max-w-3xl">
-        Eight Knot Shore Grocery locations across the network. Each store operates
+        Eight locations of the fictional Knot Shore Grocery chain. Each store operates
         within one of three trade-area profiles. Sales totals and exception counts
         cover the full available window.
       </p>

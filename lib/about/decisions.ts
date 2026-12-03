@@ -221,6 +221,16 @@ export const DECISIONS: DecisionCategory[] = [
         revisitWhen: "If the portal needs to serve external users or per-user customization.",
       },
       {
+        title: "No sign-in on this site",
+        decision:
+          "The public site has no sign-in and no user roles. Anyone can open every page without an account.",
+        rationale:
+          "A portal like this would normally sit behind a company login, as described in [authentication at the infrastructure layer](/about/decisions#authentication-at-the-infrastructure-layer). The project is about the data pipeline and the analytics, the data is synthetic, and an open site lets a reviewer see everything without an account.",
+        cost:
+          "The site would not be safe to point at real data. Nothing here is personal or confidential, so the cost is only that the access-control side of a real deployment is described and not built.",
+        revisitWhen: "If an authentication layer is added, or the site is pointed at data that is not synthetic.",
+      },
+      {
         title: "No write paths",
         decision:
           "All API endpoints are GET. Users cannot submit data through the portal.",

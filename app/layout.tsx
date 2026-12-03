@@ -41,7 +41,7 @@ const playfairDisplay = localFont({
 
 export const metadata: Metadata = {
   title: "Knot Shore Portal",
-  description: "Stakeholder portal for the Knot Shore Grocery analytics platform.",
+  description: "Portal for the analytics platform of Knot Shore Grocery, a fictional chain.",
 };
 
 export default function RootLayout({
