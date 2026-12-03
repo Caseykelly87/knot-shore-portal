@@ -144,7 +144,8 @@ export interface ExceptionsSummaryPayload {
   window: DateWindow | null;
   total: number;
   returned: number;
-  truncated: boolean;
+  /** True when the API returned only the newest flags. An API without the field returns them all. */
+  truncated?: boolean;
   severity_counts: SeverityCounts;
   rule_ids: string[];
   store_ids: number[];

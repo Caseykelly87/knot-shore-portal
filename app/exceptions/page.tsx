@@ -24,12 +24,21 @@ export default async function ExceptionsPage() {
         <p className="text-muted-foreground">
           Operational triage view across all stores. {formatCount(data.totalFlags)} exceptions
           flagged{span}.
-          {data.truncated
-            ? ` Showing the newest ${formatCount(data.rows.length)} of ${formatCount(data.totalFlags)}.`
-            : ""}
         </p>
         <DataFreshness freshness={data.freshness} />
       </header>
+
+      {data.truncated ? (
+        <p
+          role="status"
+          data-testid="exceptions-truncated"
+          className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          This table holds the newest {formatCount(data.rows.length)} of{" "}
+          {formatCount(data.totalFlags)} flags. The counts and filters below cover those{" "}
+          {formatCount(data.rows.length)} only.
+        </p>
+      ) : null}
 
       <Suspense>
         <ExceptionsContent data={data} />

@@ -4,7 +4,8 @@
  * Offline, the bundled anomalies and dim_stores fixtures are imported
  * directly. Online, the API's /summary/exceptions returns every flag
  * with its store name in one cached response (the newest 1000 when
- * there are more, with the full count). Both are shaped by
+ * there are more, with the full count and truncated: true; an answer
+ * without the truncated field is read as complete). Both are shaped by
  * shapeExceptionsData, and filtering then happens client-side.
  *
  * Split from lib/exceptions-data.ts so client components can import
@@ -66,7 +67,7 @@ export async function fetchExceptionsData(): Promise<ExceptionsPageData> {
       return {
         ...shapeExceptionsData(envelope, dimStores),
         totalFlags: summary.total,
-        truncated: summary.truncated,
+        truncated: summary.truncated === true,
         windowStart: summary.window?.start ?? null,
         windowEnd: summary.window?.end ?? null,
         freshness: freshnessFromApi(summary.freshness),

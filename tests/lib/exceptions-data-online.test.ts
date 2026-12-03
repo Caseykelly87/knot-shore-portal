@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { fetchExceptionsData } from "@/lib/exceptions-data-server";
-import { API_BASE, stubApi } from "../support/summary-samples";
+import { API_BASE, exceptionsSummary, sampleRoutes, stubApi } from "../support/summary-samples";
 import "../support/warm-fixtures";
 
 beforeEach(() => {
@@ -31,6 +31,17 @@ describe("fetchExceptionsData in online mode", () => {
     expect(data.windowStart).toBe("2026-03-30");
     expect(data.windowEnd).toBe("2026-03-31");
     expect(data.freshness.source).toBe("database");
+  });
+
+  it("treats an answer without a truncated field as complete", async () => {
+    const { truncated: _absent, ...withoutFlag } = exceptionsSummary;
+    const api = stubApi({ ...sampleRoutes(), "/summary/exceptions": withoutFlag });
+    vi.stubGlobal("fetch", api.fetchMock);
+
+    const data = await fetchExceptionsData();
+
+    expect(data.truncated).toBe(false);
+    expect(data.rows).toHaveLength(2);
   });
 
   it("reports the whole fixture, not truncated, offline", async () => {
