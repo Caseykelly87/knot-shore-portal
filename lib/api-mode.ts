@@ -22,8 +22,12 @@ export function getApiMode(): ApiMode {
   return "offline";
 }
 
+/**
+ * The API's base URL without trailing slashes, so callers can append a
+ * path that starts with "/" whether or not API_BASE_URL ends in one.
+ */
 export function getUpstreamBaseUrl(): string {
-  return process.env.API_BASE_URL ?? "http://localhost:8000";
+  return (process.env.API_BASE_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 }
 
 const DEFAULT_UPSTREAM_TIMEOUT_MS = 10_000;

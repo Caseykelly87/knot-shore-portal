@@ -62,7 +62,7 @@ export interface UpstreamFetchOptions {
 }
 
 export function upstreamUrl(path: string): string {
-  return `${getUpstreamBaseUrl().replace(/\/+$/, "")}${path}`;
+  return `${getUpstreamBaseUrl()}${path}`;
 }
 
 /** Time to leave for the retried request itself. */
