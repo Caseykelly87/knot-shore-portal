@@ -117,6 +117,14 @@ is not plain digits (`1abc`, `1e3`, `-1`) answers 404 without a lookup; `drilldo
 200; `data-pages-freshness.test.tsx` checks every data page shows its source
 and data-through date, offline and after a fallback; `about-anchor-links.test.ts` checks every link to
 a decision, lesson or operations item points at an anchor that exists.
+`drilldown-prerender.test.ts` checks the drilldowns are built for every store
+and department, and `tests/lib/warm-pages.test.ts` reads the warm list from the
+source the way the platform does.
+
+`pnpm test:coverage` measures `lib/` and `app/api/` and fails below 90% on any
+of lines, statements, branches or functions (`vitest.config.ts`). Branch
+coverage sits closest to the floor, so a change that adds untested branches
+there is the one likely to trip it.
 
 ## Conventions
 

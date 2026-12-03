@@ -155,9 +155,8 @@ const SECTIONS: OperationsSection[] = [
       <p>
         The API keeps one in-memory copy of each grocery file, filters its row endpoints per
         request, and keeps its summary results in process, keyed on the latest pipeline run.
-        The portal&apos;s data pages are prerendered in both modes; in online mode they stay
-        cached until the pipeline job revalidates them, and the drilldowns render per request
-        from cached API responses.
+        The portal&apos;s data pages and drilldowns are prerendered in both modes; in online
+        mode they stay cached until the pipeline job revalidates them.
       </p>
     ),
     considerations: [
@@ -176,9 +175,9 @@ const SECTIONS: OperationsSection[] = [
         heading: "CDN-level caching for the portal",
         body: (
           <p>
-            The dashboard, the indexes, the exceptions page and the detection-quality page are
-            static in both modes, and in online mode they are revalidated on demand when the
-            pipeline job calls{" "}
+            The dashboard, the indexes, the exceptions page, the detection-quality page and the
+            18 store and department drilldowns are static in both modes, and in online mode they
+            are revalidated on demand when the pipeline job calls{" "}
             <code className="bg-muted px-1 rounded">/api/revalidate</code>. After a 200 the job
             must request each of them (the list is{" "}
             <code className="bg-muted px-1 rounded">PAGES_TO_WARM</code> in{" "}
@@ -188,10 +187,11 @@ const SECTIONS: OperationsSection[] = [
             them, possibly after the API has scaled to zero, and gets the fixture fallback. The
             drilldowns (
             <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
-            <code className="bg-muted px-1 rounded">/departments/[id]</code>) render per
-            request from API responses held in the same cache, so they make no API call
-            between runs. Prerendering the 18 drilldowns would take their rendering off the
-            request path as well.
+            <code className="bg-muted px-1 rounded">/departments/[id]</code>) are built from{" "}
+            <code className="bg-muted px-1 rounded">generateStaticParams</code> and listed in
+            the same array, so a visitor clicking into a store after a quiet spell gets the
+            cached page instead of waiting on an API cold start that runs past the page&apos;s
+            time budget.
           </p>
         ),
       },
@@ -321,7 +321,8 @@ const SECTIONS: OperationsSection[] = [
       <p>
         Every repo has a GitHub Actions workflow that runs its lint and test suite. The three
         Python repos also run mypy, the ETL and API tests run against a PostgreSQL 16 service,
-        and the ETL has a second job that builds the dbt project. The portal runs on Vercel in
+        and the ETL has a second job that builds the dbt project. The portal has a second job
+        that installs, lints, type-checks and runs its tests on Windows. The portal runs on Vercel in
         online mode and the API on Google Cloud Run; a scheduled workflow in the platform repo
         runs the sim and the ETL against a Neon Postgres database every day and then refreshes
         the portal&apos;s cached pages. The{" "}
@@ -338,10 +339,11 @@ const SECTIONS: OperationsSection[] = [
         body: (
           <p>
             The three Python repos fail CI below 90% line coverage. The portal&apos;s workflow
-            runs lint, type-check, the tests and a production build, with no coverage
-            threshold; adding{" "}
-            <code className="bg-muted px-1 rounded">--coverage --coverage.thresholds.lines</code>{" "}
-            to its vitest run would close that gap. A threshold catches drops, not gaps, so it
+            runs <code className="bg-muted px-1 rounded">pnpm test:coverage</code>, which
+            measures <code className="bg-muted px-1 rounded">lib/</code> and{" "}
+            <code className="bg-muted px-1 rounded">app/api/</code> with the v8 provider and
+            fails below 90% lines, statements, branches or functions. Pages and components are
+            covered by render tests but not measured. A threshold catches drops, not gaps, so it
             complements tests written against business rules rather than replacing them.
           </p>
         ),

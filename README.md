@@ -49,7 +49,7 @@ A month counts as complete when the data reaches its last day. A comparison the 
 
 **Departments (`/departments`, `/departments/[id]`).** Department totals, store coverage, margin (weighted by net sales; online, the API's figure), PoP and YoY deltas, and a by-store breakdown. Duplicate rows are dropped before any of these are computed. Online, the index reads `/summary/departments` and the drilldown `/summary/departments/{id}`; a 404 or 422 for the id is a 404.
 
-**Exceptions (`/exceptions`).** Every anomaly flag (476 in the bundled fixtures), sorted by severity, with a summary strip and filters for date, severity, store and rule. The filters live in the URL, so `/exceptions?severity=warning&store=3` reproduces the same view. Each row opens a detail sheet. Every row's description is a button, so the sheet can be opened from the keyboard too. Online, the API returns at most the newest 1,000 flags, and the page says so when there are more.
+**Exceptions (`/exceptions`).** Every anomaly flag (476 in the bundled fixtures), sorted by severity, with a summary strip and filters for date, severity, store and rule. The filters live in the URL, so `/exceptions?severity=warning&store=3` reproduces the same view. Each row opens a detail sheet. Every row's description is a button, so the sheet can be opened from the keyboard too. A short note above the table says what the rows are: the simulator plants known faults on purpose (a department's cost of goods set to 5% of its sales or above them, a department row dropped or repeated, department sales that do not add up to the store total) so the detection rules have something to catch, and the value rules flag ordinary days at the edges of normal variation. It links to `/about/detection-quality` and puts the count in proportion: flags per 100 store-days, counted from the first flag to the last for every store with a flag. A gross margin row describes the store-day's most extreme department margin; the flag does not record which department. Online, the API returns at most the newest 1,000 flags; when there are more (`truncated: true`), a notice above the table gives both numbers and says the counts and filters cover the returned flags only. An answer without `truncated` is read as complete.
 
 Descriptions are built from `lib/rule-catalog.ts`, which holds each rule's label, unit and a plain description of what it checks. A test checks the catalog against the rule ids the API accepts and against every rule id in the fixtures.
 
@@ -110,7 +110,7 @@ Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two p
 | `/exceptions` | `/summary/exceptions` |
 | `/about/detection-quality` | `/insights/detection-quality`, `/freshness` |
 
-`tests/lib/page-upstream-budget.test.ts` holds every page to at most five. What is cached is the validated result, not the raw response (`lib/upstream.ts`): the fetch, the JSON parse and a shape check per endpoint (`lib/summary-validate.ts`) run inside `unstable_cache` under one tag, `knot-shore-data`. A malformed or wrong-shape body throws and is never stored, and an answer the API served from its own fixtures is used for that render only. `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` are prerendered at build time, served from the cache until the tag is revalidated, and rendered again at least hourly (`revalidate = 3600`) from the cached results, which makes no API call and keeps the stale badge true. The drilldowns are rendered per request from the same cached results. Repeat visits make no upstream calls.
+`tests/lib/page-upstream-budget.test.ts` holds every page to at most five. What is cached is the validated result, not the raw response (`lib/upstream.ts`): the fetch, the JSON parse and a shape check per endpoint (`lib/summary-validate.ts`) run inside `unstable_cache` under one tag, `knot-shore-data`. A malformed or wrong-shape body throws and is never stored, and an answer the API served from its own fixtures is used for that render only. `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality` and the 18 drilldowns (`/stores/1` to `/stores/8`, `/departments/1` to `/departments/10`, from `generateStaticParams`) are prerendered at build time, served from the cache until the tag is revalidated, and rendered again at least hourly (`revalidate = 3600`) from the cached results, which makes no API call and keeps the stale badge true. Any other drilldown id is rendered on request and answers 404. Repeat visits make no upstream calls.
 
 **Revalidation.** `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` checks the API and clears the tag with `revalidateTag()`; it does not render pages. The daily pipeline job calls it once its run row is final, and it **must** check the status, not only that the call returned:
 
@@ -123,14 +123,15 @@ Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two p
 | 401 | `{"detail": "Unauthorized"}` | missing or wrong token (compared in constant time; never logged or echoed) |
 | 503 | `{"detail": "Revalidation is disabled: REVALIDATE_SECRET is not set."}` | the route is disabled |
 
-**Warming, required.** After a 200 the job **must** request each page in `PAGES_TO_WARM` (`lib/warm-pages.ts`): `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality`. Each page **must** answer 200 with `data-source="database"` and `data-through="<the data_through from the 200>"` in its HTML; retry a page a few times over about a minute, then fail the job. This renders the pages while the API is awake (otherwise the first visitor renders them, possibly after the API has scaled to zero, and gets the fixture fallback) and catches a page that fell back. For example:
+**Warming, required.** After a 200 the job **must** request each page in `PAGES_TO_WARM` (`lib/warm-pages.ts`): `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality`, then `/stores/1` to `/stores/8` and `/departments/1` to `/departments/10`, 23 pages in all. The paths are literal strings in that array, so a script can read them from the source with `sed -n '/PAGES_TO_WARM/,/]/p' lib/warm-pages.ts | grep -o '"/[^"]*"'`. Each page **must** answer 200 with `data-source="database"` and `data-through="<the data_through from the 200>"` in its HTML; retry a page a few times over about a minute, then fail the job. This renders the pages while the API is awake (otherwise the first visitor renders them, possibly after the API has scaled to zero, and gets the fixture fallback) and catches a page that fell back. For example:
 
 ```bash
 code=$(curl -sS -o revalidate.json -w '%{http_code}' -X POST \
   -H "Authorization: Bearer $REVALIDATE_SECRET" "$PORTAL_URL/api/revalidate")
 [ "$code" = 200 ] || exit 1
 expected=$(jq -r .data_through revalidate.json)
-for path in / /stores /departments /exceptions /about/detection-quality; do
+pages=$(sed -n '/PAGES_TO_WARM/,/]/p' lib/warm-pages.ts | grep -o '"/[^"]*"' | tr -d '"')
+for path in $pages; do
   for attempt in 1 2 3 4 5 6; do
     html=$(curl -fsS "$PORTAL_URL$path") &&
       grep -q 'data-source="database"' <<<"$html" &&
@@ -178,7 +179,7 @@ It also captures `/dashboard-summary` for calendar 2025 and `/insights/detection
 
 ## Frontend architecture
 
-**Rendering.** Pages are server components. In both modes, `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` are prerendered at build time; the drilldowns and the `/api/*` routes are dynamic. Client components are used only where the browser is needed:
+**Rendering.** Pages are server components. In both modes, `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality` and the eight store and ten department drilldowns are prerendered at build time; the `/api/*` routes are dynamic. Client components are used only where the browser is needed:
 - charts (Recharts)
 - the exceptions filter shell
 - the sortable index grids
@@ -236,9 +237,10 @@ The registry is kept on `globalThis` because Next.js bundles each route separate
 
 ```bash
 pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm build
+pnpm test:coverage
 ```
 
-This is the same sequence CI runs (`.github/workflows/test.yml`, Node 22, pnpm 9). The suite is Vitest with jsdom and Testing Library; [__TESTING_NOTES.md](__TESTING_NOTES.md) describes its conventions.
+These are the steps CI runs (`.github/workflows/test.yml`, Node 22, pnpm 9). `pnpm test:coverage` runs the suite with `@vitest/coverage-v8` over `lib/` and `app/api/` and fails below 90% lines, statements, branches or functions (`vitest.config.ts`); pages and components are covered by render tests but not measured. A second CI job runs install, lint, type-check and the tests on Windows. The suite is Vitest with jsdom and Testing Library; [__TESTING_NOTES.md](__TESTING_NOTES.md) describes its conventions.
 
 The tests that matter most are:
 - **Shapers**, with hand-computed expectations.
@@ -253,6 +255,8 @@ The tests that matter most are:
 - **Online loaders**, run against hand-written summary responses that reach into 2026: the requests each page makes and their count, the mapping to the view model, not-found answers, the fallback to the fixtures, and the time budget against an API that never answers (`tests/lib/page-upstream-budget.test.ts`).
 - **The revalidate route**: disabled without a secret, 401 for a missing or wrong token, the secret never in a response or a log line, and the cache left alone when the API is down, serving fixtures or mid-run.
 - **Freshness on every data page** (`tests/app/data-pages-freshness.test.tsx`), offline and after a fallback.
+- **Prerendering and warming**: every data page and drilldown re-renders hourly, the drilldowns are built for all eight stores and ten departments (`tests/app/drilldown-prerender.test.ts`), and the warm list, read from the source the way the platform reads it, holds the five pages and every drilldown (`tests/lib/warm-pages.test.ts`).
+- **The exceptions page** (`tests/app/exceptions-page.test.tsx`): the note on what the rows are, the flags per 100 store-days, and the notice when the API returned only the newest flags.
 - **The detection-quality page**, which must show the verdict only with its scope and must never present an overall accuracy figure.
 - **Anchor links**: every link from one about page to a decision, lesson or operations item must point at an anchor that exists.
 

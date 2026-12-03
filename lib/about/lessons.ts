@@ -151,7 +151,7 @@ export const LESSONS: LessonEntry[] = [
     ],
     howIHandledIt: [
       "Removed the two drilldown `loading.tsx` files and moved the dashboard and its skeleton into the `app/(dashboard)` route group, so no loading boundary sits on or above either drilldown. With nothing streaming ahead of it, `notFound()` sets a real 404. A test walks from each drilldown folder up to `app/` and fails if any `loading.tsx` is there.",
-      "The price is that a drilldown has no skeleton while the server renders it. In offline mode that render reads bundled files and is quick. In online mode it waits on the API.",
+      "The price is that a drilldown has no skeleton while the server renders it. The eighteen drilldowns are prerendered and served from the page cache, so a visitor rarely sees that render; an id outside them is rendered on request and answers 404 without waiting on the API for a store or department it does not have.",
     ],
     whatItTaught: [
       "A loading file is a streaming decision, not only a visual one, and it also applies to every route below it. I first called this a framework limitation and wrote it down; the cause was my own boundary, and I found it by removing one file at a time and checking the status with curl.",

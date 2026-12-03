@@ -77,9 +77,24 @@ All notable changes to this project are recorded here. The format follows
   fixtures-only or the pipeline undeployed.
 - The README says `/api/metrics` is public on the demo deployment on purpose,
   as the API's `/metrics` is, and what a real deployment should do instead.
+- `/stores/[id]` and `/departments/[id]` are prerendered for the eight stores
+  and ten departments, cached under the data tag until the revalidate route
+  clears it, and rendered again at least hourly, like the index pages. In
+  online mode they were rendered per request, so a visit while the API was
+  starting from zero ran past the page's time budget and fell back to the
+  fixtures. Other ids are still rendered on request and answer 404.
+- `PAGES_TO_WARM` lists the 18 drilldowns after the five existing pages, as
+  literal paths, so the daily job warms 23 pages.
+- A gross margin flag is described as the store-day's most extreme department
+  margin instead of a bare "Actual" value.
 
 ### Added
 
+- A note at the top of `/exceptions` saying that the simulator plants known
+  faults on purpose for the detection rules to catch, linking to the
+  detection-quality figures, and giving the flags per 100 store-days.
+- `pnpm test:coverage`: `@vitest/coverage-v8` 2.1.9 over `lib/` and
+  `app/api/`, failing below 90% lines, statements, branches or functions.
 - `.env` and `.env.*` are git-ignored; `.env.example` stays tracked.
 - Tests for route id parsing, the sales-weighted margin and the offline
   pagination and filters.
@@ -105,6 +120,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- When the API returns only the newest exceptions (`truncated: true`), a
+  notice above the table gives both numbers and says the counts and filters
+  cover the returned flags only. `truncated` is optional; an answer without
+  it is read as complete.
 - `getUpstreamBaseUrl()` strips trailing slashes, so an `API_BASE_URL` ending
   in `/` no longer sends the `/api/*` proxy routes to `//path` and a 404.
 - Tests that run a loader's offline or fallback path import the large fixture

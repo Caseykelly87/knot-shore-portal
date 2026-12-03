@@ -21,10 +21,11 @@ RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # The mode is fixed at build time. Both modes prerender the dashboard, the
-# store and department indexes, exceptions and detection quality: offline
-# from the fixtures, online from the API (from the fixtures, kept for five
-# minutes, if the API cannot be reached). Online pages are then served from
-# the cache, rendered again hourly and whenever /api/revalidate is called.
+# store and department indexes and drilldowns, exceptions and detection
+# quality: offline from the fixtures, online from the API (from the
+# fixtures, kept for five minutes, if the API cannot be reached). Online
+# pages are then served from the cache, rendered again hourly and whenever
+# /api/revalidate is called.
 # Build the image in the mode you will run it in.
 ARG API_MODE=offline
 ENV API_MODE=${API_MODE}
