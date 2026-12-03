@@ -224,7 +224,7 @@ describe("shapeExceptionsData", () => {
       sampleDimStores,
     );
     const byRule = Object.fromEntries(shaped.rows.map((r) => [r.ruleId, r.description]));
-    expect(byRule.gross_margin_band).toBe("Actual -16.2% (expected 15.0%–62.0%)");
+    expect(byRule.gross_margin_band).toBe("Most extreme department margin -16.2% (expected 15.0%–62.0%)");
     expect(byRule.department_coverage).toBe("9 department rows (expected 10)");
   });
 
