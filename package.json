@@ -14,7 +14,9 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "api-types": "openapi-typescript openapi/economic-data-api.json -o lib/generated/api-types.ts",
-    "api-types:check": "openapi-typescript openapi/economic-data-api.json -o lib/generated/api-types.ts --check"
+    "api-types:check": "openapi-typescript openapi/economic-data-api.json -o lib/generated/api-types.ts --check",
+    "chain-pages": "tsx scripts/generate-chain-pages.ts",
+    "chain-pages:check": "tsx scripts/generate-chain-pages.ts --check"
   },
   "dependencies": {
     "@base-ui-components/react": "1.0.0-rc.0",
