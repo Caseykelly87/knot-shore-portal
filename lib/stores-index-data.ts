@@ -12,7 +12,7 @@
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateStoresSummary } from "@/lib/summary-validate";
-import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import { summaryFreshness, type PageFreshness } from "@/lib/data-source-state";
 import { loadStoresSnapshot } from "@/lib/api-snapshots";
 import type { StoresSummaryPayload, SummaryBody } from "@/lib/api-types";
 
@@ -52,7 +52,7 @@ export async function fetchStoresIndexData(): Promise<StoresIndexResult> {
       const summary = await fetchUpstreamJson<StoresSummaryPayload>("/summary/stores", budget, {
         validate: validateStoresSummary,
       });
-      return { entries: shapeStoresSummary(summary), freshness: freshnessFromApi(summary.freshness) };
+      return { entries: shapeStoresSummary(summary), freshness: summaryFreshness(summary) };
     },
     offline: async (freshness) => ({
       entries: shapeStoresSummary(await loadStoresSnapshot()),

@@ -22,7 +22,7 @@ import {
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateExceptionsSummary } from "@/lib/summary-validate";
-import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import { summaryFreshness, type PageFreshness } from "@/lib/data-source-state";
 import { loadExceptionsSnapshot } from "@/lib/api-snapshots";
 import type { ExceptionsSummaryPayload, SummaryBody } from "@/lib/api-types";
 
@@ -76,7 +76,7 @@ export async function fetchExceptionsData(): Promise<ExceptionsPageData> {
       const summary = await fetchUpstreamJson<ExceptionsSummaryPayload>("/summary/exceptions", budget, {
         validate: validateExceptionsSummary,
       });
-      return { ...shapeExceptionsSummary(summary), freshness: freshnessFromApi(summary.freshness) };
+      return { ...shapeExceptionsSummary(summary), freshness: summaryFreshness(summary) };
     },
     offline: async (freshness) => ({
       ...shapeExceptionsSummary(await loadExceptionsSnapshot()),

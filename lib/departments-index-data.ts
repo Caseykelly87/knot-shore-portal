@@ -18,7 +18,7 @@ import { DEPARTMENT_NAMES, getDepartmentName } from "@/lib/dim-departments";
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateDepartmentsSummary, validateDimStores } from "@/lib/summary-validate";
-import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import { summaryFreshness, type PageFreshness } from "@/lib/data-source-state";
 import { loadDepartmentsSnapshot, loadStoresSnapshot } from "@/lib/api-snapshots";
 import type { DepartmentsSummaryPayload, SummaryBody } from "@/lib/api-types";
 
@@ -87,7 +87,7 @@ export async function fetchDepartmentsIndexData(): Promise<DepartmentsIndexResul
       return {
         ...shapeDepartmentsSummary(summary),
         totalStores: dimStores.length,
-        freshness: freshnessFromApi(summary.freshness),
+        freshness: summaryFreshness(summary),
       };
     },
     offline: async (freshness) => {

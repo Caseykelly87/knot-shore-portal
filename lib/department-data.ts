@@ -17,7 +17,7 @@ import { DEPARTMENT_NAMES, getDepartmentName } from "@/lib/dim-departments";
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateDepartmentSummary } from "@/lib/summary-validate";
-import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import { summaryFreshness, type PageFreshness } from "@/lib/data-source-state";
 import { loadDepartmentSnapshot } from "@/lib/api-snapshots";
 import type { DepartmentPeriodPayload, DepartmentSummaryPayload, SummaryBody } from "@/lib/api-types";
 
@@ -146,7 +146,7 @@ export async function fetchDepartmentData(departmentId: number): Promise<Departm
         budget,
         { entity: true, validate: validateDepartmentSummary },
       );
-      return { ...shapeDepartmentSummary(summary), freshness: freshnessFromApi(summary.freshness) };
+      return { ...shapeDepartmentSummary(summary), freshness: summaryFreshness(summary) };
     },
     offline: async (freshness) => ({
       ...shapeDepartmentSummary(await loadDepartmentSnapshot(departmentId)),

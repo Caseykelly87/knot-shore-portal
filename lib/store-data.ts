@@ -26,7 +26,7 @@ import { NotFoundError } from "@/lib/errors";
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateDimStores, validateStoreSummary } from "@/lib/summary-validate";
-import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
+import { summaryFreshness, type PageFreshness } from "@/lib/data-source-state";
 import { loadStoreSnapshot } from "@/lib/api-snapshots";
 import type { StoreSummaryPayload, SummaryBody } from "@/lib/api-types";
 
@@ -174,7 +174,7 @@ export async function fetchStoreData(storeId: number): Promise<StoreData> {
       if (!dimStores.some((s) => s.store_id === storeId)) {
         throw new NotFoundError(`Store ${storeId} not found in dim_stores`);
       }
-      return { ...shapeStoreSummary(summary), freshness: freshnessFromApi(summary.freshness) };
+      return { ...shapeStoreSummary(summary), freshness: summaryFreshness(summary) };
     },
     offline: async (freshness) => ({
       ...shapeStoreSummary(await loadStoreSnapshot(storeId)),

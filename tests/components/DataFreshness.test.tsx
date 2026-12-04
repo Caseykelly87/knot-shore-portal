@@ -47,4 +47,21 @@ describe("DataFreshness", () => {
     const el = renderWith({ source: "database", dataThrough: null, stale: false, portalReason: null });
     expect(el).toHaveTextContent("No data loaded yet");
   });
+
+  it("carries which part of the API answered in an attribute, not in the text", () => {
+    const el = renderWith({
+      source: "database",
+      dataThrough: "2026-12-01",
+      stale: false,
+      portalReason: null,
+      servedFrom: "landing",
+    });
+    expect(el).toHaveAttribute("data-served-from", "landing");
+    expect(el).not.toHaveTextContent(/landing/i);
+  });
+
+  it("has no served-from attribute when the page does not know it", () => {
+    const el = renderWith({ source: "portal-fixture", dataThrough: "2025-12-31", stale: false, portalReason: "offline" });
+    expect(el).not.toHaveAttribute("data-served-from");
+  });
 });
