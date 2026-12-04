@@ -1,5 +1,5 @@
 /**
- * Server-side per-department data fetcher and shape transformer for
+ * Server-side per-department data fetcher and mapper for
  * the drilldown page at /departments/[id].
  *
  * The API's /summary/departments/{id} computes the totals, the recent,

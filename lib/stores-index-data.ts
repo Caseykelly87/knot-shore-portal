@@ -1,5 +1,5 @@
 /**
- * Server-side stores index data fetcher and shaper for the /stores
+ * Server-side stores index data fetcher and mapper for the /stores
  * listing page.
  *
  * fetchStoresIndexData() returns a per-store summary over the full

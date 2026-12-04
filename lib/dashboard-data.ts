@@ -1,5 +1,5 @@
 /**
- * Server-side dashboard data fetcher and shaper.
+ * Server-side dashboard data fetcher and mapper.
  *
  * fetchDashboardData() runs on the server (called from app/(dashboard)/page.tsx)
  * and returns a single shaped object the dashboard page renders.

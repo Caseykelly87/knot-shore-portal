@@ -1,5 +1,5 @@
 /**
- * Server-side departments index data fetcher and shaper for the
+ * Server-side departments index data fetcher and mapper for the
  * /departments listing page.
  *
  * The API's /summary/departments computes the per-department figures

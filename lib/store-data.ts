@@ -1,5 +1,5 @@
 /**
- * Server-side per-store data fetcher and shape transformer for the
+ * Server-side per-store data fetcher and mapper for the
  * drilldown page at /stores/[id].
  *
  * The API's /summary/stores/{id} computes the figures, and
