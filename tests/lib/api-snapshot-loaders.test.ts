@@ -25,13 +25,15 @@ describe("API snapshot loaders", () => {
     expect((await loadExceptionsSnapshot()).items.length).toBeGreaterThan(0);
   });
 
-  it("loads the drilldown of every store and department in the manifest", async () => {
-    for (const id of manifest.store_ids) {
-      expect((await loadStoreSnapshot(id)).store.store_id).toBe(id);
-    }
-    for (const id of manifest.department_ids) {
-      expect((await loadDepartmentSnapshot(id)).department_id).toBe(id);
-    }
+  // One case per file: each dynamic import is transformed on first use, and
+  // loading all of them in one case can pass the default timeout on a slow
+  // machine. Separate cases also name the file that fails.
+  it.each(manifest.store_ids)("loads the drilldown of store %i", async (id) => {
+    expect((await loadStoreSnapshot(id)).store.store_id).toBe(id);
+  });
+
+  it.each(manifest.department_ids)("loads the drilldown of department %i", async (id) => {
+    expect((await loadDepartmentSnapshot(id)).department_id).toBe(id);
   });
 
   it("answers not found for an id the snapshots do not have", async () => {
