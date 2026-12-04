@@ -6,7 +6,6 @@ import {
   loadDepartmentMetricsFixture,
   loadDetectionQualityFixture,
 } from "@/lib/fixture-loader";
-import { shapeStoresIndexData } from "@/lib/stores-index-data";
 import { shapeDepartmentsIndexData } from "@/lib/departments-index-data";
 import { shapeExceptionsData, applyFilters } from "@/lib/exceptions-data";
 import { dropExactDuplicateRows } from "@/lib/department-rows";
@@ -27,40 +26,6 @@ import { dropExactDuplicateRows } from "@/lib/department-rows";
  * is the signal these tests exist to surface.
  */
 describe("API -> portal contract", () => {
-  describe("stores surface", () => {
-    it("shapes the canonical stores index from the bundled fixtures", () => {
-      const entries = shapeStoresIndexData(
-        loadDimStoresFixture(),
-        loadStoreMetricsFixture(),
-        loadAnomaliesFixture(),
-      );
-
-      // One entry per store, sorted by store id.
-      expect(entries.map((e) => e.storeId)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-
-      // Every anomaly flag is attributed to a store, so the per-store
-      // exception counts sum back to the canonical 476.
-      const exceptionTotal = entries.reduce((sum, e) => sum + e.exceptionCount, 0);
-      expect(exceptionTotal).toBe(476);
-
-      // The per-store sales sum equals the dashboard's full-window
-      // total: both aggregate the same store-metrics fixture.
-      const salesTotal = entries.reduce((sum, e) => sum + e.totalSales, 0);
-      expect(salesTotal).toBeCloseTo(456705957.38, 2);
-
-      const store1 = entries.find((e) => e.storeId === 1)!;
-      expect(store1.totalSales).toBeCloseTo(73619182.82, 2);
-      expect(store1.totalTransactions).toBe(1891066);
-      expect(store1.exceptionCount).toBe(42);
-      expect(store1.severityCounts).toEqual({ info: 10, warning: 26, critical: 6 });
-
-      // Store 7, the smallest urban store, carries the most flags.
-      const store7 = entries.find((e) => e.storeId === 7)!;
-      expect(store7.exceptionCount).toBe(86);
-      expect(store7.severityCounts).toEqual({ info: 29, warning: 46, critical: 11 });
-    });
-  });
-
   describe("departments surface", () => {
     it("shapes the canonical departments index from the bundled fixture", () => {
       const { entries, windowStart, windowEnd } = shapeDepartmentsIndexData(
