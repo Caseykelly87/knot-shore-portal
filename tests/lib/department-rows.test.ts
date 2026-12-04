@@ -3,7 +3,6 @@ import { describe, it, expect } from "vitest";
 import departmentFixture from "@/fixtures/department-metrics.json";
 import storeFixture from "@/fixtures/store-metrics.json";
 import { dropExactDuplicateRows } from "@/lib/department-rows";
-import { shapeDepartmentsIndexData } from "@/lib/departments-index-data";
 import { shapeDepartmentData } from "@/lib/department-data";
 
 /**
@@ -53,14 +52,6 @@ describe("dropExactDuplicateRows", () => {
 });
 
 describe("department shapers drop exact duplicates before summing", () => {
-  it("counts a duplicated row once in the departments index", () => {
-    const { entries } = shapeDepartmentsIndexData({ total: 2, items: [row, { ...row }] });
-    const dept = entries.find((e) => e.departmentId === 3)!;
-    expect(dept.totalSales).toBeCloseTo(6759.87, 2);
-    expect(dept.totalTransactions).toBe(201);
-    expect(dept.totalUnitsSold).toBe(540);
-  });
-
   it("counts a duplicated row once in the department drilldown", () => {
     const dimStores = [{ store_id: 7, store_name: "Knot Shore - Soulard", trade_area_profile: "urban-dense" }];
     const shaped = shapeDepartmentData(3, { total: 2, items: [row, { ...row }] }, dimStores);

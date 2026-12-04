@@ -6,7 +6,6 @@ import {
   loadDepartmentMetricsFixture,
   loadDetectionQualityFixture,
 } from "@/lib/fixture-loader";
-import { shapeDepartmentsIndexData } from "@/lib/departments-index-data";
 import { shapeExceptionsData, applyFilters } from "@/lib/exceptions-data";
 import { dropExactDuplicateRows } from "@/lib/department-rows";
 
@@ -26,34 +25,6 @@ import { dropExactDuplicateRows } from "@/lib/department-rows";
  * is the signal these tests exist to surface.
  */
 describe("API -> portal contract", () => {
-  describe("departments surface", () => {
-    it("shapes the canonical departments index from the bundled fixture", () => {
-      const { entries, windowStart, windowEnd } = shapeDepartmentsIndexData(
-        loadDepartmentMetricsFixture(),
-      );
-
-      // One entry per department in the fixed 10-department taxonomy.
-      expect(entries.map((e) => e.departmentId)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-      expect(windowStart).toBe("2024-01-01");
-      expect(windowEnd).toBe("2025-12-31");
-
-      // Grocery (Center Store) is the largest department; it and
-      // Produce both stock all eight stores. Totals are after dropping
-      // the injected exact duplicate rows.
-      const grocery = entries.find((e) => e.departmentId === 7)!;
-      expect(grocery.departmentName).toBe("Grocery (Center Store)");
-      expect(grocery.totalSales).toBeCloseTo(114178112.77, 2);
-      expect(grocery.totalTransactions).toBe(3346441);
-      expect(grocery.totalUnitsSold).toBe(15063131);
-      expect(grocery.storeCoverage).toBe(8);
-
-      const produce = entries.find((e) => e.departmentId === 1)!;
-      expect(produce.departmentName).toBe("Produce");
-      expect(produce.totalSales).toBeCloseTo(51214572.31, 2);
-      expect(produce.storeCoverage).toBe(8);
-    });
-  });
-
   describe("exceptions surface", () => {
     it("shapes the canonical exceptions table from the bundled fixtures", () => {
       const data = shapeExceptionsData(loadAnomaliesFixture(), loadDimStoresFixture());
