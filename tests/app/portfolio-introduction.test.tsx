@@ -12,7 +12,6 @@ vi.mock("@/components/dashboard/TradeAreaComparison", () => ({ TradeAreaComparis
 
 import DashboardPage from "@/app/(dashboard)/page";
 import AboutPage from "@/app/about/page";
-import "../support/warm-fixtures";
 
 afterEach(() => {
   cleanup();

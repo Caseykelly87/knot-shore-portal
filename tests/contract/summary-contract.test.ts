@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { fetchDashboardData } from "@/lib/dashboard-data";
 import { fetchDepartmentsIndexData } from "@/lib/departments-index-data";
-import "../support/warm-fixtures";
 
 /**
  * On the frozen window the API's summary endpoints and the portal's
