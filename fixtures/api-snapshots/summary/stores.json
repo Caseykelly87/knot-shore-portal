@@ -1,0 +1,112 @@
+{
+  "stores": [
+    {
+      "exception_count": 42,
+      "severity_counts": {
+        "critical": 6,
+        "info": 10,
+        "warning": 26
+      },
+      "store_id": 1,
+      "store_name": "Knot Shore - Kirkwood",
+      "total_sales": 73619182.82,
+      "total_transactions": 1891066,
+      "trade_area_profile": "suburban-family"
+    },
+    {
+      "exception_count": 63,
+      "severity_counts": {
+        "critical": 10,
+        "info": 13,
+        "warning": 40
+      },
+      "store_id": 2,
+      "store_name": "Knot Shore - Chesterfield",
+      "total_sales": 85310677.48,
+      "total_transactions": 2186616,
+      "trade_area_profile": "suburban-family"
+    },
+    {
+      "exception_count": 54,
+      "severity_counts": {
+        "critical": 8,
+        "info": 12,
+        "warning": 34
+      },
+      "store_id": 3,
+      "store_name": "Knot Shore - Oakville",
+      "total_sales": 65995748.81,
+      "total_transactions": 1692467,
+      "trade_area_profile": "suburban-family"
+    },
+    {
+      "exception_count": 52,
+      "severity_counts": {
+        "critical": 11,
+        "info": 11,
+        "warning": 30
+      },
+      "store_id": 4,
+      "store_name": "Knot Shore - Central West End",
+      "total_sales": 53088837.88,
+      "total_transactions": 1848849,
+      "trade_area_profile": "urban-dense"
+    },
+    {
+      "exception_count": 40,
+      "severity_counts": {
+        "critical": 5,
+        "info": 12,
+        "warning": 23
+      },
+      "store_id": 5,
+      "store_name": "Knot Shore - Soulard",
+      "total_sales": 45254306.07,
+      "total_transactions": 1578809,
+      "trade_area_profile": "urban-dense"
+    },
+    {
+      "exception_count": 61,
+      "severity_counts": {
+        "critical": 10,
+        "info": 17,
+        "warning": 34
+      },
+      "store_id": 6,
+      "store_name": "Knot Shore - Tower Grove",
+      "total_sales": 48378425.72,
+      "total_transactions": 1684486,
+      "trade_area_profile": "urban-dense"
+    },
+    {
+      "exception_count": 86,
+      "severity_counts": {
+        "critical": 11,
+        "info": 29,
+        "warning": 46
+      },
+      "store_id": 7,
+      "store_name": "Knot Shore - North County",
+      "total_sales": 43735520.16,
+      "total_transactions": 1332224,
+      "trade_area_profile": "value-market"
+    },
+    {
+      "exception_count": 78,
+      "severity_counts": {
+        "critical": 8,
+        "info": 31,
+        "warning": 39
+      },
+      "store_id": 8,
+      "store_name": "Knot Shore - South City",
+      "total_sales": 41323258.44,
+      "total_transactions": 1261620,
+      "trade_area_profile": "value-market"
+    }
+  ],
+  "window": {
+    "end": "2025-12-31",
+    "start": "2024-01-01"
+  }
+}
