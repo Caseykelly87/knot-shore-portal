@@ -28,7 +28,7 @@ import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateDepartmentsSummary, validateDimStores } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
-import type { DepartmentsSummaryPayload } from "@/lib/summary-types";
+import type { DepartmentsSummaryPayload } from "@/lib/api-types";
 
 export interface DepartmentsIndexEntry {
   departmentId: number;

@@ -27,7 +27,7 @@ import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateDimStores, validateStoreSummary } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
-import type { StoreSummaryPayload } from "@/lib/summary-types";
+import type { StoreSummaryPayload } from "@/lib/api-types";
 
 // The drilldown shows the latest calendar year in the store's data and
 // compares it with the year before. Both years are read from the data,

@@ -17,7 +17,7 @@ import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateDashboardSummary } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
-import type { DashboardSummaryPayload, SummaryPeriodKpis } from "@/lib/summary-types";
+import type { DashboardSummaryPayload, SummaryPeriodKpis } from "@/lib/api-types";
 import type { StoreMetricItem, StoreMetricsRaw } from "@/lib/store-metrics-loader";
 import {
   computeDashboardPeriods,

@@ -32,7 +32,7 @@ import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateDepartmentSummary } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
-import type { DepartmentPeriodPayload, DepartmentSummaryPayload } from "@/lib/summary-types";
+import type { DepartmentPeriodPayload, DepartmentSummaryPayload } from "@/lib/api-types";
 
 export interface DepartmentByStoreBreakdown {
   storeId: number;

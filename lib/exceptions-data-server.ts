@@ -23,7 +23,7 @@ import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateExceptionsSummary } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
-import type { ExceptionsSummaryPayload } from "@/lib/summary-types";
+import type { ExceptionsSummaryPayload } from "@/lib/api-types";
 
 export interface ExceptionsPageData extends ExceptionsData {
   /** Flags in the data; more than rows.length when truncated. */

@@ -17,6 +17,7 @@
  *   it runs offline or because the upstream failed during this render.
  */
 
+import type { ApiFreshness } from "@/lib/api-types";
 import { UpstreamError } from "@/lib/upstream";
 
 export type DataSourceKind = "database" | "api-fixture" | "portal-fixture";
@@ -37,19 +38,7 @@ export interface PageFreshness {
 }
 
 /** The freshness block every /summary/* response carries. */
-export interface ApiFreshness {
-  source: "database" | "fixture";
-  reason: string | null;
-  data_through: string | null;
-  last_run: {
-    run_id: number;
-    status: string;
-    started_at: string;
-    finished_at: string | null;
-  } | null;
-  stale: boolean;
-  as_of: string;
-}
+export type { ApiFreshness } from "@/lib/api-types";
 
 /** Days of delay after which data counts as stale, as in the API. */
 export const STALE_AFTER_DAYS = 2;

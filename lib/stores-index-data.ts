@@ -13,7 +13,7 @@ import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateStoresSummary } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
-import type { StoresSummaryPayload } from "@/lib/summary-types";
+import type { StoresSummaryPayload } from "@/lib/api-types";
 import type { StoreMetricsRaw } from "@/lib/store-metrics-loader";
 
 export interface StoresIndexEntry {
