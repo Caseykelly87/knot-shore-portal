@@ -13,7 +13,7 @@ A Next.js 14 application with the dashboards and the documentation hub for the K
 
 The `/about` pages explain how the platform is built.
 
-The portal runs in one of two modes. In **offline** mode, the default when `API_MODE` is unset, it reads JSON responses captured from the API. In **online** mode, which the Vercel deployment runs, its pages read the API's summary endpoints and are cached until the daily pipeline asks for a refresh. The pages and components are the same in both modes.
+The portal runs in one of two modes. In **offline** mode, the default when `API_MODE` is unset, it replays the API's summary responses, captured as files. In **online** mode, which the Vercel deployment runs, its pages read the API's summary endpoints and are cached until the daily pipeline asks for a refresh. The pages and components are the same in both modes.
 
 ## The platform
 
@@ -24,17 +24,9 @@ economic-data-api                     ->  FastAPI service over the canonical fil
 knot-shore-portal                     ->  this repo
 ```
 
-**Where the logic lives.** Anomaly detection does not happen in the portal. Every flag, threshold and severity comes from the ETL through the API, and so does the detection-quality report. In online mode the API also does the aggregation, in its `/summary/*` endpoints. In offline mode the shapers in `lib/` do the same aggregation over the captured store-day and department-day rows, turning them into:
+**Where the logic lives.** The portal computes no business figure. Every flag, threshold and severity comes from the ETL through the API, and so does the detection-quality report. Every aggregate on a page (KPI totals, labor and margin percentages with margin weighted by net sales, the comparison periods, store and department rankings, trade-area summaries, duplicate department rows dropped first) comes from the API's `/summary/*` endpoints, which in database mode read the ETL's dbt marts. Online, the pages call those endpoints. Offline, and when a page falls back because the API failed, they replay the same responses captured for the frozen 2024 to 2025 window in `fixtures/api-snapshots` (`lib/api-snapshots.ts`). Both go through the same mapping into the page's view model. The only arithmetic left in the portal is the proportional change between two periods the API reports.
 
-- KPI totals
-- labor and margin percentages (margin is weighted by net sales, as in the warehouse)
-- period-over-period and year-over-year deltas
-- store and department rankings
-- trade-area summaries
-
-Before summing department rows, the shapers drop exact duplicate rows (`lib/department-rows.ts`). The sim injects duplicated department rows as anomalies, and the API's row endpoints serve them as they are, so summing them as-is would count those departments twice. The API's summaries apply the same rule, and on the frozen 2024 to 2025 window both modes give the same figures (`tests/contract/summary-contract.test.ts`, and `tests/contract/live-api-parity.test.ts` against a running API).
-
-**Freshness on every data page.** Each data page shows where its numbers came from (live database, API fixtures or portal fixtures), the latest business date in them, a stale badge when the data is more than two days behind today's date in America/Chicago (judged each time the page is rendered, at least hourly), and a note when the page fell back to the portal's fixtures because the API could not be reached. The line is rendered from the page's own data (`components/DataFreshness.tsx`), so it is true for that page. The footer only shows the configured mode, "Demo Mode" or "Live Mode": it is rendered by the root layout before a page has read its data.
+**Freshness on every data page.** Each data page shows where its numbers came from (live database, API fixtures or portal fixtures), the latest business date in them, a stale badge when the data is more than two days behind today's date in America/Chicago (judged each time the page is rendered, at least hourly), and a note when the page fell back to the portal's fixtures because the API could not be reached. The line is rendered from the page's own data (`components/DataFreshness.tsx`), so it is true for that page. Its element carries `data-source`, `data-through` and `data-stale`, and online also `data-served-from`: the summary's `served_from`, which says whether the API answered from its mart, its landing tables or its own files. That last one is for acceptance checks and is not shown; it is left out when the API does not send it, so the portal works with an API release that predates it. The footer only shows the configured mode, "Demo Mode" or "Live Mode": it is rendered by the root layout before a page has read its data.
 
 ## Pages
 
@@ -43,11 +35,11 @@ Before summing department rows, the shapers drop exact duplicate rows (`lib/depa
 - **PoP** compares the latest three complete months with the three months before them.
 - **YoY** compares them with the same months a year earlier.
 
-A month counts as complete when the data reaches its last day. A comparison the data cannot fully cover shows no delta (`lib/dashboard-periods.ts`). The page also has a daily sales trend, the top stores, a severity breakdown and a trade-area comparison.
+The API chooses the periods: a month counts as complete when the data reaches its last day, and a comparison the data cannot fully cover has no figures, so it shows no delta. The page also has a daily sales trend, the top stores, a severity breakdown and a trade-area comparison.
 
 **Stores (`/stores`, `/stores/[id]`).** The index has a card per store. The drilldown shows the store's latest calendar year in the data against the year before ("Calendar 2025", or the months covered when the year is not complete): KPI cards, a year-over-year chart, the department mix, the top departments and the store's exceptions. It answers 404 when the id is not plain digits (`/stores/1abc` is not store 1) or is not a store in the data, and in no other case. Online, the id is checked against the API's `/dim-stores` before the store's summary is requested, and a 404 or 422 for the store is also a 404. An API that cannot be reached is not a 404: the page falls back to the fixtures and says so.
 
-**Departments (`/departments`, `/departments/[id]`).** Department totals, store coverage, margin (weighted by net sales; online, the API's figure), PoP and YoY deltas, and a by-store breakdown. Duplicate rows are dropped before any of these are computed. Online, the index reads `/summary/departments` and the drilldown `/summary/departments/{id}`; a 404 or 422 for the id is a 404.
+**Departments (`/departments`, `/departments/[id]`).** Department totals, store coverage, margin (weighted by net sales), PoP and YoY deltas, and a by-store breakdown. The API drops duplicate department rows before it computes any of these. Online, the index reads `/summary/departments` and the drilldown `/summary/departments/{id}`; a 404 or 422 for the id is a 404.
 
 **Exceptions (`/exceptions`).** Every anomaly flag (476 in the bundled fixtures), sorted by severity, with a summary strip and filters for date, severity, store and rule. The filters live in the URL, so `/exceptions?severity=warning&store=3` reproduces the same view. Each row opens a detail sheet. Every row's description is a button, so the sheet can be opened from the keyboard too. A short note above the table says what the rows are: the simulator plants known faults on purpose (a department's cost of goods set to 5% of its sales or above them, a department row dropped or repeated, department sales that do not add up to the store total) so the detection rules have something to catch, and the value rules flag ordinary days at the edges of normal variation. It links to `/about/detection-quality` and puts the count in proportion: flags per 100 store-days, counted from the first flag to the last for every store with a flag. A gross margin row describes the store-day's most extreme department margin; the flag does not record which department. Online, the API returns at most the newest 1,000 flags; when there are more (`truncated: true`), a notice above the table gives both numbers and says the counts and filters cover the returned flags only. An answer without `truncated` is read as complete.
 
@@ -91,7 +83,7 @@ The footer reads "Live Mode". Each data page says "Source: Live database" when t
 
 | Mode | Page loaders | `/api/*` route handlers |
 |---|---|---|
-| `offline` (default) | import `fixtures/*.json` directly, so pages are prerendered at build time | answer from the matching fixture; the paginated routes apply `limit` (1 to 200, default 50), `offset` and the API's filters and return the API's `{ total, limit, offset, items }` envelope |
+| `offline` (default) | import the captured summary responses in `fixtures/api-snapshots` directly, so pages are prerendered at build time | answer from the matching fixture; the paginated routes apply `limit` (1 to 200, default 50), `offset` and the API's filters and return the API's `{ total, limit, offset, items }` envelope |
 | `online` | call the API at `API_BASE_URL` directly and cache the validated results with `unstable_cache` | proxy `API_BASE_URL` with `no-store`, for external callers |
 
 The settings are read from the environment on every call (`lib/api-mode.ts`). Set them and restart to change mode.
@@ -110,7 +102,7 @@ Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two p
 | `/exceptions` | `/summary/exceptions` |
 | `/about/detection-quality` | `/insights/detection-quality`, `/freshness` |
 
-`tests/lib/page-upstream-budget.test.ts` holds every page to at most five. What is cached is the validated result, not the raw response (`lib/upstream.ts`): the fetch, the JSON parse and a shape check per endpoint (`lib/summary-validate.ts`) run inside `unstable_cache` under one tag, `knot-shore-data`. A malformed or wrong-shape body throws and is never stored, and an answer the API served from its own fixtures is used for that render only. `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality` and the 18 drilldowns (`/stores/1` to `/stores/8`, `/departments/1` to `/departments/10`, from `generateStaticParams`) are prerendered at build time, served from the cache until the tag is revalidated, and rendered again at least hourly (`revalidate = 3600`) from the cached results, which makes no API call and keeps the stale badge true. Any other drilldown id is rendered on request and answers 404. Repeat visits make no upstream calls.
+`tests/lib/page-upstream-budget.test.ts` holds every page to at most five. What is cached is the validated result, not the raw response (`lib/upstream.ts`): the fetch, the JSON parse and a shape check per endpoint (`lib/summary-validate.ts`) run inside `unstable_cache` under one tag, `knot-shore-data`. A malformed or wrong-shape body throws and is never stored, and an answer the API served from its own fixtures is used for that render only. `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality` and every store and department drilldown (`generateStaticParams`, from the ids in `lib/generated/chain-ids.ts`) are prerendered at build time, served from the cache until the tag is revalidated, and rendered again at least hourly (`revalidate = 3600`) from the cached results, which makes no API call and keeps the stale badge true. Any other drilldown id is rendered on request and answers 404. Repeat visits make no upstream calls.
 
 **Revalidation.** `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` checks the API and clears the tag with `revalidateTag()`; it does not render pages. The daily pipeline job calls it once its run row is final, and it **must** check the status, not only that the call returned:
 
@@ -123,7 +115,7 @@ Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two p
 | 401 | `{"detail": "Unauthorized"}` | missing or wrong token (compared in constant time; never logged or echoed) |
 | 503 | `{"detail": "Revalidation is disabled: REVALIDATE_SECRET is not set."}` | the route is disabled |
 
-**Warming, required.** After a 200 the job **must** request each page in `PAGES_TO_WARM` (`lib/warm-pages.ts`): `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality`, then `/stores/1` to `/stores/8` and `/departments/1` to `/departments/10`, 23 pages in all. The paths are literal strings in that array, so a script can read them from the source with `sed -n '/PAGES_TO_WARM/,/]/p' lib/warm-pages.ts | grep -o '"/[^"]*"'`. Each page **must** answer 200 with `data-source="database"` and `data-through="<the data_through from the 200>"` in its HTML; retry a page a few times over about a minute, then fail the job. This renders the pages while the API is awake (otherwise the first visitor renders them, possibly after the API has scaled to zero, and gets the fixture fallback) and catches a page that fell back. For example:
+**Warming, required.** After a 200 the job **must** request each page in `PAGES_TO_WARM` (`lib/warm-pages.ts`): `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality`, then every store and every department drilldown, 23 pages for the reference chain. The list is written by `scripts/generate-chain-pages.ts` from the ids in the snapshots, with `lib/generated/chain-ids.ts`, the ids the build prerenders. The paths are literal strings in that array, so a script can read them from the source with `sed -n '/PAGES_TO_WARM/,/]/p' lib/warm-pages.ts | grep -o '"/[^"]*"'`. Each page **must** answer 200 with `data-source="database"` and `data-through="<the data_through from the 200>"` in its HTML; retry a page a few times over about a minute, then fail the job. This renders the pages while the API is awake (otherwise the first visitor renders them, possibly after the API has scaled to zero, and gets the fixture fallback) and catches a page that fell back. For example:
 
 ```bash
 code=$(curl -sS -o revalidate.json -w '%{http_code}' -X POST \
@@ -157,14 +149,30 @@ The `/api/*` proxy routes keep their behaviour for external callers: they relay 
 `/api/health` has the API's `/health` shape:
 
 - an overall `status`;
-- `grocery_pipeline`, with a `mode` (`database`, or `live`, `fixture` or `mixed` when the API serves files), the `reason` it is not on its database, `data_through`, the `last_run`, a `stale` flag, and under `datasets` the source, readability and latest date of each of the five grocery data sets;
-- `macro_pipeline`, with a status and a reason.
+- `grocery_pipeline`, with a `mode` (`database`, or `live`, `fixture` or `mixed` when the API serves files), the `reason` it is not on its database, `data_through`, the `last_run`, a `stale` flag, under `datasets` the source, readability and latest date of each of the five grocery data sets, `served_from` (`mart` only when every mart is current, else `landing` or `fixture`) and under `marts` each mart's state (`null` in file mode);
+- `macro_pipeline`, with a status, a reason and the last refresh.
 
-In online mode it relays the API's body with any `*_path` field removed. In offline mode it serves `fixtures/health.json`, which is written by hand: all five data sets come from fixtures, are readable and run through 2025-12-31 where they have dates, and the macro pipeline is `not_configured` because the portal never reads macro data. The body never contains a filesystem path; `tests/api/health.test.ts` checks that.
+In online mode it relays the API's body with any `*_path` field removed. In offline mode it serves `fixtures/health.json`, which is written by hand: all five data sets come from fixtures, are readable and run through 2025-12-31 where they have dates, the summaries are served from `fixture` with no marts, and the macro pipeline is `not_configured` because the portal never reads macro data. The body never contains a filesystem path; `tests/api/health.test.ts` checks that.
 
 ## Refreshing the fixtures
 
-The fixtures are captures of the API's responses. To refresh them, run the API in-process from a checkout, with that checkout's Python environment:
+There are two kinds of captured API output, both for the frozen 2024 to 2025 window.
+
+**Summary snapshots** (`fixtures/api-snapshots`), what the pages show offline and after a fallback. They are the 22 `/summary/*` responses the pages request, without their `freshness` block and `served_from`, written with a manifest of SHA-256s by the API's own script, from an API checkout with its Python environment:
+
+```bash
+python scripts/export_summary_snapshots.py --out /path/to/knot-shore-portal/fixtures/api-snapshots
+```
+
+Then, in the portal, regenerate the store and department ids and the warm list from them:
+
+```bash
+pnpm chain-pages
+```
+
+`tests/lib/api-snapshots.test.ts` fails when a file does not match the manifest, and `pnpm chain-pages:check` when the ids or the warm list were not regenerated. `python scripts/export_summary_snapshots.py --out <folder> --check` in the API repo tells whether the committed snapshots still equal what that API commit exports.
+
+**Row fixtures** (`fixtures/*.json`), what the `/api/*` proxy routes serve offline and as their fallback: store-metrics, department-metrics and anomalies (paginated), dim-stores, dashboard-summary and insights-detection-quality. No page reads them. To refresh them, run the API in-process from a checkout, with that checkout's Python environment:
 
 ```bash
 API_REPO=/path/to/economic-data-api /path/to/api/venv/bin/python scripts/regenerate_offline_fixtures.py
@@ -177,31 +185,40 @@ The script uses the API's `TestClient`, so no server needs to be running. It pag
 
 It also captures `/dashboard-summary` for calendar 2025 and `/insights/detection-quality`. It never captures `/health`. Rerunning it against the same API commit reproduces the committed files byte for byte. `scripts/capture-fixtures.ts` does the same against a running API over HTTP. [scripts/README.md](scripts/README.md) has the verification steps.
 
+**API types.** `openapi/economic-data-api.json` is a copy of the API's committed OpenAPI document, and `lib/generated/api-types.ts` is generated from it with `openapi-typescript`:
+
+```bash
+cp /path/to/economic-data-api/openapi.json openapi/economic-data-api.json
+pnpm api-types
+```
+
+`pnpm api-types:check` exits 1 when the committed types differ from a fresh generation. `lib/api-types.ts` names the summary schemas the loaders use and makes `served_from` optional.
+
 ## Frontend architecture
 
-**Rendering.** Pages are server components. In both modes, `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality` and the eight store and ten department drilldowns are prerendered at build time; the `/api/*` routes are dynamic. Client components are used only where the browser is needed:
+**Rendering.** Pages are server components. In both modes, `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality` and every store and department drilldown are prerendered at build time; the `/api/*` routes are dynamic. Client components are used only where the browser is needed:
 - charts (Recharts)
 - the exceptions filter shell
 - the sortable index grids
 - the mode indicator
 - the Mermaid diagrams on the about pages
 
-**Data layer.** Each `lib/*-data.ts` module has three parts:
-- A pure shaper that turns the fixture rows into the page's view model.
-- A pure mapper from the API's summary response to the same view model.
-- A server-only loader that goes through `lib/page-data.ts`, which picks the source: the fixtures offline, the API online with a fallback to the fixtures, and the page's freshness either way.
+**Data layer.** Each `lib/*-data.ts` module has two parts:
+- A pure mapper from the API's summary response to the page's view model. It takes a live answer or its snapshot alike.
+- A server-only loader that goes through `lib/page-data.ts`, which picks the source: the snapshot offline, the API online with a fallback to the snapshot, and the page's freshness either way.
 
 The exceptions module is split in two (`exceptions-data.ts` and `exceptions-data-server.ts`) so client components can import the pure half without pulling in server-only modules.
 
 The shared pieces are:
 - `rule-catalog.ts` and `anomaly-format.ts`: rule labels, units and descriptions
-- `department-rows.ts`: dropping duplicate rows
-- `dashboard-periods.ts`: comparison periods
+- `dashboard-periods.ts`: the change between two periods the API reports
 - `upstream.ts`: the cached, time-bounded API client and the shared cache tag
 - `summary-validate.ts`: the shape check for each API response, run before it is cached
+- `api-snapshots.ts`: the captured summary responses offline mode replays
 - `page-data.ts`: source selection, fallback and the fixture freshness
-- `data-source-state.ts`: the page freshness model and how the API's freshness block maps onto it
-- `summary-types.ts`: the API's summary response shapes
+- `data-source-state.ts`: the page freshness model and how the API's freshness block and `served_from` map onto it
+- `api-types.ts`: the API's summary response types, named from the generated `generated/api-types.ts`
+- `generated/chain-ids.ts`: the store and department ids in the snapshots, for the prerendered drilldowns
 - `proxy-route.ts`: the factory behind every `/api/*` handler
 - `errors.ts`: `NotFoundError`
 
@@ -240,22 +257,21 @@ pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm build
 pnpm test:coverage
 ```
 
-These are the steps CI runs (`.github/workflows/test.yml`, Node 22, pnpm 9). `pnpm test:coverage` runs the suite with `@vitest/coverage-v8` over `lib/` and `app/api/` and fails below 90% lines, statements, branches or functions (`vitest.config.ts`); pages and components are covered by render tests but not measured. A second CI job runs install, lint, type-check and the tests on Windows. The suite is Vitest with jsdom and Testing Library; [__TESTING_NOTES.md](__TESTING_NOTES.md) describes its conventions.
+These are the steps CI runs (`.github/workflows/test.yml`, Node 22, pnpm 9), with `pnpm api-types:check` and `pnpm chain-pages:check`, which fail when a generated file is out of date. `pnpm test:coverage` runs the suite with `@vitest/coverage-v8` over `lib/` and `app/api/` and fails below 90% of lines, statements or functions or 89.6% of branches (`vitest.config.ts`); pages and components are covered by render tests but not measured. A second CI job runs install, lint, type-check and the tests on Windows. The suite is Vitest with jsdom and Testing Library; [__TESTING_NOTES.md](__TESTING_NOTES.md) describes its conventions.
 
 The tests that matter most are:
-- **Shapers**, with hand-computed expectations.
-- **The contract test** (`tests/contract/api-portal-contract.test.ts`). It runs the captured fixtures through every shaper and pins the canonical values: 476 flags, $456,705,957.38 net sales for both years, $231,189,103.51 for 2025, and $37,275,001.50 for store 1 in 2025. It also checks the portal's totals against the API's own `/dashboard-summary`, and checks that the detection report describes the same dataset as the flags.
+- **The snapshots** (`tests/lib/api-snapshots.test.ts`): every file in `fixtures/api-snapshots` matches its manifest entry (size and SHA-256), nothing is unlisted, and the ids equal those in the stores and departments responses. `tests/lib/chain-pages.test.ts` checks that the generated ids and warm list are what the script writes from them.
+- **The contract test** (`tests/contract/api-portal-contract.test.ts`): the exceptions table built from the snapshot on the canonical data (476 flags, nine rules, eight stores, severity order and filters), and the detection report describing the same dataset as the flags. `tests/contract/live-api-schema.test.ts`, opt-in with `LIVE_API_BASE_URL`, checks every summary request the pages make against a running API: status 200, exactly the fields of its schema in the committed OpenAPI document, a known `served_from` and a body the runtime checks accept.
 - **Business rules**, with one test file per rule:
-  - comparison periods (`dashboard-periods.test.ts`)
-  - duplicate department rows (`department-rows.test.ts`)
+  - the change between two periods (`dashboard-periods.test.ts`)
   - every rule's rendered description (`anomaly-format.test.ts`)
   - the rule catalog against the API's accepted list (`rule-catalog.test.ts`)
   - health (`tests/api/health.test.ts`)
 - **Route handlers**: every `/api/*` route in offline mode, online success, online failure, timeout, 400 pass-through and request-id handling. Offline, the three paginated routes are also tested against the fixtures for `limit`, `offset`, each filter, the 200-row cap and the 422 and 400 answers.
 - **Online loaders**, run against hand-written summary responses that reach into 2026: the requests each page makes and their count, the mapping to the view model, not-found answers, the fallback to the fixtures, and the time budget against an API that never answers (`tests/lib/page-upstream-budget.test.ts`).
 - **The revalidate route**: disabled without a secret, 401 for a missing or wrong token, the secret never in a response or a log line, and the cache left alone when the API is down, serving fixtures or mid-run.
-- **Freshness on every data page** (`tests/app/data-pages-freshness.test.tsx`), offline and after a fallback.
-- **Prerendering and warming**: every data page and drilldown re-renders hourly, the drilldowns are built for all eight stores and ten departments (`tests/app/drilldown-prerender.test.ts`), and the warm list, read from the source the way the platform reads it, holds the five pages and every drilldown (`tests/lib/warm-pages.test.ts`).
+- **Freshness on every data page** (`tests/app/data-pages-freshness.test.tsx`), offline, after a fallback, and online with and without `served_from`.
+- **Prerendering and warming**: every data page and drilldown re-renders hourly, the drilldowns are built for every store and department in the snapshots (`tests/app/drilldown-prerender.test.ts`), and the warm list, read from the source the way the platform reads it, holds the five pages and every drilldown (`tests/lib/warm-pages.test.ts`).
 - **The exceptions page** (`tests/app/exceptions-page.test.tsx`): the note on what the rows are, the flags per 100 store-days, and the notice when the API returned only the newest flags.
 - **The detection-quality page**, which must show the verdict only with its scope and must never present an overall accuracy figure.
 - **Anchor links**: every link from one about page to a decision, lesson or operations item must point at an anchor that exists.

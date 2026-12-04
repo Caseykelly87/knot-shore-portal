@@ -9,7 +9,8 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-By default the portal runs in offline mode on the fixtures in `fixtures/`.
+By default the portal runs in offline mode on the API responses captured in
+`fixtures/api-snapshots`.
 See `.env.example` for the settings that switch it to online mode.
 
 ## Branches
@@ -37,25 +38,29 @@ Run these before opening a pull request. CI runs the same steps.
 ```
 pnpm lint
 pnpm tsc --noEmit
-pnpm vitest run
+pnpm api-types:check
+pnpm chain-pages:check
+pnpm test:coverage
 pnpm build
 ```
 
 If you touch anything that reads `API_MODE`, also run
 `API_MODE=online pnpm build` with no API reachable. It must succeed, with the
-data pages prerendered from the fixtures and a 5 minute lifetime
+data pages prerendered from the snapshots and a 5 minute lifetime
 (`.next/prerender-manifest.json` shows `initialRevalidateSeconds: 300`).
 
 ## Tests
 
 A change to behaviour comes with a test that states the rule in business
-terms. Shapers get hand-computed expectations. See `__TESTING_NOTES.md` for
+terms. The portal computes no aggregates; a figure that looks wrong is
+fixed in the API or the ETL, not worked around here. See `__TESTING_NOTES.md` for
 the conventions.
 
 ## Fixtures
 
-Fixtures are regenerated from the API, not edited by hand. See
-`scripts/README.md` for the workflow.
+Fixtures and snapshots are regenerated from the API, not edited by hand,
+and the generated files (`lib/generated/`, `lib/warm-pages.ts`) are written
+by their scripts. See `scripts/README.md` for the workflow.
 
 ## Pull requests
 
