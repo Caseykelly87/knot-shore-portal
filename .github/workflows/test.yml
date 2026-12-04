@@ -50,8 +50,15 @@ jobs:
 
       - run: pnpm tsc --noEmit
 
-      # The full suite, with coverage of lib/ and app/api/ gated at 90%
-      # (vitest.config.ts).
+      # The committed generated files must be what their scripts write:
+      # the API payload types from openapi/economic-data-api.json, and the
+      # store and department ids and the warm list from the API snapshots.
+      - run: pnpm api-types:check
+
+      - run: pnpm chain-pages:check
+
+      # The full suite, with coverage of lib/ and app/api/ gated at the
+      # thresholds in vitest.config.ts.
       - run: pnpm test:coverage
 
       - run: pnpm build
