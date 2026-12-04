@@ -175,8 +175,8 @@ const SECTIONS: OperationsSection[] = [
         heading: "CDN-level caching for the portal",
         body: (
           <p>
-            The dashboard, the indexes, the exceptions page, the detection-quality page and the
-            18 store and department drilldowns are static in both modes, and in online mode they
+            The dashboard, the indexes, the exceptions page, the detection-quality page and
+            every store and department drilldown are static in both modes, and in online mode they
             are revalidated on demand when the pipeline job calls{" "}
             <code className="bg-muted px-1 rounded">/api/revalidate</code>. After a 200 the job
             must request each of them (the list is{" "}
@@ -189,7 +189,8 @@ const SECTIONS: OperationsSection[] = [
             <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
             <code className="bg-muted px-1 rounded">/departments/[id]</code>) are built from{" "}
             <code className="bg-muted px-1 rounded">generateStaticParams</code> and listed in
-            the same array, so a visitor clicking into a store after a quiet spell gets the
+            the same array, both from the store and department ids in the captured API
+            responses, so a visitor clicking into a store after a quiet spell gets the
             cached page instead of waiting on an API cold start that runs past the page&apos;s
             time budget.
           </p>
@@ -342,7 +343,8 @@ const SECTIONS: OperationsSection[] = [
             runs <code className="bg-muted px-1 rounded">pnpm test:coverage</code>, which
             measures <code className="bg-muted px-1 rounded">lib/</code> and{" "}
             <code className="bg-muted px-1 rounded">app/api/</code> with the v8 provider and
-            fails below 90% lines, statements, branches or functions. Pages and components are
+            fails below 90% of lines, statements or functions or 89.6% of branches, at least half a point
+            under what it measures. Pages and components are
             covered by render tests but not measured. A threshold catches drops, not gaps, so it
             complements tests written against business rules rather than replacing them.
           </p>
