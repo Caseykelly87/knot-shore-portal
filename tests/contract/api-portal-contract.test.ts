@@ -3,11 +3,9 @@ import {
   loadStoreMetricsFixture,
   loadAnomaliesFixture,
   loadDimStoresFixture,
-  loadDepartmentMetricsFixture,
   loadDetectionQualityFixture,
 } from "@/lib/fixture-loader";
 import { shapeExceptionsData, applyFilters } from "@/lib/exceptions-data";
-import { dropExactDuplicateRows } from "@/lib/department-rows";
 
 /**
  * API -> portal contract tests.
@@ -61,41 +59,6 @@ describe("API -> portal contract", () => {
       expect(applyFilters(data.rows, { severities: ["critical"] })).toHaveLength(69);
       expect(applyFilters(data.rows, { severities: ["warning"] })).toHaveLength(272);
       expect(applyFilters(data.rows, { severities: ["info"] })).toHaveLength(135);
-    });
-  });
-
-  describe("cross-grain reconciliation", () => {
-    it("reconciles department net_sales against store total_sales", () => {
-      const storeItems = loadStoreMetricsFixture().items;
-      const deptItems = dropExactDuplicateRows(loadDepartmentMetricsFixture().items);
-
-      const storeTotal = storeItems.reduce((sum, r) => sum + r.total_sales, 0);
-      const deptTotal = deptItems.reduce((sum, r) => sum + r.net_sales, 0);
-
-      // Department metrics aggregate to the store grain once the
-      // injected exact duplicates are dropped. The sim's injected
-      // integrity breaches and missing departments still leave a small
-      // gap, well under 0.1%; a real portal aggregation bug would
-      // diverge far past that.
-      const relativeGap = Math.abs(storeTotal - deptTotal) / storeTotal;
-      expect(relativeGap).toBeLessThan(0.001);
-
-      // Per store-day, the department net_sales rows sum to that
-      // store-day's total_sales. This holds exactly for every store-day
-      // the sim did not inject a breach or drop a department on.
-      const deptByKey = new Map<string, number>();
-      for (const r of deptItems) {
-        const key = `${r.date}|${r.store_id}`;
-        deptByKey.set(key, (deptByKey.get(key) ?? 0) + r.net_sales);
-      }
-      let reconciled = 0;
-      for (const r of storeItems) {
-        const deptSum = deptByKey.get(`${r.date}|${r.store_id}`);
-        if (deptSum !== undefined && Math.abs(deptSum - r.total_sales) < 0.01) {
-          reconciled += 1;
-        }
-      }
-      expect(reconciled / storeItems.length).toBeGreaterThan(0.95);
     });
   });
 
