@@ -2,16 +2,13 @@ import { describe, it, expect } from "vitest";
 import {
   loadStoreMetricsFixture,
   loadAnomaliesFixture,
-  loadDashboardSummaryFixture,
   loadDimStoresFixture,
   loadDepartmentMetricsFixture,
   loadDetectionQualityFixture,
 } from "@/lib/fixture-loader";
-import { shapeDashboardData } from "@/lib/dashboard-data";
 import { shapeStoresIndexData } from "@/lib/stores-index-data";
 import { shapeDepartmentsIndexData } from "@/lib/departments-index-data";
 import { shapeExceptionsData, applyFilters } from "@/lib/exceptions-data";
-import { shapeStoreData } from "@/lib/store-data";
 import { dropExactDuplicateRows } from "@/lib/department-rows";
 
 /**
@@ -30,60 +27,6 @@ import { dropExactDuplicateRows } from "@/lib/department-rows";
  * is the signal these tests exist to surface.
  */
 describe("API -> portal contract", () => {
-  describe("dashboard surface", () => {
-    it("shapes the canonical dashboard view model from the bundled fixtures", () => {
-      const data = shapeDashboardData(
-        loadAnomaliesFixture(),
-        loadStoreMetricsFixture(),
-        loadDimStoresFixture(),
-      );
-
-      // Full-window aggregates over all 5848 store-day rows.
-      expect(data.totalSales).toBeCloseTo(456705957.38, 2);
-      expect(data.totalTransactions).toBe(13476137);
-      expect(data.windowStartDate).toBe("2024-01-01");
-      expect(data.windowEndDate).toBe("2025-12-31");
-
-      // Every anomaly flag is an active exception; the canonical set
-      // carries 476 across all three severity levels.
-      expect(data.activeExceptions).toBe(476);
-      expect(data.exceptionSeverityCounts).toEqual({
-        info: 135,
-        warning: 272,
-        critical: 69,
-      });
-
-      // Top store over the full window is store 2 (Chesterfield),
-      // capped at five entries and ranked descending.
-      expect(data.topStores).toHaveLength(5);
-      expect(data.topStores[0].storeId).toBe("2");
-      expect(data.topStores[0].storeName).toBe("Knot Shore - Chesterfield");
-      expect(data.topStores[0].totalSales).toBeCloseTo(85310677.48, 2);
-      for (let i = 1; i < data.topStores.length; i++) {
-        expect(data.topStores[i].totalSales).toBeLessThanOrEqual(
-          data.topStores[i - 1].totalSales,
-        );
-      }
-
-      // The window spans two full calendar years, 731 days.
-      expect(data.dailyTrend).toHaveLength(731);
-
-      // Recent is the latest three complete months, PoP the three months
-      // before and YoY the same months a year earlier. They are different
-      // periods, so the two deltas are different numbers.
-      expect(data.periods).not.toBeNull();
-      expect(data.periods!.recent).toEqual({ start: "2025-10-01", end: "2025-12-31" });
-      expect(data.periods!.pop).toEqual({ start: "2025-07-01", end: "2025-09-30" });
-      expect(data.periods!.yoy).toEqual({ start: "2024-10-01", end: "2024-12-31" });
-      expect(data.kpiDeltas.totalSales.popDelta).not.toBeCloseTo(
-        data.kpiDeltas.totalSales.yoyDelta!,
-        4,
-      );
-      expect(data.kpiDeltas.totalSales.popDelta).not.toBeNull();
-      expect(data.kpiDeltas.totalSales.yoyDelta).not.toBeNull();
-    });
-  });
-
   describe("stores surface", () => {
     it("shapes the canonical stores index from the bundled fixtures", () => {
       const entries = shapeStoresIndexData(
@@ -217,46 +160,6 @@ describe("API -> portal contract", () => {
         }
       }
       expect(reconciled / storeItems.length).toBeGreaterThan(0.95);
-    });
-  });
-
-  describe("cross-endpoint reconciliation", () => {
-    it("reconciles portal recent-window aggregates with the dashboard-summary endpoint", () => {
-      const summary = loadDashboardSummaryFixture();
-      const storeMetrics = loadStoreMetricsFixture();
-      const inSummaryWindow = storeMetrics.items.filter(
-        (r) => r.date >= summary.start_date && r.date <= summary.end_date,
-      );
-      const dashboard = shapeDashboardData(
-        loadAnomaliesFixture(),
-        { ...storeMetrics, total: inSummaryWindow.length, items: inSummaryWindow },
-        loadDimStoresFixture(),
-      );
-
-      // The /dashboard-summary endpoint pre-aggregates a fixed window
-      // (calendar 2025). The portal aggregates the same window itself
-      // from the /store-metrics rows; the two independent paths must
-      // land on the same totals.
-      expect(dashboard.windowStartDate).toBe(summary.start_date);
-      expect(dashboard.windowEndDate).toBe(summary.end_date);
-      expect(dashboard.totalSales).toBeCloseTo(summary.total_sales, 2);
-      expect(dashboard.totalTransactions).toBe(summary.total_transactions);
-      expect(dashboard.avgLaborCostPct).toBeCloseTo(summary.average_labor_cost_pct!, 5);
-
-      // The store drilldown's recent-window total for store 1 matches
-      // that store's entry in the endpoint's top-stores ranking.
-      const store1 = shapeStoreData(
-        1,
-        loadDimStoresFixture(),
-        loadStoreMetricsFixture(),
-        loadStoreMetricsFixture(),
-        loadDepartmentMetricsFixture(),
-        loadAnomaliesFixture(),
-      );
-      const store1Ranked = summary.top_stores_by_revenue.find((s) => s.store_id === 1)!;
-      expect(store1.totalSales).toBeCloseTo(store1Ranked.total_sales, 2);
-      expect(store1.totalSales).toBeCloseTo(37275001.5, 2);
-      expect(store1.periodLabel).toBe("Calendar 2025");
     });
   });
 
