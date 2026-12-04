@@ -13,9 +13,13 @@
  * there is no older copy left to serve when that render fails. A page
  * that was not revalidated keeps its cached copy: its data comes from
  * the data cache and never reaches the upstream.
+ *
+ * A page built from the fixtures is dated by the end of the API
+ * snapshots' data window (lib/api-snapshots.ts).
  */
 
 import { getApiMode } from "@/lib/api-mode";
+import { SNAPSHOT_DATA_THROUGH } from "@/lib/api-snapshots";
 import { NotFoundError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { portalFixtureFreshness, type PageFreshness, type PortalFixtureReason } from "@/lib/data-source-state";
@@ -26,26 +30,13 @@ export interface PageLoaders<T> {
   offline: (freshness: PageFreshness) => Promise<T>;
 }
 
-let fixtureDataThrough: Promise<string | null> | null = null;
-
-/** Latest date in the bundled store metrics: what the fixtures cover. */
-export function getFixtureDataThrough(): Promise<string | null> {
-  fixtureDataThrough ??= import("@/fixtures/store-metrics.json").then((mod) => {
-    const items = (mod.default as unknown as { items: Array<{ date: string }> }).items;
-    let max: string | null = null;
-    for (const item of items) if (max === null || item.date > max) max = item.date;
-    return max;
-  });
-  return fixtureDataThrough;
-}
-
-async function fixtureFreshness(reason: PortalFixtureReason): Promise<PageFreshness> {
-  return portalFixtureFreshness(reason, await getFixtureDataThrough());
+function fixtureFreshness(reason: PortalFixtureReason): PageFreshness {
+  return portalFixtureFreshness(reason, SNAPSHOT_DATA_THROUGH);
 }
 
 export async function loadPageData<T>(page: string, loaders: PageLoaders<T>): Promise<T> {
   if (getApiMode() === "offline") {
-    return loaders.offline(await fixtureFreshness("offline"));
+    return loaders.offline(fixtureFreshness("offline"));
   }
   try {
     return await loaders.online(createUpstreamBudget());
@@ -60,6 +51,6 @@ export async function loadPageData<T>(page: string, loaders: PageLoaders<T>): Pr
       "page built from portal fixtures",
     );
     await shortenPageLifetime();
-    return loaders.offline(await fixtureFreshness("upstream_failed"));
+    return loaders.offline(fixtureFreshness("upstream_failed"));
   }
 }
