@@ -1,31 +1,36 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   loadStoreMetricsFixture,
   loadAnomaliesFixture,
-  loadDimStoresFixture,
   loadDetectionQualityFixture,
 } from "@/lib/fixture-loader";
-import { shapeExceptionsData, applyFilters } from "@/lib/exceptions-data";
+import { applyFilters } from "@/lib/exceptions-data";
+import { shapeExceptionsSummary } from "@/lib/exceptions-data-server";
+import type { ExceptionsSummaryPayload } from "@/lib/api-types";
+
+function readSnapshot<T>(relative: string): T {
+  return JSON.parse(
+    readFileSync(path.resolve(__dirname, "../../fixtures/api-snapshots", relative), "utf8"),
+  ) as T;
+}
 
 /**
- * API -> portal contract tests.
+ * API -> portal contract tests on the canonical dataset.
  *
- * The bundled JSON fixtures are captured API responses, byte-identical
- * with what the API serves in online mode. The upstream chain pins the
- * same canonical dataset layer by layer: the ETL contract tests pin
- * sim engine -> ETL, the API contract tests pin ETL -> API. These tests
- * pin the final hop, API response -> portal-derived values: each loads
- * a bundled fixture, runs it through the portal's data shaper, and
- * asserts specific values computed from the known canonical dataset.
- *
- * A failure here means either a fixture drifted off the canonical
- * dataset or a shaper silently changed how it derives a value — which
- * is the signal these tests exist to surface.
+ * The page figures are the API's own (the snapshot responses offline),
+ * so these do not check arithmetic. They pin what the portal itself does
+ * with an answer on the known canonical data: the exceptions table's
+ * order and filters, and the detection-quality fixture describing the
+ * same run as the row fixtures the /api/* routes serve.
  */
 describe("API -> portal contract", () => {
   describe("exceptions surface", () => {
-    it("shapes the canonical exceptions table from the bundled fixtures", () => {
-      const data = shapeExceptionsData(loadAnomaliesFixture(), loadDimStoresFixture());
+    it("shapes the canonical exceptions table from the API snapshot", () => {
+      const data = shapeExceptionsSummary(
+        readSnapshot<ExceptionsSummaryPayload>("summary/exceptions.json"),
+      );
 
       expect(data.rows).toHaveLength(476);
 
