@@ -55,7 +55,11 @@ export async function fetchExceptionsData(): Promise<ExceptionsPageData> {
         validate: validateExceptionsSummary,
       });
       const names = new Map<number, string>();
-      for (const item of summary.items) names.set(item.store_id, item.store_name);
+      // A flag for a store missing from the dimension has no name; the
+      // shaper then shows it as "Store <id>".
+      for (const item of summary.items) {
+        if (item.store_name) names.set(item.store_id, item.store_name);
+      }
       const dimStores: DimStoreRaw[] = Array.from(names, ([store_id, store_name]) => ({
         store_id,
         store_name,

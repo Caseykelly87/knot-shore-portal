@@ -149,6 +149,6 @@ export interface ExceptionsSummaryPayload {
   severity_counts: SeverityCounts;
   rule_ids: string[];
   store_ids: number[];
-  items: Array<AnomalyFlagItem & { store_name: string }>;
+  items: Array<AnomalyFlagItem & { store_name: string | null }>;
   freshness: ApiFreshness;
 }

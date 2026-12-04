@@ -45,6 +45,19 @@ describe("fetchExceptionsData in online mode", () => {
     expect(data.rows).toHaveLength(2);
   });
 
+  it("names a flagged store by its id when the API has no name for it", async () => {
+    const items = exceptionsSummary.items.map((item) =>
+      item.store_id === 2 ? { ...item, store_name: null } : item,
+    );
+    const api = stubApi({ ...sampleRoutes(), "/summary/exceptions": { ...exceptionsSummary, items } });
+    vi.stubGlobal("fetch", api.fetchMock);
+
+    const data = await fetchExceptionsData();
+
+    expect(data.rows.find((r) => r.storeId === 2)?.storeName).toBe("Store 2");
+    expect(data.storeNamesById).toEqual({ 1: "Knot Shore - Kirkwood" });
+  });
+
   it("reports the whole fixture, not truncated, offline", async () => {
     vi.stubEnv("API_MODE", "offline");
     const data = await fetchExceptionsData();
