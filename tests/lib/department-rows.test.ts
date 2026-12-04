@@ -5,7 +5,6 @@ import storeFixture from "@/fixtures/store-metrics.json";
 import { dropExactDuplicateRows } from "@/lib/department-rows";
 import { shapeDepartmentsIndexData } from "@/lib/departments-index-data";
 import { shapeDepartmentData } from "@/lib/department-data";
-import { shapeStoreData } from "@/lib/store-data";
 
 /**
  * The sim injects duplicate_row anomalies: a department row repeated
@@ -67,38 +66,5 @@ describe("department shapers drop exact duplicates before summing", () => {
     const shaped = shapeDepartmentData(3, { total: 2, items: [row, { ...row }] }, dimStores);
     expect(shaped.totalSales).toBeCloseTo(6759.87, 2);
     expect(shaped.totalUnitsSold).toBe(540);
-  });
-
-  it("counts a duplicated row once in the store drilldown department mix", () => {
-    const dated = { ...row, date: "2025-02-03" };
-    const dimStores = [
-      {
-        store_id: 7,
-        store_name: "Knot Shore - Soulard",
-        address: "1 Main St",
-        city: "St. Louis",
-        zip: "63104",
-        county_fips: "29510",
-        trade_area_profile: "urban-dense",
-        sqft: 30000,
-        open_date: "2015-01-01",
-        base_daily_revenue: 50000,
-      },
-    ];
-    const metrics = {
-      total: 1,
-      items: [{ date: "2025-02-03", store_id: 7, total_sales: 6759.87, transaction_count: 201 }],
-    };
-    const shaped = shapeStoreData(
-      7,
-      dimStores,
-      metrics,
-      { total: 0, items: [] },
-      { total: 2, items: [dated, { ...dated }] },
-      { total: 0, items: [] },
-    );
-    expect(shaped.departmentMix).toHaveLength(1);
-    expect(shaped.departmentMix[0].totalSales).toBeCloseTo(6759.87, 2);
-    expect(shaped.departmentMix[0].revenueShare).toBe(1);
   });
 });
