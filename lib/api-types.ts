@@ -31,3 +31,9 @@ export type StoreSummaryPayload = Received<Schemas["StoreDetailOut"]>;
 export type DepartmentsSummaryPayload = Received<Schemas["DepartmentsOut"]>;
 export type DepartmentSummaryPayload = Received<Schemas["DepartmentDetailOut"]>;
 export type ExceptionsSummaryPayload = Received<Schemas["ExceptionsOut"]>;
+
+/**
+ * A summary response without its envelope (freshness and served_from):
+ * the part the page's figures come from, and what a snapshot file holds.
+ */
+export type SummaryBody<T> = Omit<T, "freshness" | "served_from">;

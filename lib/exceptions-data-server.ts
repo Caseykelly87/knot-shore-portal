@@ -23,7 +23,7 @@ import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateExceptionsSummary } from "@/lib/summary-validate";
 import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
-import type { ExceptionsSummaryPayload } from "@/lib/api-types";
+import type { ExceptionsSummaryPayload, SummaryBody } from "@/lib/api-types";
 
 export interface ExceptionsPageData extends ExceptionsData {
   /** Flags in the data; more than rows.length when truncated. */
@@ -48,38 +48,44 @@ function flagWindow(dates: string[]): { windowStart: string | null; windowEnd: s
   return { windowStart, windowEnd };
 }
 
+/** Maps the API's /summary/exceptions response onto the page's data. */
+export function shapeExceptionsSummary(
+  summary: SummaryBody<ExceptionsSummaryPayload>,
+): Omit<ExceptionsPageData, "freshness"> {
+  const names = new Map<number, string>();
+  // A flag for a store missing from the dimension has no name; the
+  // shaper then shows it as "Store <id>".
+  for (const item of summary.items) {
+    if (item.store_name) names.set(item.store_id, item.store_name);
+  }
+  const dimStores: DimStoreRaw[] = Array.from(names, ([store_id, store_name]) => ({
+    store_id,
+    store_name,
+  }));
+  const envelope: AnomaliesEnvelope = {
+    total: summary.total,
+    limit: summary.items.length,
+    offset: 0,
+    items: summary.items,
+  };
+  const shaped = shapeExceptionsData(envelope, dimStores);
+  return {
+    ...shaped,
+    totalFlags: summary.total,
+    truncated: summary.truncated === true,
+    storeCount: Array.isArray(summary.store_ids) ? summary.store_ids.length : shaped.uniqueStores.length,
+    windowStart: summary.window?.start ?? null,
+    windowEnd: summary.window?.end ?? null,
+  };
+}
+
 export async function fetchExceptionsData(): Promise<ExceptionsPageData> {
   return loadPageData("exceptions", {
     online: async (budget) => {
       const summary = await fetchUpstreamJson<ExceptionsSummaryPayload>("/summary/exceptions", budget, {
         validate: validateExceptionsSummary,
       });
-      const names = new Map<number, string>();
-      // A flag for a store missing from the dimension has no name; the
-      // shaper then shows it as "Store <id>".
-      for (const item of summary.items) {
-        if (item.store_name) names.set(item.store_id, item.store_name);
-      }
-      const dimStores: DimStoreRaw[] = Array.from(names, ([store_id, store_name]) => ({
-        store_id,
-        store_name,
-      }));
-      const envelope: AnomaliesEnvelope = {
-        total: summary.total,
-        limit: summary.items.length,
-        offset: 0,
-        items: summary.items,
-      };
-      const shaped = shapeExceptionsData(envelope, dimStores);
-      return {
-        ...shaped,
-        totalFlags: summary.total,
-        truncated: summary.truncated === true,
-        storeCount: Array.isArray(summary.store_ids) ? summary.store_ids.length : shaped.uniqueStores.length,
-        windowStart: summary.window?.start ?? null,
-        windowEnd: summary.window?.end ?? null,
-        freshness: freshnessFromApi(summary.freshness),
-      };
+      return { ...shapeExceptionsSummary(summary), freshness: freshnessFromApi(summary.freshness) };
     },
     offline: async (freshness) => {
       const [anomaliesMod, dimStoresMod] = await Promise.all([
