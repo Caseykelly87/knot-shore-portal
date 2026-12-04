@@ -14,9 +14,10 @@ export default defineConfig({
       // components are covered by render tests but not measured here.
       include: ["lib/**/*.ts", "app/api/**/*.ts"],
       reporter: ["text-summary", "text"],
-      // At or just under the measured figures, and no higher than the 90%
-      // the Python repos hold. A drop below fails the run.
-      thresholds: { lines: 90, statements: 90, branches: 90, functions: 90 },
+      // At least half a point under the measured figures (statements and
+      // lines 95.64%, branches 90.19%, functions 98.68%), and no higher
+      // than the 90% the Python repos hold. A drop below fails the run.
+      thresholds: { lines: 90, statements: 90, branches: 89.6, functions: 90 },
     },
   },
   resolve: {
