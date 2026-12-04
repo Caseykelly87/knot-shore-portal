@@ -11,7 +11,7 @@ import { DepartmentTrendChart } from "@/components/departments/DepartmentTrendCh
 import { NotFoundError } from "@/lib/errors";
 import { DataFreshness } from "@/components/DataFreshness";
 import { parseRouteId } from "@/lib/route-id";
-import { DEPARTMENT_NAMES } from "@/lib/dim-departments";
+import { DEPARTMENT_IDS } from "@/lib/generated/chain-ids";
 
 // Built at build time for every department and kept in the page cache
 // until the pipeline job revalidates the data tag, like the index pages,
@@ -20,11 +20,9 @@ import { DEPARTMENT_NAMES } from "@/lib/dim-departments";
 // call), so the stale badge follows the date between pipeline runs.
 export const revalidate = 3600;
 
+// The ids come from the API snapshots (scripts/generate-chain-pages.ts).
 export function generateStaticParams(): Array<{ id: string }> {
-  return Object.keys(DEPARTMENT_NAMES)
-    .map(Number)
-    .sort((a, b) => a - b)
-    .map((id) => ({ id: String(id) }));
+  return DEPARTMENT_IDS.map((id) => ({ id: String(id) }));
 }
 
 interface DepartmentPageProps {

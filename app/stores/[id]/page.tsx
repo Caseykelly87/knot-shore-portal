@@ -9,7 +9,7 @@ import { StoreAnomaliesCard } from "@/components/store-drilldown/StoreAnomaliesC
 import { NotFoundError } from "@/lib/errors";
 import { DataFreshness } from "@/components/DataFreshness";
 import { parseRouteId } from "@/lib/route-id";
-import dimStores from "@/fixtures/dim-stores.json";
+import { STORE_IDS } from "@/lib/generated/chain-ids";
 
 // Built at build time for every store and kept in the page cache until
 // the pipeline job revalidates the data tag, like the index pages, so a
@@ -18,8 +18,9 @@ import dimStores from "@/fixtures/dim-stores.json";
 // the stale badge follows the date between pipeline runs.
 export const revalidate = 3600;
 
+// The ids come from the API snapshots (scripts/generate-chain-pages.ts).
 export function generateStaticParams(): Array<{ id: string }> {
-  return dimStores.map((store) => ({ id: String(store.store_id) }));
+  return STORE_IDS.map((id) => ({ id: String(id) }));
 }
 
 interface StorePageProps {

@@ -40,6 +40,7 @@ import { POST } from "@/app/api/revalidate/route";
 import { DATA_CACHE_TAG } from "@/lib/upstream";
 import { fetchDashboardData } from "@/lib/dashboard-data";
 import { PAGES_TO_WARM } from "@/lib/warm-pages";
+import manifest from "@/fixtures/api-snapshots/manifest.json";
 import { API_BASE, dashboardSummary, sampleRoutes, stubApi } from "../support/summary-samples";
 
 const SECRET = "s3cret-value-for-tests-only";
@@ -202,8 +203,8 @@ describe("pages the daily job must warm", () => {
 
   it("then list every store and department drilldown", () => {
     expect(PAGES_TO_WARM.slice(5)).toEqual([
-      ...[1, 2, 3, 4, 5, 6, 7, 8].map((id) => `/stores/${id}`),
-      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((id) => `/departments/${id}`),
+      ...manifest.store_ids.map((id) => `/stores/${id}`),
+      ...manifest.department_ids.map((id) => `/departments/${id}`),
     ]);
   });
 });
