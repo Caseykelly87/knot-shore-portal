@@ -1,3 +1,5 @@
+import type { components } from "@/lib/generated/api-types";
+
 export interface StoreMetricItem {
   date: string;
   store_id: number;
@@ -60,47 +62,12 @@ export interface DashboardSummary {
   daily_sales_trend: DailySalesPoint[];
 }
 
-/** Where the API read one grocery file from, and whether it parses. */
-export interface HealthDataset {
-  source: "database" | "live" | "fixture";
-  readable: boolean;
-  /** Latest date in the data set; null for data sets without dates. */
-  data_through: string | null;
-}
-
-export interface GroceryHealth {
-  status: "healthy" | "unavailable";
-  /**
-   * "database" when the grocery data comes from the API's database. In
-   * file mode: "live" when every file is a configured path, "fixture"
-   * when none is, "mixed" otherwise.
-   */
-  mode: "database" | "live" | "fixture" | "mixed";
-  /** Why the files are served instead of the database; null in database mode. */
-  reason: "not_configured" | "unreachable" | "empty" | null;
-  data_through: string | null;
-  last_run: {
-    run_id: number;
-    status: "running" | "succeeded" | "failed";
-    started_at: string;
-    finished_at: string | null;
-  } | null;
-  stale: boolean;
-  datasets: Record<string, HealthDataset>;
-}
-
-export interface MacroHealth {
-  status: "healthy" | "unavailable" | "not_configured";
-  reason?: string;
-}
-
-/** Mirrors the API's GET /health. The payload never carries filesystem paths. */
-export interface Health {
-  status: "healthy" | "degraded" | "unhealthy";
-  version: string;
-  grocery_pipeline: GroceryHealth;
-  macro_pipeline: MacroHealth;
-}
+/**
+ * The API's GET /health, as generated from its OpenAPI document. The
+ * payload never carries filesystem paths; /api/health also drops any
+ * path field an older API sends.
+ */
+export type Health = components["schemas"]["HealthOut"];
 
 export interface DimStore {
   store_id: number;
