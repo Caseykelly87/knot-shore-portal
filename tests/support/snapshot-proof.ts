@@ -28,7 +28,7 @@ export function roundHalfAway(value: number, places: number): number {
   const digits = Number(Math.abs(value).toPrecision(15)).toFixed(places + 3);
   const [whole, fraction] = digits.split(".");
   let scaled = BigInt(whole + fraction.slice(0, places));
-  if (Number(fraction[places]) >= 5) scaled += 1n;
+  if (Number(fraction[places]) >= 5) scaled += BigInt(1);
   const text = scaled.toString().padStart(places + 1, "0");
   const cut = text.length - places;
   return Number(`${sign}${text.slice(0, cut)}${places > 0 ? "." + text.slice(cut) : ""}`);
