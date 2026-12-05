@@ -80,6 +80,17 @@ describe("/api/health", () => {
       expect(body.grocery_pipeline.marts).toBeNull();
     });
 
+    it("has no run history and no on-target verdict, as the API's own files mode has none", async () => {
+      vi.stubEnv("API_MODE", "offline");
+      const res = await healthGET(new NextRequest("http://localhost/api/health"));
+      const body = await res.json();
+
+      expect(body.grocery_pipeline.recent_runs).toEqual([]);
+      expect(body.grocery_pipeline.on_target).toBeNull();
+      // The frozen demo's target is the end of its window, which is also its data_through.
+      expect(body.grocery_pipeline.target_data_through).toBe(body.grocery_pipeline.data_through);
+    });
+
     it("does not report the macro pipeline as a failure, since the portal never reads it", async () => {
       vi.stubEnv("API_MODE", "offline");
       const res = await healthGET(new NextRequest("http://localhost/api/health"));
@@ -157,6 +168,47 @@ describe("/api/health", () => {
 
       expect(body.grocery_pipeline.served_from).toBe("landing");
       expect(body.grocery_pipeline.marts).toEqual(marts);
+    });
+
+    it("relays the run history, the on-target verdict and the target date unchanged", async () => {
+      const history = {
+        recent_runs: [
+          {
+            run_id: 41,
+            status: "succeeded",
+            macro_status: "skipped",
+            trigger: "cloud-scheduler",
+            started_at: "2026-12-04T10:07:02Z",
+            finished_at: "2026-12-04T10:09:40Z",
+            duration_seconds: 158,
+            rows_store: 8,
+            rows_department: 80,
+            rows_flags: 1,
+          },
+          {
+            run_id: 40,
+            status: "failed",
+            macro_status: null,
+            trigger: null,
+            started_at: "2026-12-03T10:07:11Z",
+            finished_at: null,
+            duration_seconds: null,
+            rows_store: null,
+            rows_department: null,
+            rows_flags: null,
+          },
+        ],
+        on_target: true,
+        target_data_through: "2026-12-03",
+      };
+      stubUpstream({
+        ...mixedUpstream,
+        grocery_pipeline: { ...mixedUpstream.grocery_pipeline, ...history },
+      });
+      const body = await (await healthGET(new NextRequest("http://localhost/api/health"))).json();
+
+      expect(body.grocery_pipeline).toMatchObject(history);
+      expect(body.grocery_pipeline.on_target).toBe(true);
     });
 
     it("keeps the upstream 503 when a grocery file cannot be read", async () => {

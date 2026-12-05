@@ -10,6 +10,9 @@
     "stale": false,
     "served_from": "fixture",
     "marts": null,
+    "recent_runs": [],
+    "on_target": null,
+    "target_data_through": "2025-12-31",
     "datasets": {
       "store_daily_metrics": { "source": "fixture", "readable": true, "data_through": "2025-12-31" },
       "department_daily_metrics": { "source": "fixture", "readable": true, "data_through": "2025-12-31" },
