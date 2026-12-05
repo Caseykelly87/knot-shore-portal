@@ -83,7 +83,7 @@ The footer reads "Live Mode". Each data page says "Source: Live database" when t
 
 | Mode | Page loaders | `/api/*` route handlers |
 |---|---|---|
-| `offline` (default) | import the captured summary responses in `fixtures/api-snapshots` directly, so pages are prerendered at build time | answer from the matching fixture; the paginated routes apply `limit` (1 to 200, default 50), `offset` and the API's filters and return the API's `{ total, limit, offset, items }` envelope |
+| `offline` (default) | import the captured summary responses in `fixtures/api-snapshots` directly, so pages are prerendered at build time | answer from the matching fixture; the paginated routes apply `limit` (1 to 200, default 50), `offset` and the API's filters and return the API's `{ total, limit, offset, items }` envelope. `/api/store-metrics` and `/api/department-metrics` hold only the last 90 days of the window and say so in an `X-Fixture-Window` header (below) |
 | `online` | call the API at `API_BASE_URL` directly and cache the validated results with `unstable_cache` | proxy `API_BASE_URL` with `no-store`, for external callers |
 
 The settings are read from the environment on every call (`lib/api-mode.ts`). Set them and restart to change mode.
@@ -178,10 +178,12 @@ pnpm chain-pages
 API_REPO=/path/to/economic-data-api /path/to/api/venv/bin/python scripts/regenerate_offline_fixtures.py
 ```
 
-The script uses the API's `TestClient`, so no server needs to be running. It pages through every paginated endpoint at the full canonical window:
-- 5,848 store-days
-- 58,421 department rows
-- 476 flags
+The script uses the API's `TestClient`, so no server needs to be running. It pages through every paginated endpoint at the full canonical window (5,848 store-days, 58,421 department rows, 476 flags) and keeps:
+- the last 90 days of store-metrics: 720 store-days, 2025-10-03 to 2025-12-31
+- the last 90 days of department-metrics: 7,193 rows over the same dates, 4 of them exact duplicates the simulator injects on purpose
+- all 476 flags
+
+**The trim.** No fixture the app loads is over 1 MB; the full department rows alone are 11.7 MB. `/api/store-metrics` and `/api/department-metrics` therefore answer offline, and as the fallback when the upstream is unreachable, from the last 90 calendar days counted back from the newest row. `total` is the count of the rows the fixture holds (720 and 7,193), and `limit`, `offset`, the filters and the 200-row cap work as before. A `start_date` before 2025-10-03 is clipped to the window, and a range wholly before it gives an empty page. Every such answer carries `X-Fixture-Window: 2025-10-03/2025-12-31`; the value is read from the fixture's rows, and a live upstream answer has no such header. The full rows are not in this repository: the script reads them from the API checkout's canonical files through the API, so there is no second copy to keep in step. `tests/lib/fixture-size.test.ts` fails when any file under `fixtures/` is over 1 MB. The two trimmed files are written without indentation, because indented the department rows are 1.4 MB.
 
 It also captures `/dashboard-summary` for calendar 2025 and `/insights/detection-quality`. It never captures `/health`. Rerunning it against the same API commit reproduces the committed files byte for byte. `scripts/capture-fixtures.ts` does the same against a running API over HTTP. [scripts/README.md](scripts/README.md) has the verification steps.
 
@@ -267,7 +269,7 @@ The tests that matter most are:
   - every rule's rendered description (`anomaly-format.test.ts`)
   - the rule catalog against the API's accepted list (`rule-catalog.test.ts`)
   - health (`tests/api/health.test.ts`)
-- **Route handlers**: every `/api/*` route in offline mode, online success, online failure, timeout, 400 pass-through and request-id handling. Offline, the three paginated routes are also tested against the fixtures for `limit`, `offset`, each filter, the 200-row cap and the 422 and 400 answers.
+- **Route handlers**: every `/api/*` route in offline mode, online success, online failure, timeout, 400 pass-through and request-id handling. Offline, the three paginated routes are also tested against the fixtures for `limit`, `offset`, each filter, the 200-row cap and the 422 and 400 answers, and the two trimmed routes for their 90-day window, their counts and the `X-Fixture-Window` header (offline and on the online fallback).
 - **Online loaders**, run against hand-written summary responses that reach into 2026: the requests each page makes and their count, the mapping to the view model, not-found answers, the fallback to the fixtures, and the time budget against an API that never answers (`tests/lib/page-upstream-budget.test.ts`).
 - **The revalidate route**: disabled without a secret, 401 for a missing or wrong token, the secret never in a response or a log line, and the cache left alone when the API is down, serving fixtures or mid-run.
 - **Freshness on every data page** (`tests/app/data-pages-freshness.test.tsx`), offline, after a fallback, and online with and without `served_from`.

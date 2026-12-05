@@ -60,7 +60,8 @@ the conventions.
 
 Fixtures and snapshots are regenerated from the API, not edited by hand,
 and the generated files (`lib/generated/`, `lib/warm-pages.ts`) are written
-by their scripts. See `scripts/README.md` for the workflow.
+by their scripts. No file under `fixtures/` may be over 1 MB
+(`tests/lib/fixture-size.test.ts`). See `scripts/README.md` for the workflow.
 
 ## Pull requests
 
