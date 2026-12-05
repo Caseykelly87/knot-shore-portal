@@ -1,7 +1,10 @@
+import { readFileSync } from "fs";
+import { resolve } from "path";
 import { describe, it, expect } from "vitest";
 
 import {
   FIXTURE_WINDOW_HEADER,
+  ROW_FIXTURE_WINDOW_DAYS,
   dateRange,
   fixtureWindowValue,
   trimToLastDays,
@@ -82,5 +85,17 @@ describe("fixtureWindowValue", () => {
 
   it("names the response header the routes set", () => {
     expect(FIXTURE_WINDOW_HEADER).toBe("X-Fixture-Window");
+  });
+});
+
+describe("the regeneration scripts", () => {
+  it("keep the same window length as the portal", () => {
+    const py = readFileSync(
+      resolve(process.cwd(), "scripts/regenerate_offline_fixtures.py"),
+      "utf8",
+    );
+    const match = /^ROW_WINDOW_DAYS = (\d+)$/m.exec(py);
+    expect(match).not.toBeNull();
+    expect(Number(match![1])).toBe(ROW_FIXTURE_WINDOW_DAYS);
   });
 });

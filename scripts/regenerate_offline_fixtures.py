@@ -24,17 +24,23 @@ economic-data-api/app/fixtures/ are the source of truth.
 
 Endpoints captured (matches the TypeScript capture-fixtures.ts):
 
-  /store-metrics               paginated, full canonical
+  /store-metrics               paginated, last 90 days of the canonical window
   /anomalies                   paginated, full canonical
   /dashboard-summary           single,    fixed 2025 window
-  /department-metrics          paginated, full canonical
+  /department-metrics          paginated, last 90 days of the canonical window
   /dim-stores                  array,     8 store rows
   /insights/detection-quality  single,    scored/unscored rules + floor verdict
 
-Paginated endpoints are captured at the full canonical window with no
-date filter; dashboard-summary is the one deliberate exception, pinned
-to calendar 2025 as a fixed KPI canary. See scripts/README.md for the
-regeneration workflow and post-capture verification steps.
+Paginated endpoints are paged through at the full canonical window with
+no date filter. store-metrics and department-metrics are then trimmed to
+the last ROW_WINDOW_DAYS calendar days, counted back from the newest row,
+because their full captures are over 1 MB (the portal loads no fixture
+that large). The window is read from the rows, not written down, so it
+moves when the canonical data does; the portal states it in the
+X-Fixture-Window response header. The script exits non-zero if any file
+it writes is over 1 MB. dashboard-summary is pinned to calendar 2025 as
+a fixed KPI canary. See scripts/README.md for the regeneration workflow
+and post-capture verification steps.
 
 Database settings are removed from the environment; no captured endpoint
 reads the macro database. /health is deliberately not captured: it
@@ -47,6 +53,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 API_REPO = os.environ.get("API_REPO")
@@ -81,6 +88,13 @@ from app.main import app  # noqa: E402
 PORTAL_ROOT = Path(__file__).resolve().parent.parent
 FIXTURES_DIR = PORTAL_ROOT / "fixtures"
 PAGE_SIZE = 200
+# Row fixtures covering the whole canonical window are too large to ship
+# (department-metrics is about 12 MB). Both trimmed fixtures keep this many
+# calendar days, ending on the newest row's date. Keep in step with
+# ROW_FIXTURE_WINDOW_DAYS in lib/fixture-window.ts.
+ROW_WINDOW_DAYS = 90
+# No fixture the portal loads may be larger than this.
+MAX_FIXTURE_BYTES = 1_000_000
 
 
 def capture_paginated(client: TestClient, path: str) -> dict:
@@ -108,6 +122,24 @@ def capture_paginated(client: TestClient, path: str) -> dict:
     return {"total": total, "limit": len(items), "offset": 0, "items": items}
 
 
+def trim_to_last_days(envelope: dict, days: int = ROW_WINDOW_DAYS) -> dict:
+    """Keep the rows dated within `days` calendar days ending on the newest
+    row's date, in their order, and rebuild the envelope around them.
+
+    The window comes from the data, so it follows a newer canonical. Total
+    and limit count the kept rows; the offset stays 0.
+    """
+    if days < 1:
+        raise ValueError("days must be a positive whole number")
+    items = envelope["items"]
+    if not items:
+        return {"total": 0, "limit": 0, "offset": 0, "items": []}
+    newest = date.fromisoformat(max(row["date"] for row in items))
+    first = (newest - timedelta(days=days - 1)).isoformat()
+    kept = [row for row in items if row["date"] >= first]
+    return {"total": len(kept), "limit": len(kept), "offset": 0, "items": kept}
+
+
 def capture_single(client: TestClient, path: str):
     res = client.get(path)
     res.raise_for_status()
@@ -129,7 +161,7 @@ def main() -> None:
     print(f"API fixtures dir: {os.environ['GROCERY_FIXTURES_DIR']}")
     print()
 
-    store_metrics = capture_paginated(client, "/store-metrics")
+    store_metrics = trim_to_last_days(capture_paginated(client, "/store-metrics"))
     size = write_json("store-metrics.json", store_metrics)
     print(f"  store-metrics.json           {size:>9,} bytes  items={len(store_metrics['items'])}")
 
@@ -144,10 +176,9 @@ def main() -> None:
     size = write_json("dashboard-summary.json", dashboard)
     print(f"  dashboard-summary.json       {size:>9,} bytes")
 
-    # Captured at the full canonical window. A date filter here would
-    # window the fixture to a subset; store-metrics and anomalies are
-    # likewise captured unfiltered.
-    department_metrics = capture_paginated(client, "/department-metrics")
+    # Paged through at the full canonical window, then trimmed like
+    # store-metrics. Anomalies are captured whole: they are sparse and small.
+    department_metrics = trim_to_last_days(capture_paginated(client, "/department-metrics"))
     size = write_json("department-metrics.json", department_metrics)
     print(
         f"  department-metrics.json      {size:>9,} bytes  "
@@ -164,6 +195,14 @@ def main() -> None:
         f"  insights-detection-quality.json {size:>6,} bytes  "
         f"floor={'holds' if detection_quality['contract']['passes'] else 'broken'}"
     )
+
+    too_big = [
+        f"{path.name} ({path.stat().st_size:,} bytes)"
+        for path in sorted(FIXTURES_DIR.glob("*.json"))
+        if path.stat().st_size > MAX_FIXTURE_BYTES
+    ]
+    if too_big:
+        sys.exit("Fixtures over 1 MB, which the portal does not load: " + ", ".join(too_big))
 
 
 if __name__ == "__main__":
