@@ -147,7 +147,9 @@ async function main() {
     }
 
     const outPath = resolve(FIXTURES_DIR, t.filename);
-    writeFileSync(outPath, JSON.stringify(body, null, 2) + "\n");
+    // The trimmed row fixtures are written without indentation: indented,
+    // the department rows alone are over 1 MB.
+    writeFileSync(outPath, JSON.stringify(body, null, t.trimToWindow ? undefined : 2) + "\n");
     captured += 1;
 
     const itemCount =

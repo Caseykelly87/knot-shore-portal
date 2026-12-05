@@ -37,10 +37,12 @@ the last ROW_WINDOW_DAYS calendar days, counted back from the newest row,
 because their full captures are over 1 MB (the portal loads no fixture
 that large). The window is read from the rows, not written down, so it
 moves when the canonical data does; the portal states it in the
-X-Fixture-Window response header. The script exits non-zero if any file
-it writes is over 1 MB. dashboard-summary is pinned to calendar 2025 as
-a fixed KPI canary. See scripts/README.md for the regeneration workflow
-and post-capture verification steps.
+X-Fixture-Window response header. The two trimmed files are written
+without indentation (indented, the department rows alone are 1.4 MB).
+The script exits non-zero if any file it writes is over 1 MB.
+dashboard-summary is pinned to calendar 2025 as a fixed KPI canary. See
+scripts/README.md for the regeneration workflow and post-capture
+verification steps.
 
 Database settings are removed from the environment; no captured endpoint
 reads the macro database. /health is deliberately not captured: it
@@ -146,9 +148,15 @@ def capture_single(client: TestClient, path: str):
     return res.json()
 
 
-def write_json(filename: str, body) -> int:
+def write_json(filename: str, body, compact: bool = False) -> int:
+    """Write one fixture. `compact` drops the indentation: 7,193 department
+    rows indented are 1.4 MB, over the limit, and the same rows compact are
+    under it. Only the trimmed row fixtures are written that way."""
     out_path = FIXTURES_DIR / filename
-    text = json.dumps(body, indent=2) + "\n"
+    if compact:
+        text = json.dumps(body, separators=(",", ":")) + "\n"
+    else:
+        text = json.dumps(body, indent=2) + "\n"
     out_path.write_text(text, encoding="utf-8")
     return out_path.stat().st_size
 
@@ -162,7 +170,7 @@ def main() -> None:
     print()
 
     store_metrics = trim_to_last_days(capture_paginated(client, "/store-metrics"))
-    size = write_json("store-metrics.json", store_metrics)
+    size = write_json("store-metrics.json", store_metrics, compact=True)
     print(f"  store-metrics.json           {size:>9,} bytes  items={len(store_metrics['items'])}")
 
     anomalies = capture_paginated(client, "/anomalies")
@@ -179,7 +187,7 @@ def main() -> None:
     # Paged through at the full canonical window, then trimmed like
     # store-metrics. Anomalies are captured whole: they are sparse and small.
     department_metrics = trim_to_last_days(capture_paginated(client, "/department-metrics"))
-    size = write_json("department-metrics.json", department_metrics)
+    size = write_json("department-metrics.json", department_metrics, compact=True)
     print(
         f"  department-metrics.json      {size:>9,} bytes  "
         f"items={len(department_metrics['items'])}"
