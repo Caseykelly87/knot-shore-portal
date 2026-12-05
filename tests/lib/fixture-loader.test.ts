@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   loadStoreMetricsFixture,
+  loadDepartmentMetricsFixture,
   loadAnomaliesFixture,
   loadDashboardSummaryFixture,
   loadHealthFixture,
@@ -14,20 +15,50 @@ import {
  * than silently feeding wrong numbers into every offline-mode shaper.
  */
 describe("fixture loaders", () => {
-  it("loadStoreMetricsFixture serves the canonical store-metrics window", () => {
+  it("loadStoreMetricsFixture serves the last 90 days of the canonical window", () => {
     const data = loadStoreMetricsFixture();
-    // 8 stores across 731 days (the two full calendar years) —
-    // 5848 store-day rows, the count the API contract tests pin.
-    expect(data.total).toBe(5848);
-    expect(data.items).toHaveLength(5848);
-    // Store 1 on 2024-01-01 opens the window: the anchor row pinned
-    // against the canonical parquet in the API repo.
+    // 8 stores x the last 90 days (2025-10-03 to 2025-12-31) = 720
+    // store-day rows. Total and limit count the kept rows.
+    expect(data.items).toHaveLength(720);
+    expect(data.total).toBe(720);
+    expect(data.limit).toBe(720);
+    expect(data.offset).toBe(0);
+    expect(new Set(data.items.map((r) => r.store_id)).size).toBe(8);
+    // Store 1 on the first day of the window: the anchor row, read from
+    // the canonical store_daily_metrics parquet in the API repo.
     expect(data.items[0]).toMatchObject({
-      date: "2024-01-01",
+      date: "2025-10-03",
       store_id: 1,
-      total_sales: 79067.6,
-      transaction_count: 2089,
+      total_sales: 115580.3,
+      transaction_count: 2773,
+      labor_cost_pct: 0.1158,
     });
+  });
+
+  it("loadDepartmentMetricsFixture serves the same 90 days of department rows", () => {
+    const data = loadDepartmentMetricsFixture();
+    // The canonical department rows dated 2025-10-03 or later: 7,193,
+    // including the 4 exact duplicates the simulator injects on purpose,
+    // which the API serves and the fixture keeps.
+    expect(data.items).toHaveLength(7193);
+    expect(data.total).toBe(7193);
+    expect(data.limit).toBe(7193);
+    expect(data.items[0]).toEqual({
+      date: "2025-10-03",
+      store_id: 1,
+      department_id: 1,
+      net_sales: 12862.11,
+      transactions: 306,
+      units_sold: 995,
+      gross_margin_pct: 0.476,
+    });
+    // Both trimmed fixtures end on the same day and start on the same day.
+    const stores = loadStoreMetricsFixture().items.map((r) => r.date);
+    const departments = data.items.map((r) => r.date);
+    expect([departments[0], departments[departments.length - 1]]).toEqual([
+      stores[0],
+      stores[stores.length - 1],
+    ]);
   });
 
   it("loadAnomaliesFixture serves the canonical anomaly-flags set", () => {

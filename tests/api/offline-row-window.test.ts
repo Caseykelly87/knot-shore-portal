@@ -46,6 +46,14 @@ const ROUTES = [
 ] as const;
 
 describe.each(ROUTES)("offline $name", (route) => {
+  it("covers the last 90 days of the frozen window, every day of it", () => {
+    const rows = route.rows();
+    const range = dateRange(rows)!;
+    expect(range.end).toBe(manifest.data_window.end);
+    expect(daysBetween(range.start, range.end)).toBe(ROW_FIXTURE_WINDOW_DAYS);
+    expect(new Set(rows.map((r) => r.date)).size).toBe(ROW_FIXTURE_WINDOW_DAYS);
+  });
+
   it("states the window in X-Fixture-Window, derived from the rows", async () => {
     const range = dateRange(route.rows())!;
     const { res } = await get(route.GET);
@@ -66,6 +74,13 @@ describe.each(ROUTES)("offline $name", (route) => {
     const rows = route.rows();
     const { body } = await get(route.GET, `?start_date=2024-01-01&limit=200`);
     expect(body.total).toBe(rows.length);
+  });
+
+  it("answers a range wholly before the window with an empty page, not an error", async () => {
+    const { res, body } = await get(route.GET, "?start_date=2024-01-01&end_date=2024-01-31");
+    expect(res.status).toBe(200);
+    expect(body).toEqual({ total: 0, limit: 50, offset: 0, items: [] });
+    expect(res.headers.get(FIXTURE_WINDOW_HEADER)).not.toBeNull();
   });
 
   it("states the window on the online fallback, which answers from the same fixture", async () => {

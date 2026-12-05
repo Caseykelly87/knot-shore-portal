@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
-  loadStoreMetricsFixture,
+  loadDimStoresFixture,
   loadAnomaliesFixture,
   loadDetectionQualityFixture,
 } from "@/lib/fixture-loader";
@@ -75,7 +75,14 @@ describe("API -> portal contract", () => {
       // a different dataset from the rest of the portal.
       const quality = loadDetectionQualityFixture();
       expect(quality.total_flags).toBe(loadAnomaliesFixture().total);
-      expect(quality.total_metric_rows).toBe(loadStoreMetricsFixture().total);
+      // One store-metrics row per store per day of the frozen window. The
+      // store-metrics fixture holds only its last 90 days, so the count
+      // comes from the stores and the window the snapshots were taken over.
+      const { start, end } = readSnapshot<{ data_window: { start: string; end: string } }>(
+        "manifest.json",
+      ).data_window;
+      const days = (Date.parse(end) - Date.parse(start)) / 86_400_000 + 1;
+      expect(quality.total_metric_rows).toBe(loadDimStoresFixture().length * days);
       expect(quality.flag_rate).toBeCloseTo(quality.total_flags / quality.total_metric_rows, 10);
       expect(quality.false_positive_rate).toBeCloseTo(
         quality.false_positives / quality.negative_universe,
