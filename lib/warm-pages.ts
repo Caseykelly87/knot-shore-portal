@@ -6,10 +6,11 @@
  * data-through date, so they are rendered while the API is awake and a
  * fallback is caught at once.
  *
- * The platform reads this list from the source text (the quoted paths up
- * to the closing bracket), so every path stays a literal string here.
- * tests/lib/warm-pages.test.ts checks the drilldowns against the ones the
- * build prerenders.
+ * Written by scripts/generate-chain-pages.ts from the store and department
+ * ids in the API snapshots (lib/generated/chain-ids.ts holds the same ids).
+ * Do not edit; run `pnpm chain-pages` after refreshing the snapshots. The
+ * platform reads this list from the source text (the quoted paths up to
+ * the closing bracket), so every path stays a literal string here.
  */
 export const PAGES_TO_WARM = [
   "/",

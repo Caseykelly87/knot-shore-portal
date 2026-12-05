@@ -1,0 +1,101 @@
+{
+  "deduplication": {
+    "exact_duplicate_rows_dropped": 29
+  },
+  "departments": [
+    {
+      "department_id": 1,
+      "gross_margin_pct": 0.453733,
+      "net_sales": 51214572.31,
+      "revenue_share": 0.112139,
+      "store_count": 8,
+      "transactions": 1502545,
+      "units_sold": 4807680
+    },
+    {
+      "department_id": 2,
+      "gross_margin_pct": 0.30094,
+      "net_sales": 60563010.47,
+      "revenue_share": 0.132609,
+      "store_count": 8,
+      "transactions": 1770650,
+      "units_sold": 3185727
+    },
+    {
+      "department_id": 3,
+      "gross_margin_pct": 0.301414,
+      "net_sales": 44991793.75,
+      "revenue_share": 0.098514,
+      "store_count": 8,
+      "transactions": 1319692,
+      "units_sold": 3298451
+    },
+    {
+      "department_id": 4,
+      "gross_margin_pct": 0.525014,
+      "net_sales": 18908104.22,
+      "revenue_share": 0.041401,
+      "store_count": 8,
+      "transactions": 565579,
+      "units_sold": 905082
+    },
+    {
+      "department_id": 5,
+      "gross_margin_pct": 0.385189,
+      "net_sales": 32323023.44,
+      "revenue_share": 0.070774,
+      "store_count": 8,
+      "transactions": 983832,
+      "units_sold": 1376688
+    },
+    {
+      "department_id": 6,
+      "gross_margin_pct": 0.348729,
+      "net_sales": 30431717.58,
+      "revenue_share": 0.066633,
+      "store_count": 8,
+      "transactions": 891055,
+      "units_sold": 1781025
+    },
+    {
+      "department_id": 7,
+      "gross_margin_pct": 0.243824,
+      "net_sales": 114178112.77,
+      "revenue_share": 0.250004,
+      "store_count": 8,
+      "transactions": 3346441,
+      "units_sold": 15063131
+    },
+    {
+      "department_id": 8,
+      "gross_margin_pct": 0.313647,
+      "net_sales": 42616111.34,
+      "revenue_share": 0.093312,
+      "store_count": 8,
+      "transactions": 1265544,
+      "units_sold": 2781406
+    },
+    {
+      "department_id": 9,
+      "gross_margin_pct": 0.368618,
+      "net_sales": 24326963.76,
+      "revenue_share": 0.053266,
+      "store_count": 8,
+      "transactions": 726062,
+      "units_sold": 1452298
+    },
+    {
+      "department_id": 10,
+      "gross_margin_pct": 0.387974,
+      "net_sales": 37151645.7,
+      "revenue_share": 0.081347,
+      "store_count": 8,
+      "transactions": 1104737,
+      "units_sold": 1877526
+    }
+  ],
+  "window": {
+    "end": "2025-12-31",
+    "start": "2024-01-01"
+  }
+}

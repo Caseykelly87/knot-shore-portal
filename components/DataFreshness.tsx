@@ -5,6 +5,10 @@ import { formatIsoDate } from "@/lib/formatters";
  * The source and coverage of the data on a page, read from the page's
  * own data. Rendered inside every data page, so it reports what that
  * page was actually built from, including a fallback to fixtures.
+ *
+ * data-served-from says which part of the API answered (mart, landing
+ * tables or its files) for acceptance checks; it is not shown, and it is
+ * left out when the page does not know it.
  */
 
 function note(freshness: PageFreshness): string | null {
@@ -29,6 +33,7 @@ export function DataFreshness({ freshness }: { freshness: PageFreshness }) {
       data-source={freshness.source}
       data-through={freshness.dataThrough ?? ""}
       data-stale={freshness.stale ? "true" : "false"}
+      data-served-from={freshness.servedFrom}
       className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
     >
       <span

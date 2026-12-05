@@ -17,3 +17,10 @@
 *.woff2 binary
 *.ttf binary
 *.otf binary
+
+# Captured API output and the files generated from it are compared byte
+# for byte (SHA-256 in the snapshot manifest, the API's OpenAPI document,
+# the generated types), so they keep LF on every platform.
+fixtures/api-snapshots/** text eol=lf
+openapi/** text eol=lf
+lib/generated/** text eol=lf

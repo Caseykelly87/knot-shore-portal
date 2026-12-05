@@ -33,7 +33,7 @@ import StorePage from "@/app/stores/[id]/page";
 import DepartmentsIndexPage from "@/app/departments/page";
 import DepartmentPage from "@/app/departments/[id]/page";
 import ExceptionsPage from "@/app/exceptions/page";
-import "../support/warm-fixtures";
+import { API_BASE, sampleRoutes, stubApi } from "../support/summary-samples";
 
 const PAGES: Array<[string, () => Promise<ReactElement>]> = [
   ["dashboard", () => DashboardPage()],
@@ -67,5 +67,47 @@ describe.each(PAGES)("%s page", (_name, renderPage) => {
     const el = screen.getByTestId("data-freshness");
     expect(el).toHaveAttribute("data-source", "portal-fixture");
     expect(el).toHaveTextContent(/could not be reached/i);
+  }, 20_000);
+});
+
+// The sample API knows store 2 and department 3.
+const ONLINE_PAGES: Array<[string, () => Promise<ReactElement>]> = [
+  ["dashboard", () => DashboardPage()],
+  ["stores index", () => StoresIndexPage()],
+  ["store drilldown", () => StorePage({ params: { id: "2" } })],
+  ["departments index", () => DepartmentsIndexPage()],
+  ["department drilldown", () => DepartmentPage({ params: { id: "3" } })],
+  ["exceptions", () => ExceptionsPage()],
+];
+
+function routesServedFrom(servedFrom: string): Record<string, unknown> {
+  const routes = sampleRoutes();
+  for (const [path, body] of Object.entries(routes)) {
+    if (path.startsWith("/summary/")) routes[path] = { ...(body as object), served_from: servedFrom };
+  }
+  return routes;
+}
+
+describe.each(ONLINE_PAGES)("%s page online", (_name, renderPage) => {
+  it("carries the API's served_from for acceptance checks without showing it", async () => {
+    vi.stubEnv("API_MODE", "online");
+    vi.stubEnv("API_BASE_URL", API_BASE);
+    vi.stubGlobal("fetch", stubApi(routesServedFrom("mart")).fetchMock);
+    render(await renderPage());
+    const el = screen.getByTestId("data-freshness");
+    expect(el).toHaveAttribute("data-served-from", "mart");
+    expect(el).toHaveAttribute("data-source", "database");
+    expect(el).toHaveAttribute("data-through", "2026-03-31");
+    expect(document.body).not.toHaveTextContent(/\bmart\b/i);
+  }, 20_000);
+
+  it("leaves the attribute out when the API does not send served_from", async () => {
+    vi.stubEnv("API_MODE", "online");
+    vi.stubEnv("API_BASE_URL", API_BASE);
+    vi.stubGlobal("fetch", stubApi().fetchMock);
+    render(await renderPage());
+    const el = screen.getByTestId("data-freshness");
+    expect(el).not.toHaveAttribute("data-served-from");
+    expect(el).toHaveAttribute("data-source", "database");
   }, 20_000);
 });

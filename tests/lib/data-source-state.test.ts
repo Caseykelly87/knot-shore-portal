@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chicagoToday, freshnessFromApi } from "@/lib/data-source-state";
+import { chicagoToday, freshnessFromApi, summaryFreshness } from "@/lib/data-source-state";
 
 const block = (over: Record<string, unknown> = {}) => ({
   source: "database",
@@ -45,5 +45,34 @@ describe("freshnessFromApi stale flag", () => {
     expect(
       freshnessFromApi(block({ source: "fixture", data_through: "2025-12-31" }), "2026-12-02").stale,
     ).toBe(false);
+  });
+});
+
+describe("summaryFreshness", () => {
+  const freshness = {
+    source: "database",
+    reason: null,
+    data_through: "2026-12-01",
+    last_run: null,
+    stale: false,
+    as_of: "2026-12-02T12:00:00+00:00",
+  };
+
+  it("reads the freshness block and which part of the API answered", () => {
+    for (const servedFrom of ["mart", "landing", "fixture"] as const) {
+      const page = summaryFreshness({ freshness, served_from: servedFrom }, "2026-12-02");
+      expect(page).toEqual({
+        source: "database",
+        dataThrough: "2026-12-01",
+        stale: false,
+        portalReason: null,
+        servedFrom,
+      });
+    }
+  });
+
+  it("has no served_from when the API sends none or one it does not know", () => {
+    expect(summaryFreshness({ freshness }, "2026-12-02").servedFrom).toBeUndefined();
+    expect(summaryFreshness({ freshness, served_from: "cache" }, "2026-12-02").servedFrom).toBeUndefined();
   });
 });

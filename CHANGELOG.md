@@ -7,6 +7,28 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- Offline mode, and a page that falls back because the API failed, show the
+  API's own figures: each page maps the API's `/summary/*` response for the
+  frozen 2024 to 2025 window, captured in `fixtures/api-snapshots` by the API's
+  `scripts/export_summary_snapshots.py`, through the same function as a live
+  answer. The portal computes no aggregate of its own; only the change between
+  two periods is worked out here. Fixture pages are dated by the snapshots'
+  data window (2025-12-31).
+- The summary payload types are generated from the API's OpenAPI document
+  (`openapi/economic-data-api.json`, `lib/generated/api-types.ts`, `pnpm
+  api-types`) instead of written by hand; `lib/api-types.ts` makes
+  `served_from` optional so the portal works with an API that does not send
+  it. The Health type is generated too.
+- The store and department drilldowns are prerendered for the ids in the
+  snapshots, and `PAGES_TO_WARM` is written from the same ids by
+  `scripts/generate-chain-pages.ts` (`pnpm chain-pages`). It is still a literal
+  array, and still the same 23 paths.
+- The coverage gate for branches is 89.6%, at least half a point under the
+  90.19% measured after the shapers were removed; lines, statements and
+  functions stay at 90%.
+- The opt-in live API test checks every summary request against the committed
+  OpenAPI schema (`LIVE_API_BASE_URL`) instead of comparing online and offline
+  view models.
 - `/stores/[id]` and `/departments/[id]` accept only an id made of digits.
   `/stores/1abc` used to render store 1 because the id went through `parseInt`;
   it now answers 404.
@@ -90,6 +112,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Each data page's freshness line carries the API's `served_from` (`mart`,
+  `landing` or `fixture`) in a `data-served-from` attribute for acceptance
+  checks. It is not shown, and it is left out when the API does not send it.
+- The offline `/api/health` reports `served_from: "fixture"`, `marts: null` and
+  `macro_pipeline.last_refresh: null`, as the API's schema has them; online it
+  relays the API's values.
+- `pnpm api-types:check` and `pnpm chain-pages:check` fail when a generated
+  file is out of date, and a test checks the snapshots against their manifest.
+- A decision record: "Offline mode replays captured API responses".
 - A short introduction on the home page and `/about`: Knot Shore is a fictional
   grocery chain, the project is a portfolio piece, and a simulator generates the
   data. `/about` and the decisions page also say that sign-in is out of scope on
@@ -119,11 +150,21 @@ All notable changes to this project are recorded here. The format follows
 
 ### Removed
 
+- The offline shapers and the arithmetic they needed: `shapeDashboardData`,
+  `shapeStoresIndexData`, `shapeStoreData`, `shapeDepartmentsIndexData`,
+  `shapeDepartmentData`, the offline flag window, the comparison period rule,
+  `lib/department-rows.ts`, `lib/store-metrics-loader.ts` and the hand-written
+  `lib/summary-types.ts`, with their tests and the parity tests
+  (`summary-contract.test.ts`, `live-api-parity.test.ts`) that compared them
+  with the API. No page reads the row fixtures now; they stay for the `/api/*`
+  proxy routes.
 - `lib/get-base-url.ts`, `lib/pagination.ts` and `lib/dim-stores-fetch.ts`,
   which existed for loaders that called the portal's own routes.
 
 ### Fixed
 
+- An exceptions row whose store the API cannot name (`store_name: null`) shows
+  "Store <id>" instead of an empty store column.
 - When the API returns only the newest exceptions (`truncated: true`), a
   notice above the table gives both numbers and says the counts and filters
   cover the returned flags only. `truncated` is optional; an answer without

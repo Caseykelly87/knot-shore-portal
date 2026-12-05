@@ -11,7 +11,7 @@ import type {
   ExceptionsSummaryPayload,
   StoreSummaryPayload,
   StoresSummaryPayload,
-} from "@/lib/summary-types";
+} from "@/lib/api-types";
 import type { ApiFreshness } from "@/lib/data-source-state";
 import type { DimStore } from "@/lib/types";
 

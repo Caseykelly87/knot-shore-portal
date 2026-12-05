@@ -12,14 +12,13 @@ graph LR
   B[Browser request] --> SC["Server component<br/>app/(dashboard)/page.tsx"]
   SC --> F[fetchDashboardData]
   F --> MODE{API_MODE?}
-  MODE -->|offline| FX[import fixtures/*.json]
+  MODE -->|offline| FX[import a captured response<br/>fixtures/api-snapshots]
   MODE -->|online| DC[Next data cache<br/>tag knot-shore-data]
   DC -->|miss| UP[API /summary/*]
   UP -->|error or timeout| FX
-  FX --> SH[Pure shape transformer]
-  UP --> MAP[Summary mapper]
+  FX --> MAP[Summary mapper]
+  UP --> MAP
   DC -->|hit| MAP
-  SH --> SC
   MAP --> SC
   SC --> CC[Client components<br/>charts, KPI cards]
   CC --> HTML[Streamed HTML]
@@ -83,7 +82,7 @@ export default function PortalPage() {
           not take a list of flags for a chain of broken stores.
         </p>
         <p>
-          The portal can run in offline mode (against bundled JSON fixtures) or online mode
+          The portal can run in offline mode (against API responses captured as files) or online mode
           (against an upstream API). Both modes serve the same dashboards with the same shape;
           neither is a degraded fallback. A clone-and-run demo against fixtures looks the same
           as a deployment against an API, and every data page says which one it is showing.
@@ -145,35 +144,44 @@ export default function PortalPage() {
 
       <section className="space-y-4" id="data-flow">
         <h2 className="text-2xl font-semibold tracking-tight">Data flow</h2>
-        <MermaidDiagram source={PORTAL_DATA_FLOW_DIAGRAM} id="portal-data-flow" title="Portal data flow, from fetcher to shaper to chart components" />
+        <MermaidDiagram source={PORTAL_DATA_FLOW_DIAGRAM} id="portal-data-flow" title="Portal data flow, from fetcher to mapper to chart components" />
         <p>
           Pages are server components. They fetch data on the server (no client-side waterfalls,
           no auth tokens in the browser, fewer JS bytes shipped). Each fetcher checks{" "}
           <code className="bg-muted px-1 rounded">API_MODE</code>. In offline mode it imports
-          the JSON fixtures directly, so pages prerender at build time. In online mode it calls
-          the API&apos;s summary endpoints directly, one or two requests per page, through
-          Next&apos;s data cache (see{" "}
+          the API&apos;s response for that page, captured as a file, so pages prerender at
+          build time. In online mode it calls the API&apos;s summary endpoints directly, one or
+          two requests per page, through Next&apos;s data cache (see{" "}
           <a href="#caching" className="underline hover:text-foreground">
             Cached pages and revalidation
           </a>
-          ). The result is mapped to the same view model and passed as props to client
-          components, which render the charts and interactive UI.
+          ). Either answer goes through the same mapper into the page&apos;s view model and is
+          passed as props to client components, which render the charts and interactive UI.
         </p>
         <p>
-          Anomaly detection does not happen in the portal. Every flag, threshold and severity
-          comes from the ETL through the API, and the detection-quality verdict is the
-          API&apos;s. In online mode the API also aggregates. In offline mode the transformers
-          sum the captured store-day and department-day rows into KPI totals, labor and margin
-          percentages (margin is weighted by net sales, as in the warehouse), PoP and YoY
-          deltas, store and department rankings, and trade-area summaries, with the same rules:
-          before summing department rows they drop exact duplicate rows, because the sim
-          injects duplicated department rows as anomalies. On the frozen 2024 to 2025 window
-          both modes give the same figures; a test runs every page both ways against a running
-          API and compares them.
+          The portal computes no business figure. Every flag, threshold and severity comes
+          from the ETL through the API, and the detection-quality verdict is the API&apos;s.
+          Every aggregate (KPI totals, labor and margin percentages, the comparison periods,
+          store and department rankings, trade-area summaries) comes from the API&apos;s{" "}
+          <code className="bg-muted px-1 rounded">/summary/*</code> endpoints, which in
+          database mode read the warehouse&apos;s marts. Offline mode replays those same
+          responses for the frozen 2024 to 2025 window, captured by the API&apos;s own export
+          script with a manifest of SHA-256s, so the demo shows the API&apos;s figures rather
+          than a second computation of them. The only arithmetic left here is the proportional
+          change between two periods the API reports. See{" "}
+          <Link
+            href="/about/decisions#offline-mode-replays-captured-api-responses"
+            className="underline hover:text-foreground"
+          >
+            Offline mode replays captured API responses
+          </Link>
+          .
         </p>
         <p>
-          The data-shaping transformer is always pure (no I/O, no side effects, deterministic
-          input-to-output) and always unit-tested. The loaders are server-only; the online
+          The mapper is always pure (no I/O, no side effects, deterministic input-to-output).
+          The payload types it reads are generated from the API&apos;s OpenAPI document, so a
+          field the API renames or makes nullable is a type error here. The loaders are
+          server-only; the online
           paths have tests against hand-written API responses, including the number of requests
           each page makes, and the rest are exercised by rendering the page. See{" "}
           <Link
@@ -193,8 +201,8 @@ export default function PortalPage() {
           a page should be rendered once a day, not on every visit. In online mode every API
           response a page is built from is cached by Next under one tag,{" "}
           <code className="bg-muted px-1 rounded">knot-shore-data</code>, and the dashboard,
-          indexes, exceptions and detection-quality pages are prerendered, as are the eight
-          store and ten department drilldowns. They stay cached
+          indexes, exceptions and detection-quality pages are prerendered, as is the drilldown
+          of every store and department in the captured responses. They stay cached
           until the daily job calls{" "}
           <code className="bg-muted px-1 rounded">POST /api/revalidate</code> with a shared
           secret; the next visit to each page then renders it again from the API. Repeat
@@ -212,7 +220,7 @@ export default function PortalPage() {
         <p>
           So the loaders never throw for an API failure. Each page load has a 7 second budget
           for the API across all its requests, and each request a 5 second timeout. If the API
-          fails or runs out of time, the page is built from the bundled fixtures, says so, and
+          fails or runs out of time, the page is built from the captured responses, says so, and
           is not kept: it is rendered from the API again within the hour, and at the next
           revalidation. What is cached is the validated result of each request, never the raw
           response, so a malformed answer or one the API served from its own fixtures is not
@@ -228,7 +236,11 @@ export default function PortalPage() {
           least hourly from the cached results, without calling the API, so the badge appears
           even if the pipeline stops. The line is rendered from the page&apos;s own data,
           which is what makes it reliable; the footer only shows the configured mode, because
-          the root layout renders before the page has read anything. See{" "}
+          the root layout renders before the page has read anything. The same element carries
+          the API&apos;s <code className="bg-muted px-1 rounded">served_from</code> (mart,
+          landing tables or its files) in a{" "}
+          <code className="bg-muted px-1 rounded">data-served-from</code> attribute for the
+          platform&apos;s acceptance checks; it is not shown. See{" "}
           <Link
             href="/about/decisions#cached-pages-revalidated-by-the-pipeline"
             className="underline hover:text-foreground"
@@ -360,7 +372,7 @@ export default function PortalPage() {
           <code className="bg-muted px-1 rounded">-server.ts</code> suffix is the marker;
           it&apos;s not enforced by tooling but it&apos;s the convention. The loaders no longer
           read request headers, but the split still holds: they import{" "}
-          <code className="bg-muted px-1 rounded">next/cache</code> and the whole fixture set,
+          <code className="bg-muted px-1 rounded">next/cache</code> and the captured responses,
           neither of which belongs in a browser bundle.
         </p>
         <p>
@@ -391,8 +403,8 @@ export default function PortalPage() {
           <code className="bg-muted px-1 rounded">app/</code>: route segments are server
           components by default; client islands are explicitly marked.{" "}
           <code className="bg-muted px-1 rounded">app/api/*/route.ts</code> contains the
-          portal-side route handlers that switch between offline (the fixture, paged and
-          filtered the way the API does) and online (upstream proxy) based on{" "}
+          portal-side route handlers that switch between offline (the captured row
+          responses, paged and filtered the way the API does) and online (upstream proxy) based on{" "}
           <code className="bg-muted px-1 rounded">API_MODE</code>. They serve external
           callers; the pages do not use them.{" "}
           <code className="bg-muted px-1 rounded">app/api/revalidate/route.ts</code> is the
@@ -400,17 +412,19 @@ export default function PortalPage() {
         </p>
         <p>
           The per-page data layer lives under{" "}
-          <code className="bg-muted px-1 rounded">lib/</code>: a pure shape transformer (types,
-          filters, mapping; importable from anywhere), a mapper from the API&apos;s summary
-          response, and a server-only loader. Shared pieces:{" "}
+          <code className="bg-muted px-1 rounded">lib/</code>: a pure mapper from the API&apos;s
+          summary response (live or captured) to the view model, importable from anywhere, and
+          a server-only loader. Shared pieces:{" "}
           <code className="bg-muted px-1 rounded">upstream.ts</code> (the cached, time-bounded
           API client), <code className="bg-muted px-1 rounded">page-data.ts</code> (source
           selection and fallback),{" "}
+          <code className="bg-muted px-1 rounded">api-snapshots.ts</code> (the captured
+          responses), <code className="bg-muted px-1 rounded">api-types.ts</code> (the
+          generated payload types),{" "}
           <code className="bg-muted px-1 rounded">data-source-state.ts</code> (page freshness),{" "}
           <code className="bg-muted px-1 rounded">rule-catalog.ts</code> (rule ids, labels,
-          units and descriptions), <code className="bg-muted px-1 rounded">anomaly-format.ts</code>,{" "}
-          <code className="bg-muted px-1 rounded">department-rows.ts</code> (duplicate rows) and{" "}
-          <code className="bg-muted px-1 rounded">proxy-route.ts</code>.
+          units and descriptions), <code className="bg-muted px-1 rounded">anomaly-format.ts</code>{" "}
+          and <code className="bg-muted px-1 rounded">proxy-route.ts</code>.
         </p>
         <p>
           Cross-route infrastructure also lives in{" "}
@@ -519,9 +533,10 @@ export default function PortalPage() {
         <p>
           The portal is tested with Vitest; the current count is whatever{" "}
           <code className="bg-muted px-1 rounded">pnpm vitest run</code> reports. Coverage
-          centers on the pure shape transformers, each with hand-computed expectations, and on a contract test that runs
-          the captured fixtures through every shaper and checks the results against the
-          API&apos;s own aggregates. Route handlers, the revalidate route, the online loaders
+          centers on the mappers and loaders, run against hand-written API responses, and on
+          the captured responses: each file must match its manifest entry, and the store and
+          department ids and the warm list generated from them must be current. An opt-in test
+          checks every summary a page requests against a running API&apos;s schema. Route handlers, the revalidate route, the online loaders
           (requests per page, time budget, fallback, not-found answers), the freshness line on
           every data page, the detection-quality page and keyboard access to the exceptions
           table have their own tests. Charts and most presentational components are not unit tested;

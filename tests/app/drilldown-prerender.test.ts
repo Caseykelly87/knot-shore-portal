@@ -4,6 +4,7 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_
 
 import * as storePage from "@/app/stores/[id]/page";
 import * as departmentPage from "@/app/departments/[id]/page";
+import manifest from "@/fixtures/api-snapshots/manifest.json";
 
 /**
  * The drilldowns are prerendered like the five data pages: built at
@@ -19,13 +20,10 @@ type DrilldownModule = {
   generateStaticParams?: () => Array<{ id: string }> | Promise<Array<{ id: string }>>;
 };
 
+// The ids in the data: the stores and departments the API snapshots hold.
 describe.each([
-  ["/stores/[id]", storePage as DrilldownModule, ["1", "2", "3", "4", "5", "6", "7", "8"]],
-  [
-    "/departments/[id]",
-    departmentPage as DrilldownModule,
-    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
-  ],
+  ["/stores/[id]", storePage as DrilldownModule, manifest.store_ids.map(String)],
+  ["/departments/[id]", departmentPage as DrilldownModule, manifest.department_ids.map(String)],
 ])("%s", (_route, mod, ids) => {
   it("is built for every id in the data", async () => {
     expect(mod.generateStaticParams).toBeTypeOf("function");

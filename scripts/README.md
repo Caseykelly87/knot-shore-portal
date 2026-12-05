@@ -1,18 +1,52 @@
 # Fixture regeneration
 
-The portal ships JSON fixtures in `fixtures/` so offline mode serves real
-API responses without a running server. They are snapshots and need
-refreshing only when the upstream API's response shape or canonical demo
-data changes.
+The portal ships captured API output so offline mode serves real API
+responses without a running server. It needs refreshing only when the
+upstream API's response shape or canonical demo data changes. There are
+two sets:
 
-## Source of truth
+- `fixtures/api-snapshots/`: the `/summary/*` responses the pages show
+  offline and after a fallback, with a manifest of SHA-256s.
+- `fixtures/*.json`: the row and reference responses the `/api/*` proxy
+  routes serve offline and as their fallback. No page reads them.
+
+## Summary snapshots
+
+The API's own script writes them, from an API checkout with its
+`requirements.txt` and `requirements-dev.txt` installed:
+
+    python scripts/export_summary_snapshots.py --out <portal>/fixtures/api-snapshots
+
+It owns `summary/` and `manifest.json` in that folder and replaces both.
+Then, in the portal, write the store and department ids and the warm list
+from the new snapshots:
+
+    pnpm chain-pages
+
+`tests/lib/api-snapshots.test.ts` fails when a file does not match the
+manifest, and `pnpm chain-pages:check` when the ids or the warm list were
+not regenerated. In the API repo,
+`python scripts/export_summary_snapshots.py --out <portal>/fixtures/api-snapshots --check`
+exits 1 when the committed snapshots differ from what that API commit
+exports.
+
+## API types
+
+`openapi/economic-data-api.json` is a byte copy of the API's committed
+`openapi.json`. After copying a new one, run `pnpm api-types` to
+regenerate `lib/generated/api-types.ts`; `pnpm api-types:check` fails
+when the two disagree.
+
+## Row fixtures
+
+### Source of truth
 
 The canonical data lives in the API repo's bundled parquet files at
 `economic-data-api/app/fixtures/*.parquet`. Both regeneration scripts
 read from there, directly or through the API, never from a live
 database.
 
-## Regenerating
+### Regenerating
 
 Two scripts produce the same fixtures:
 
@@ -43,7 +77,7 @@ pipeline `not_configured`, because the portal never reads macro data. It
 must never contain a filesystem path; `tests/api/health.test.ts` checks
 that.
 
-## Verifying
+### Verifying
 
 After regenerating, confirm a paginated fixture spans the expected
 window:

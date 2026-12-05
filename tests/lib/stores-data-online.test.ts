@@ -2,7 +2,6 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { fetchStoresIndexData } from "@/lib/stores-index-data";
 import { fetchStoreData } from "@/lib/store-data";
 import { NotFoundError } from "@/lib/errors";
-import "../support/warm-fixtures";
 import { API_BASE, sampleRoutes, storeSummary, stubApi } from "../support/summary-samples";
 
 beforeEach(() => {

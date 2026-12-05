@@ -1,33 +1,24 @@
 /**
- * Server-side dashboard data fetcher and shaper.
+ * Server-side dashboard data fetcher and mapper.
  *
  * fetchDashboardData() runs on the server (called from app/(dashboard)/page.tsx)
  * and returns a single shaped object the dashboard page renders.
  *
- * Offline, shapeDashboardData() computes the view model from the bundled
- * store-metrics, anomalies and dim_stores fixtures: KPI aggregates, the
- * daily trend, the top-stores ranking and the severity breakdown over
- * the full window present in the fixtures. Online, the API's
- * /summary/dashboard returns the same aggregates in one response and
- * shapeDashboardSummary() maps them onto the same view model; the
- * proportional deltas are computed here in both modes.
+ * The API's /summary/dashboard computes every figure: KPI totals, the
+ * daily trend, the top-stores ranking, the severity breakdown, the
+ * trade-area comparison and the three comparison periods.
+ * shapeDashboardSummary() maps that answer onto the view model, online
+ * from the API and offline from its snapshot (lib/api-snapshots.ts). The
+ * proportional deltas between periods are computed here.
  */
 
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateDashboardSummary } from "@/lib/summary-validate";
-import { freshnessFromApi, type PageFreshness } from "@/lib/data-source-state";
-import type { DashboardSummaryPayload, SummaryPeriodKpis } from "@/lib/summary-types";
-import type { StoreMetricItem, StoreMetricsRaw } from "@/lib/store-metrics-loader";
-import {
-  computeDashboardPeriods,
-  computeDelta,
-  type DashboardPeriod,
-  type DashboardPeriods,
-} from "@/lib/dashboard-periods";
-
-const TOP_STORES_COUNT = 5;
-const TRADE_AREA_ORDER = ["suburban-family", "urban-dense", "value-market"] as const;
+import { summaryFreshness, type PageFreshness } from "@/lib/data-source-state";
+import { loadDashboardSnapshot } from "@/lib/api-snapshots";
+import type { DashboardSummaryPayload, SummaryBody, SummaryPeriodKpis } from "@/lib/api-types";
+import { computeDelta, type DashboardPeriods } from "@/lib/dashboard-periods";
 
 export interface KPIDeltaInfo {
   recent: number;
@@ -71,197 +62,6 @@ export interface DashboardData extends DashboardView {
   freshness: PageFreshness;
 }
 
-interface AnomalyItem {
-  date?: string;
-  store_id?: number;
-  severity_level?: string;
-}
-
-interface AnomaliesRaw {
-  total: number;
-  limit?: number;
-  offset?: number;
-  items: AnomalyItem[];
-}
-
-interface DimStoreRaw {
-  store_id: number;
-  store_name: string;
-  trade_area_profile?: string;
-}
-
-export function shapeDashboardData(
-  anomalies: AnomaliesRaw,
-  storeMetrics: StoreMetricsRaw,
-  dimStores: DimStoreRaw[],
-): DashboardView {
-  const storeNames: Record<number, string> = {};
-  for (const store of dimStores) {
-    storeNames[store.store_id] = store.store_name;
-  }
-
-  const items = storeMetrics.items ?? [];
-
-  let totalSales = 0;
-  let totalTransactions = 0;
-  let laborSum = 0;
-  let laborCount = 0;
-  const salesByDate = new Map<string, number>();
-  const salesByStore = new Map<number, number>();
-  let minDate: string | null = null;
-  let maxDate: string | null = null;
-
-  for (const item of items) {
-    totalSales += item.total_sales;
-    totalTransactions += item.transaction_count;
-    if (typeof item.labor_cost_pct === "number") {
-      laborSum += item.labor_cost_pct;
-      laborCount += 1;
-    }
-    salesByDate.set(item.date, (salesByDate.get(item.date) ?? 0) + item.total_sales);
-    salesByStore.set(item.store_id, (salesByStore.get(item.store_id) ?? 0) + item.total_sales);
-    if (minDate === null || item.date < minDate) minDate = item.date;
-    if (maxDate === null || item.date > maxDate) maxDate = item.date;
-  }
-
-  const avgLaborCostPct = laborCount === 0 ? 0 : laborSum / laborCount;
-
-  const dailyTrend = Array.from(salesByDate.entries())
-    .map(([date, total]) => ({
-      date,
-      totalSales: total,
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  const topStores = Array.from(salesByStore.entries())
-    .map(([storeId, total]) => ({
-      storeId: String(storeId),
-      storeName: storeNames[storeId] ?? `Store ${storeId}`,
-      totalSales: total,
-    }))
-    .sort((a, b) => b.totalSales - a.totalSales)
-    .slice(0, TOP_STORES_COUNT);
-
-  const exceptionSeverityCounts = { info: 0, warning: 0, critical: 0 };
-  for (const item of anomalies.items ?? []) {
-    if (item.severity_level === "info") exceptionSeverityCounts.info += 1;
-    else if (item.severity_level === "warning") exceptionSeverityCounts.warning += 1;
-    else if (item.severity_level === "critical") exceptionSeverityCounts.critical += 1;
-  }
-
-  const periods = computeDashboardPeriods(minDate, maxDate);
-  const kpiDeltas = computeKpiDeltas(items, anomalies.items ?? [], periods);
-  const tradeAreaSummaries = shapeTradeAreaComparison(items, anomalies.items ?? [], dimStores);
-
-  return {
-    totalSales,
-    totalTransactions,
-    activeExceptions: anomalies.total,
-    avgLaborCostPct,
-    dailyTrend,
-    topStores,
-    exceptionSeverityCounts,
-    windowStartDate: minDate,
-    windowEndDate: maxDate,
-    periods,
-    kpiDeltas,
-    tradeAreaSummaries,
-  };
-}
-
-export function shapeTradeAreaComparison(
-  metricsItems: StoreMetricItem[],
-  anomalyItems: AnomalyItem[],
-  dimStores: DimStoreRaw[],
-): TradeAreaSummary[] {
-  const profileByStore = new Map<number, string>();
-  const storesByProfile = new Map<string, Set<number>>();
-  for (const store of dimStores) {
-    const profile = store.trade_area_profile;
-    if (!profile) continue;
-    profileByStore.set(store.store_id, profile);
-    let bucket = storesByProfile.get(profile);
-    if (!bucket) {
-      bucket = new Set<number>();
-      storesByProfile.set(profile, bucket);
-    }
-    bucket.add(store.store_id);
-  }
-
-  const salesByProfile = new Map<string, number>();
-  for (const item of metricsItems) {
-    const profile = profileByStore.get(item.store_id);
-    if (!profile) continue;
-    salesByProfile.set(profile, (salesByProfile.get(profile) ?? 0) + item.total_sales);
-  }
-
-  const exceptionsByProfile = new Map<string, number>();
-  for (const item of anomalyItems) {
-    if (item.store_id === undefined) continue;
-    const profile = profileByStore.get(item.store_id);
-    if (!profile) continue;
-    exceptionsByProfile.set(profile, (exceptionsByProfile.get(profile) ?? 0) + 1);
-  }
-
-  const profileOrder: string[] = [...TRADE_AREA_ORDER];
-  storesByProfile.forEach((_value, profile) => {
-    if (!profileOrder.includes(profile)) profileOrder.push(profile);
-  });
-
-  return profileOrder
-    .filter((profile) => (storesByProfile.get(profile)?.size ?? 0) > 0)
-    .map((profile) => {
-      const storeCount = storesByProfile.get(profile)?.size ?? 0;
-      const totalSales = salesByProfile.get(profile) ?? 0;
-      return {
-        tradeArea: profile,
-        storeCount,
-        totalSales,
-        avgSalesPerStore: storeCount === 0 ? 0 : totalSales / storeCount,
-        totalExceptions: exceptionsByProfile.get(profile) ?? 0,
-      };
-    });
-}
-
-interface PeriodAggregates {
-  totalSales: number;
-  totalTransactions: number;
-  avgLaborCostPct: number;
-  activeExceptions: number;
-}
-
-function aggregatePeriod(
-  metricsItems: StoreMetricItem[],
-  anomalyItems: AnomalyItem[],
-  period: DashboardPeriod,
-): PeriodAggregates {
-  let totalSales = 0;
-  let totalTransactions = 0;
-  let laborSum = 0;
-  let laborCount = 0;
-  for (const item of metricsItems) {
-    if (item.date < period.start || item.date > period.end) continue;
-    totalSales += item.total_sales;
-    totalTransactions += item.transaction_count;
-    if (typeof item.labor_cost_pct === "number") {
-      laborSum += item.labor_cost_pct;
-      laborCount += 1;
-    }
-  }
-  let activeExceptions = 0;
-  for (const item of anomalyItems) {
-    if (!item.date) continue;
-    if (item.date < period.start || item.date > period.end) continue;
-    activeExceptions += 1;
-  }
-  return {
-    totalSales,
-    totalTransactions,
-    avgLaborCostPct: laborCount === 0 ? 0 : laborSum / laborCount,
-    activeExceptions,
-  };
-}
-
 function buildKpiDelta(
   recent: number,
   pop: number | null,
@@ -276,61 +76,10 @@ function buildKpiDelta(
   };
 }
 
-function computeKpiDeltas(
-  metricsItems: StoreMetricItem[],
-  anomalyItems: AnomalyItem[],
-  periods: DashboardPeriods | null,
-): KPIDeltas {
-  const empty: KPIDeltaInfo = {
-    recent: 0,
-    pop: null,
-    yoy: null,
-    popDelta: null,
-    yoyDelta: null,
-  };
-  if (!periods) {
-    return {
-      totalSales: empty,
-      totalTransactions: empty,
-      activeExceptions: empty,
-      avgLaborCostPct: empty,
-    };
-  }
+const NO_DELTA: KPIDeltaInfo = { recent: 0, pop: null, yoy: null, popDelta: null, yoyDelta: null };
 
-  const recentAgg = aggregatePeriod(metricsItems, anomalyItems, periods.recent);
-  const popAgg = periods.pop ? aggregatePeriod(metricsItems, anomalyItems, periods.pop) : null;
-  const yoyAgg = periods.yoy ? aggregatePeriod(metricsItems, anomalyItems, periods.yoy) : null;
-
-  return {
-    totalSales: buildKpiDelta(
-      recentAgg.totalSales,
-      popAgg?.totalSales ?? null,
-      yoyAgg?.totalSales ?? null,
-    ),
-    totalTransactions: buildKpiDelta(
-      recentAgg.totalTransactions,
-      popAgg?.totalTransactions ?? null,
-      yoyAgg?.totalTransactions ?? null,
-    ),
-    activeExceptions: buildKpiDelta(
-      recentAgg.activeExceptions,
-      popAgg?.activeExceptions ?? null,
-      yoyAgg?.activeExceptions ?? null,
-    ),
-    avgLaborCostPct: buildKpiDelta(
-      recentAgg.avgLaborCostPct,
-      popAgg?.avgLaborCostPct ?? null,
-      yoyAgg?.avgLaborCostPct ?? null,
-    ),
-  };
-}
-
-/**
- * Maps the API's /summary/dashboard response onto the view model. The
- * API computes every aggregate with the rules shapeDashboardData uses,
- * so on the frozen window both give the same figures.
- */
-export function shapeDashboardSummary(summary: DashboardSummaryPayload): DashboardView {
+/** Maps the API's /summary/dashboard response, or its snapshot, onto the view model. */
+export function shapeDashboardSummary(summary: SummaryBody<DashboardSummaryPayload>): DashboardView {
   const periodsPayload = summary.periods;
   const periods: DashboardPeriods | null = periodsPayload
     ? {
@@ -340,7 +89,7 @@ export function shapeDashboardSummary(summary: DashboardSummaryPayload): Dashboa
       }
     : null;
 
-  // A period with no labor values averages to 0 offline; the API sends null.
+  // A period with no labor values has a null average; the page shows 0.
   const labor = (p: SummaryPeriodKpis | null) =>
     p === null ? null : (p.avg_labor_cost_pct ?? 0);
   const kpiDeltas: KPIDeltas = periodsPayload
@@ -366,7 +115,12 @@ export function shapeDashboardSummary(summary: DashboardSummaryPayload): Dashboa
           labor(periodsPayload.yoy),
         ),
       }
-    : computeKpiDeltas([], [], null);
+    : {
+        totalSales: NO_DELTA,
+        totalTransactions: NO_DELTA,
+        activeExceptions: NO_DELTA,
+        avgLaborCostPct: NO_DELTA,
+      };
 
   return {
     totalSales: summary.totals.total_sales,
@@ -400,20 +154,11 @@ export async function fetchDashboardData(): Promise<DashboardData> {
       const summary = await fetchUpstreamJson<DashboardSummaryPayload>("/summary/dashboard", budget, {
         validate: validateDashboardSummary,
       });
-      return { ...shapeDashboardSummary(summary), freshness: freshnessFromApi(summary.freshness) };
+      return { ...shapeDashboardSummary(summary), freshness: summaryFreshness(summary) };
     },
-    offline: async (freshness) => {
-      const [anomaliesMod, storeMetricsMod, dimStoresMod] = await Promise.all([
-        import("@/fixtures/anomalies.json"),
-        import("@/fixtures/store-metrics.json"),
-        import("@/fixtures/dim-stores.json"),
-      ]);
-      const view = shapeDashboardData(
-        anomaliesMod.default as unknown as AnomaliesRaw,
-        storeMetricsMod.default as unknown as StoreMetricsRaw,
-        dimStoresMod.default as unknown as DimStoreRaw[],
-      );
-      return { ...view, freshness };
-    },
+    offline: async (freshness) => ({
+      ...shapeDashboardSummary(await loadDashboardSnapshot()),
+      freshness,
+    }),
   });
 }

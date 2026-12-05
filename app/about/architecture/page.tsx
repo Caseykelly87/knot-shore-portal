@@ -28,7 +28,7 @@ graph LR
 
   subgraph Portal["Portal"]
     PORTAL[knot-shore-portal]
-    PORTAL_FX[fixtures/<br/>captured API responses]
+    PORTAL_FX[fixtures/api-snapshots/<br/>captured summary responses]
     PORTAL --> PORTAL_FX
   end
 
@@ -73,8 +73,8 @@ export default function ArchitecturePage() {
           the flags by severity and rule; store and department drilldowns answer the follow-up
           question. Four repositories form the pipeline (sim engine, ETL, API, portal) and a
           fifth runs them together. They communicate through files and HTTP: CSV from the sim,
-          parquet and one JSON report from the ETL, JSON over HTTP from the API, and captured
-          JSON in the portal for offline mode. The public site runs a daily, database-backed
+          parquet and one JSON report from the ETL, JSON over HTTP from the API, and the
+          API&apos;s summary responses captured as JSON in the portal for offline mode. The public site runs a daily, database-backed
           version of the same pipeline (see{" "}
           <a href="#live-pipeline" className="underline hover:text-foreground">
             The live pipeline
@@ -167,9 +167,12 @@ export default function ArchitecturePage() {
           <code className={code}>data/processed/canonical/</code> and the API&apos;s{" "}
           <code className={code}>app/fixtures/</code>. The API pins their SHA-256 values in a
           test, and the orchestration repo checks the two copies match. The portal does not hold
-          parquet: its <code className={code}>fixtures/</code> are JSON responses captured from
-          the API in-process, except <code className={code}>health.json</code>, which is written
-          by hand. Each repo carries its own copy so it can be cloned and run alone.
+          parquet: its <code className={code}>fixtures/api-snapshots/</code> are the API&apos;s{" "}
+          <code className={code}>/summary/*</code> responses, written with a manifest of
+          SHA-256s by the API&apos;s own export script, and they are all its pages read
+          offline. Its other <code className={code}>fixtures/</code> are row responses captured
+          for the <code className={code}>/api/*</code> proxy routes, except{" "}
+          <code className={code}>health.json</code>, which is written by hand. Each repo carries its own copy so it can be cloned and run alone.
         </p>
       </section>
 
@@ -227,8 +230,8 @@ export default function ArchitecturePage() {
                 <code className={code}>/departments</code> and{" "}
                 <code className={code}>/departments/[id]</code>, exception triage at{" "}
                 <code className={code}>/exceptions</code>, and these about pages. Server
-                components fetch and shape data; client components draw the charts. It runs
-                offline against captured fixtures or online against the API.
+                components fetch the API&apos;s figures and map them; client components draw the
+                charts. It runs offline against captured API responses or online against the API.
               </>
             }
           />
@@ -271,10 +274,10 @@ export default function ArchitecturePage() {
       <section className="space-y-4" id="modes">
         <h2 className="text-2xl font-semibold tracking-tight">Operational modes</h2>
         <p>
-          The portal switches on <code className={code}>API_MODE</code>: offline imports its
-          captured JSON, online reads the API&apos;s summary endpoints and caches the pages until
-          they are revalidated. If the API cannot be reached, a page is built from the captured
-          JSON and says so on the page (see{" "}
+          The portal switches on <code className={code}>API_MODE</code>: offline imports the
+          API&apos;s captured summary responses, online reads the API&apos;s summary endpoints and
+          caches the pages until they are revalidated. If the API cannot be reached, a page is
+          built from the captured responses and says so on the page (see{" "}
           <Link
             href="/about/operations#fallback-visibility"
             className="underline hover:text-foreground"
@@ -282,7 +285,12 @@ export default function ArchitecturePage() {
             Fallback visibility
           </Link>
           ). The API serves its database when one is configured and has data, and its bundled
-          files otherwise, and every summary it returns names its source. The two choices are
+          files otherwise, and every summary it returns names its source. In database mode a
+          summary is one statement against a dbt mart, or the same figures from the landing
+          tables while the mart is missing or behind; the answer&apos;s{" "}
+          <code className={code}>served_from</code> says which, and the portal passes it on in a
+          page attribute and in <code className={code}>/api/health</code> for the platform&apos;s
+          checks. The two choices are
           independent: an online portal can talk to an API that is serving files, and its pages
           then say &quot;API fixtures&quot;.
         </p>
@@ -323,7 +331,7 @@ export default function ArchitecturePage() {
             page shows its source, data-through date and a stale badge, judged each time the page
             is rendered (at least hourly), when the data is more than two days behind. If the API
             cannot be reached, cached pages keep being served; a page that has to be rendered
-            then uses the bundled fixtures, says so, and is rendered from the API again within
+            then uses the captured responses, says so, and is rendered from the API again within
             the hour.
           </li>
         </ul>
@@ -352,10 +360,13 @@ export default function ArchitecturePage() {
           <li>
             <strong>The canonical is regenerated by hand.</strong> The sequence is: sim
             backfill, ETL build, copy the five files into the API and update its hash pins, then
-            regenerate the portal fixtures with{" "}
+            export the summary snapshots into the portal with the API&apos;s{" "}
+            <code className={code}>scripts/export_summary_snapshots.py</code> and regenerate the
+            row fixtures with{" "}
             <code className={code}>scripts/regenerate_offline_fixtures.py</code>. The API&apos;s hash
-            test fails on a stale copy of the five files. The portal&apos;s contract test checks that
-            its captured fixtures agree with each other, not that they match the API. The cautionary tale is{" "}
+            test fails on a stale copy of the five files. The portal checks its snapshots against
+            their manifest; whether the manifest matches the API is checked where both are
+            present, by the export script&apos;s <code className={code}>--check</code>. The cautionary tale is{" "}
             <Link
               href="/about/lessons#the-off-by-one-in-the-canonical-backfill-default"
               className="underline hover:text-foreground"
@@ -380,8 +391,9 @@ export default function ArchitecturePage() {
           every bug fix, and I won&apos;t claim the test always came first. The tests that
           matter most are the cross-boundary ones: the ETL reads a real sim output contract,
           re-running detection must equal the committed flags, the API pins the canonical
-          hashes and the constants it copies from the ETL, and the portal runs its shapers over
-          the captured fixtures and checks them against the API&apos;s own aggregates.
+          hashes and the constants it copies from the ETL and checks its marts, landing tables
+          and files give the same answers, and the portal checks its captured responses against
+          their manifest and its payload types against the API&apos;s OpenAPI document.
         </p>
         <p>
           Integrity canaries, values that only change when the data does: the API&apos;s{" "}

@@ -71,6 +71,15 @@ describe("/api/health", () => {
       expect(body.grocery_pipeline.reason).toBe("not_configured");
     });
 
+    it("says the summaries come from bundled files, with no marts to report", async () => {
+      vi.stubEnv("API_MODE", "offline");
+      const res = await healthGET(new NextRequest("http://localhost/api/health"));
+      const body = await res.json();
+
+      expect(body.grocery_pipeline.served_from).toBe("fixture");
+      expect(body.grocery_pipeline.marts).toBeNull();
+    });
+
     it("does not report the macro pipeline as a failure, since the portal never reads it", async () => {
       vi.stubEnv("API_MODE", "offline");
       const res = await healthGET(new NextRequest("http://localhost/api/health"));
@@ -133,6 +142,21 @@ describe("/api/health", () => {
 
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual(mixedUpstream);
+    });
+
+    it("relays which part of the API serves the summaries, and each mart's state", async () => {
+      const marts = {
+        dashboard_summary: { readable: true, current: true, data_through: "2026-12-02" },
+        store_day: { readable: true, current: false, data_through: "2026-12-01" },
+      };
+      stubUpstream({
+        ...mixedUpstream,
+        grocery_pipeline: { ...mixedUpstream.grocery_pipeline, served_from: "landing", marts },
+      });
+      const body = await (await healthGET(new NextRequest("http://localhost/api/health"))).json();
+
+      expect(body.grocery_pipeline.served_from).toBe("landing");
+      expect(body.grocery_pipeline.marts).toEqual(marts);
     });
 
     it("keeps the upstream 503 when a grocery file cannot be read", async () => {

@@ -17,6 +17,7 @@
  *   it runs offline or because the upstream failed during this render.
  */
 
+import type { ApiFreshness, ServedFrom } from "@/lib/api-types";
 import { UpstreamError } from "@/lib/upstream";
 
 export type DataSourceKind = "database" | "api-fixture" | "portal-fixture";
@@ -34,22 +35,17 @@ export interface PageFreshness {
   stale: boolean;
   /** Set only for "portal-fixture": why the portal used its fixtures. */
   portalReason: PortalFixtureReason | null;
+  /**
+   * Which part of the API answered a summary: its mart, its landing
+   * tables or its bundled files. For operations checks only, never shown;
+   * absent when the API did not say (an older release) or the page was
+   * built from the portal's fixtures.
+   */
+  servedFrom?: ServedFrom;
 }
 
 /** The freshness block every /summary/* response carries. */
-export interface ApiFreshness {
-  source: "database" | "fixture";
-  reason: string | null;
-  data_through: string | null;
-  last_run: {
-    run_id: number;
-    status: string;
-    started_at: string;
-    finished_at: string | null;
-  } | null;
-  stale: boolean;
-  as_of: string;
-}
+export type { ApiFreshness } from "@/lib/api-types";
 
 /** Days of delay after which data counts as stale, as in the API. */
 export const STALE_AFTER_DAYS = 2;
@@ -98,6 +94,23 @@ export function freshnessFromApi(block: unknown, today: string = chicagoToday())
     stale: b.source === "database" && (b.stale === true || behind),
     portalReason: null,
   };
+}
+
+const SERVED_FROM: readonly ServedFrom[] = ["mart", "landing", "fixture"];
+
+/**
+ * The page freshness of a /summary/* answer: its freshness block, read
+ * by freshnessFromApi, and its served_from when the API sent a value the
+ * portal knows. served_from is optional, so an answer without it is
+ * still valid.
+ */
+export function summaryFreshness(
+  summary: { freshness: unknown; served_from?: unknown },
+  today: string = chicagoToday(),
+): PageFreshness {
+  const freshness = freshnessFromApi(summary.freshness, today);
+  const servedFrom = SERVED_FROM.find((value) => value === summary.served_from);
+  return servedFrom ? { ...freshness, servedFrom } : freshness;
 }
 
 export function portalFixtureFreshness(
