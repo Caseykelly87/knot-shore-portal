@@ -21,12 +21,17 @@
  *
  * The api caps page size at 200 per call, so paginated endpoints loop
  * with offset until the full population is gathered, then a single
- * envelope is written with items containing every row.
+ * envelope is written with items containing every row. store-metrics and
+ * department-metrics are then trimmed to the last ROW_FIXTURE_WINDOW_DAYS
+ * calendar days (counted back from the newest row) because their full
+ * captures are over 1 MB, and the portal loads no fixture that large. The
+ * routes state the window in the X-Fixture-Window header.
  */
 
 import { writeFileSync } from "fs";
 import { resolve } from "path";
 
+import { ROW_FIXTURE_WINDOW_DAYS, trimToLastDays } from "../lib/fixture-window";
 import { logger } from "../lib/logger";
 
 const BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8000";
@@ -39,6 +44,8 @@ interface CaptureSpec {
   url: string;
   filename: string;
   shape: Shape;
+  // Keep only the last ROW_FIXTURE_WINDOW_DAYS days of a paginated capture.
+  trimToWindow?: boolean;
 }
 
 interface PaginatedEnvelope {
@@ -49,8 +56,8 @@ interface PaginatedEnvelope {
 }
 
 const TARGETS: CaptureSpec[] = [
-  // store-metrics — full 2024+2025 canonical, paginated.
-  { url: "/store-metrics", filename: "store-metrics.json", shape: "paginated" },
+  // store-metrics: paged through at the full 2024+2025 canonical, then trimmed.
+  { url: "/store-metrics", filename: "store-metrics.json", shape: "paginated", trimToWindow: true },
 
   // anomalies — full 2024+2025 canonical, paginated.
   { url: "/anomalies", filename: "anomalies.json", shape: "paginated" },
@@ -62,8 +69,13 @@ const TARGETS: CaptureSpec[] = [
     shape: "single",
   },
 
-  // department-metrics — full 2024+2025 canonical, paginated.
-  { url: "/department-metrics", filename: "department-metrics.json", shape: "paginated" },
+  // department-metrics: as store-metrics.
+  {
+    url: "/department-metrics",
+    filename: "department-metrics.json",
+    shape: "paginated",
+    trimToWindow: true,
+  },
 
   // dim-stores — flat array of 8 store rows, no envelope.
   { url: "/dim-stores", filename: "dim-stores.json", shape: "array" },
@@ -102,6 +114,11 @@ async function capturePaginated(baseUrl: string, path: string): Promise<Paginate
   return { total, limit: items.length, offset: 0, items };
 }
 
+function trimEnvelope(full: PaginatedEnvelope): PaginatedEnvelope {
+  const items = trimToLastDays(full.items as { date: string }[], ROW_FIXTURE_WINDOW_DAYS);
+  return { total: items.length, limit: items.length, offset: 0, items };
+}
+
 async function captureSingle(baseUrl: string, path: string): Promise<unknown> {
   const res = await fetch(`${baseUrl}${path}`);
   if (!res.ok && res.status !== 503) {
@@ -123,13 +140,16 @@ async function main() {
 
     let body: unknown;
     if (t.shape === "paginated") {
-      body = await capturePaginated(BASE_URL, t.url);
+      const full = await capturePaginated(BASE_URL, t.url);
+      body = t.trimToWindow ? trimEnvelope(full) : full;
     } else {
       body = await captureSingle(BASE_URL, t.url);
     }
 
     const outPath = resolve(FIXTURES_DIR, t.filename);
-    writeFileSync(outPath, JSON.stringify(body, null, 2) + "\n");
+    // The trimmed row fixtures are written without indentation: indented,
+    // the department rows alone are over 1 MB.
+    writeFileSync(outPath, JSON.stringify(body, null, t.trimToWindow ? undefined : 2) + "\n");
     captured += 1;
 
     const itemCount =

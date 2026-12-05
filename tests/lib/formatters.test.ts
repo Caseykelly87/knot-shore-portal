@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
 
-import storeMetricsFixture from "@/fixtures/store-metrics.json";
+import manifest from "@/fixtures/api-snapshots/manifest.json";
 import { countWord, formatMonthRange } from "@/lib/formatters";
 
 describe("formatMonthRange", () => {
-  it("labels the canonical store-metrics window from its own first and last dates", () => {
-    const dates = storeMetricsFixture.items.map((i) => i.date).sort();
-    expect(formatMonthRange(dates[0], dates[dates.length - 1])).toBe("Jan 2024 to Dec 2025");
+  it("labels the canonical window from the snapshots' own first and last dates", () => {
+    const { start, end } = manifest.data_window;
+    expect(formatMonthRange(start, end)).toBe("Jan 2024 to Dec 2025");
   });
 
   it("follows the data when the window changes", () => {

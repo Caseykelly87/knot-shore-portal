@@ -1,9 +1,12 @@
 /**
  * Offline answers for the paginated /api/* routes.
  *
- * In offline mode the routes read a bundled fixture that holds the whole
- * canonical window. They apply the same query parameters as the API and
- * return the same envelope ({ total, limit, offset, items }), so a client
+ * In offline mode the routes read a bundled fixture: the whole canonical
+ * window for anomalies, the last 90 days of it for store-metrics and
+ * department-metrics (lib/fixture-window.ts), whose routes say so in the
+ * X-Fixture-Window header. They apply the same query parameters as the API
+ * to those rows and return the same envelope ({ total, limit, offset,
+ * items }), with a total that counts the rows the fixture holds, so a client
  * written against the API behaves the same against the demo build.
  *
  * Rules mirrored from the API:

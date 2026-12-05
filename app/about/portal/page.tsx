@@ -406,7 +406,14 @@ export default function PortalPage() {
           portal-side route handlers that switch between offline (the captured row
           responses, paged and filtered the way the API does) and online (upstream proxy) based on{" "}
           <code className="bg-muted px-1 rounded">API_MODE</code>. They serve external
-          callers; the pages do not use them.{" "}
+          callers; the pages do not use them. No bundled fixture is over 1 MB, so the offline{" "}
+          <code className="bg-muted px-1 rounded">/api/store-metrics</code> and{" "}
+          <code className="bg-muted px-1 rounded">/api/department-metrics</code> hold only
+          the last 90 days of the 2024 to 2025 window (2025-10-03 to 2025-12-31: 720 store-day
+          rows and 7,193 department rows). Their totals count those rows, and every answer
+          from the fixture, offline or as the fallback, says so in an{" "}
+          <code className="bg-muted px-1 rounded">X-Fixture-Window</code> header. A script
+          regenerates them from the API&apos;s canonical files.{" "}
           <code className="bg-muted px-1 rounded">app/api/revalidate/route.ts</code> is the
           one route that writes: it clears the data cache tag.
         </p>

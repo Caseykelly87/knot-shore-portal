@@ -43,6 +43,10 @@ export interface ProxyRouteConfig<T> {
   // fallback. Used by the paginated routes so both honour limit, offset
   // and the filters.
   offlineResponse?: (params: URLSearchParams) => { status: number; body: unknown };
+  // Headers describing the fixture, set whenever the answer comes from it
+  // (offline mode and the online fallback), never on an upstream answer.
+  // Used by the routes whose fixture covers only part of the data window.
+  fixtureHeaders?: () => Record<string, string>;
 }
 
 // Canonical UUID format (8-4-4-4-12 lowercase hex). Incoming
@@ -63,8 +67,22 @@ function validateRequestId(value: string | null): string {
 export function makeProxyRoute<T>(
   config: ProxyRouteConfig<T>,
 ): (req: NextRequest) => Promise<NextResponse> {
-  const { path, upstreamPath, loadFixture, onUpstreamFailure, transformUpstream, offlineResponse } =
-    config;
+  const {
+    path,
+    upstreamPath,
+    loadFixture,
+    onUpstreamFailure,
+    transformUpstream,
+    offlineResponse,
+    fixtureHeaders,
+  } = config;
+
+  const setFixtureHeaders = (response: NextResponse) => {
+    if (!fixtureHeaders) return;
+    for (const [name, value] of Object.entries(fixtureHeaders())) {
+      response.headers.set(name, value);
+    }
+  };
 
   return async function GET(req: NextRequest): Promise<NextResponse> {
     const requestId = validateRequestId(req.headers.get("x-request-id"));
@@ -82,6 +100,7 @@ export function makeProxyRoute<T>(
       } else {
         response = NextResponse.json(loadFixture());
       }
+      setFixtureHeaders(response);
     } else {
       const upstream = `${getUpstreamBaseUrl()}${upstreamPath}${req.nextUrl.search}`;
       try {
@@ -122,6 +141,7 @@ export function makeProxyRoute<T>(
             response = NextResponse.json(loadFixture());
           }
           response.headers.set("X-Data-Source", "fallback");
+          setFixtureHeaders(response);
         }
       }
     }

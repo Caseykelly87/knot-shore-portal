@@ -8,7 +8,8 @@ two sets:
 - `fixtures/api-snapshots/`: the `/summary/*` responses the pages show
   offline and after a fallback, with a manifest of SHA-256s.
 - `fixtures/*.json`: the row and reference responses the `/api/*` proxy
-  routes serve offline and as their fallback. No page reads them.
+  routes serve offline and as their fallback. No page reads them. None is
+  over 1 MB; store-metrics and department-metrics hold the last 90 days.
 
 ## Summary snapshots
 
@@ -62,11 +63,19 @@ Two scripts produce the same fixtures:
       pnpm tsx scripts/capture-fixtures.ts
 
 Paginated endpoints (store-metrics, anomalies, department-metrics) are
-captured at the full canonical window, with no `start_date`/`end_date`
-filter. The fixture is a transport format; downstream surfaces aggregate
-whatever rows it contains, so a windowed capture silently truncates them.
-`dashboard-summary` is the one deliberate exception, pinned to calendar
-2025 as a fixed KPI canary.
+paged through at the full canonical window, with no `start_date`/`end_date`
+filter. `anomalies` is written whole. `store-metrics` and
+`department-metrics` are then cut to the last 90 calendar days, counted
+back from the newest row, because the portal loads no fixture over 1 MB
+(the full department rows are 11.7 MB). The window length is
+`ROW_WINDOW_DAYS` in the Python script and `ROW_FIXTURE_WINDOW_DAYS` in
+`lib/fixture-window.ts` (a test keeps them equal); the dates come from the
+rows. The two trimmed files are written without indentation, since
+indented the department rows are 1.4 MB; the Python script exits non-zero
+when any fixture it wrote is over 1 MB. Nothing downstream may aggregate
+these two fixtures as if they were the whole window: no page reads them,
+and the routes say what they hold in `X-Fixture-Window`.
+`dashboard-summary` is pinned to calendar 2025 as a fixed KPI canary.
 
 `health.json` is not captured. The API's `/health` describes the API
 process (which files it found, whether its database answers), not the
@@ -85,7 +94,16 @@ window:
     python -c "import json; d=json.load(open('fixtures/department-metrics.json')); i=d['items']; dts=sorted({r['date'] for r in i}); print(len(i),'items',len(dts),'dates',dts[0],'..',dts[-1])"
 
 The canonical store and department windows are 731 unique dates from
-2024-01-01 to 2025-12-31: department-metrics has 58,421 rows (29 of them exact duplicates kept as injected anomalies),
-store-metrics 5,848. `anomalies` is sparse: 476 rows across 276 dates in
-the same span. A short window (for example 365 dates ending 2025-12-31)
-indicates a stale, windowed capture.
+2024-01-01 to 2025-12-31 (department-metrics has 58,421 rows, 29 of them
+exact duplicates kept as injected anomalies; store-metrics 5,848). The
+committed row fixtures hold the last 90 of those dates, 2025-10-03 to
+2025-12-31: department-metrics 7,193 rows (4 exact duplicates),
+store-metrics 720, with `total` and `limit` equal to the row count. Those
+are the figures the command above prints for department-metrics: 7193
+items, 90 dates. `anomalies` is sparse and whole: 476 rows across 276
+dates in the full span. A department-metrics fixture with more than 90
+dates, or one over 1 MB, was not trimmed; one with fewer than 90 dates
+ending before the canonical's last date is a stale capture.
+
+Rerunning the script against the same API commit reproduces the committed
+files byte for byte (`git status` shows no change).

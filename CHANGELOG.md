@@ -7,6 +7,23 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The OpenAPI copy and generated types follow the API's `/health`, which adds
+  `recent_runs`, `on_target` and `target_data_through` to the grocery pipeline.
+  Online, `/api/health` relays them as sent. The offline `fixtures/health.json`
+  has an empty `recent_runs`, a `null` `on_target`, and `target_data_through`
+  2025-12-31, the end of the frozen window.
+
+- Offline `/api/store-metrics` and `/api/department-metrics`, and their online
+  fallback, answer from fixtures trimmed to the last 90 days of the frozen
+  window (2025-10-03 to 2025-12-31): 720 store-day rows and 7,193 department
+  rows, down from 5,848 and 58,421 (the department fixture was 11.7 MB, now
+  0.97 MB). `total` counts the rows the fixture holds, paging and filters are
+  unchanged, and the window is stated in an `X-Fixture-Window` response header
+  (`2025-10-03/2025-12-31`, read from the rows). `scripts/regenerate_offline_fixtures.py`
+  and `scripts/capture-fixtures.ts` write the trimmed files, and the Python
+  script fails when a fixture it wrote is over 1 MB. `anomalies.json` is still
+  whole.
+
 - Offline mode, and a page that falls back because the API failed, show the
   API's own figures: each page maps the API's `/summary/*` response for the
   frozen 2024 to 2025 window, captured in `fixtures/api-snapshots` by the API's
@@ -111,6 +128,8 @@ All notable changes to this project are recorded here. The format follows
   margin instead of a bare "Actual" value.
 
 ### Added
+
+- `tests/lib/fixture-size.test.ts`: no file under `fixtures/` may be over 1 MB.
 
 - Each data page's freshness line carries the API's `served_from` (`mart`,
   `landing` or `fixture`) in a `data-served-from` attribute for acceptance
