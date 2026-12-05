@@ -149,10 +149,10 @@ The `/api/*` proxy routes keep their behaviour for external callers: they relay 
 `/api/health` has the API's `/health` shape:
 
 - an overall `status`;
-- `grocery_pipeline`, with a `mode` (`database`, or `live`, `fixture` or `mixed` when the API serves files), the `reason` it is not on its database, `data_through`, the `last_run`, a `stale` flag, under `datasets` the source, readability and latest date of each of the five grocery data sets, `served_from` (`mart` only when every mart is current, else `landing` or `fixture`) and under `marts` each mart's state (`null` in file mode);
+- `grocery_pipeline`, with a `mode` (`database`, or `live`, `fixture` or `mixed` when the API serves files), the `reason` it is not on its database, `data_through`, the `last_run`, a `stale` flag, under `datasets` the source, readability and latest date of each of the five grocery data sets, `served_from` (`mart` only when every mart is current, else `landing` or `fixture`) and under `marts` each mart's state (`null` in file mode), `recent_runs` (the last seven pipeline runs, newest first, empty in file mode), `target_data_through` (the date the data should have reached) and `on_target` (whether it has, `null` in file mode);
 - `macro_pipeline`, with a status, a reason and the last refresh.
 
-In online mode it relays the API's body with any `*_path` field removed. In offline mode it serves `fixtures/health.json`, which is written by hand: all five data sets come from fixtures, are readable and run through 2025-12-31 where they have dates, the summaries are served from `fixture` with no marts, and the macro pipeline is `not_configured` because the portal never reads macro data. The body never contains a filesystem path; `tests/api/health.test.ts` checks that.
+In online mode it relays the API's body with any `*_path` field removed. In offline mode it serves `fixtures/health.json`, which is written by hand: all five data sets come from fixtures, are readable and run through 2025-12-31 where they have dates, the summaries are served from `fixture` with no marts, `recent_runs` is empty, `on_target` is `null` and `target_data_through` is the end of the frozen window, 2025-12-31 (not worked out from the clock), and the macro pipeline is `not_configured` because the portal never reads macro data. The body never contains a filesystem path; `tests/api/health.test.ts` checks that.
 
 ## Refreshing the fixtures
 

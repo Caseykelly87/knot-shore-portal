@@ -7,6 +7,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The OpenAPI copy and generated types follow the API's `/health`, which adds
+  `recent_runs`, `on_target` and `target_data_through` to the grocery pipeline.
+  Online, `/api/health` relays them as sent. The offline `fixtures/health.json`
+  has an empty `recent_runs`, a `null` `on_target`, and `target_data_through`
+  2025-12-31, the end of the frozen window.
+
 - Offline `/api/store-metrics` and `/api/department-metrics`, and their online
   fallback, answer from fixtures trimmed to the last 90 days of the frozen
   window (2025-10-03 to 2025-12-31): 720 store-day rows and 7,193 department
