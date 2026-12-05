@@ -152,6 +152,17 @@ export interface paths {
          *     back to the landing tables, "fixture" for the files (marts is then
          *     null). A mart that cannot be read does not change any status.
          *
+         *     recent_runs lists the last seven ops.pipeline_runs rows, newest
+         *     first (run_id, status, macro_status, trigger, started_at,
+         *     finished_at, duration_seconds, rows_store, rows_department,
+         *     rows_flags; times in UTC). trigger is null for a run started
+         *     without one and while the database lacks the column; the list is
+         *     empty for the files or when the run log cannot be read.
+         *     target_data_through is the date the data should reach now:
+         *     yesterday in America/Chicago once 09:00 there has passed, the day
+         *     before yesterday until then. on_target says whether data_through
+         *     has reached it (null for the files). Neither changes any status.
+         *
          *     macro_pipeline: "healthy", "unavailable" (database configured but not
          *     answering; overall status "degraded", still 200) or "not_configured"
          *     (no database settings; overall status unaffected). last_refresh is
@@ -994,8 +1005,18 @@ export interface components {
              * @enum {string}
              */
             mode: "database" | "live" | "fixture" | "mixed";
+            /**
+             * On Target
+             * @description Whether data_through has reached target_data_through. Null when the files are served.
+             */
+            on_target: boolean | null;
             /** Reason */
             reason: ("not_configured" | "unreachable" | "error" | "empty") | null;
+            /**
+             * Recent Runs
+             * @description The last seven rows of ops.pipeline_runs, newest first; empty when the files are served or the run log cannot be read.
+             */
+            recent_runs: components["schemas"]["RecentRun"][];
             /**
              * Served From
              * @description What answered: 'mart' (the ETL's serving mart, the normal case in database mode), 'landing' (the same figures computed from the landing tables, because the mart is missing, unreadable or behind the latest load) or 'fixture' (the bundled files).
@@ -1009,6 +1030,12 @@ export interface components {
              * @enum {string}
              */
             status: "healthy" | "unavailable";
+            /**
+             * Target Data Through
+             * Format: date
+             * @description The date the data should reach now: yesterday in America/Chicago once 09:00 there has passed, the day before yesterday until then.
+             */
+            target_data_through: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1211,6 +1238,38 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
+        };
+        /** RecentRun */
+        RecentRun: {
+            /**
+             * Duration Seconds
+             * @description Seconds from start to finish; null while the run has not finished.
+             */
+            duration_seconds: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Macro Status */
+            macro_status: string | null;
+            /** Rows Department */
+            rows_department: number | null;
+            /** Rows Flags */
+            rows_flags: number | null;
+            /** Rows Store */
+            rows_store: number | null;
+            /** Run Id */
+            run_id: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /**
+             * Trigger
+             * @description What started the run (for example schedule or cloud-scheduler). Null for runs started without one and while the ETL's database lacks the column.
+             */
+            trigger: string | null;
         };
         /**
          * ScopeOut
