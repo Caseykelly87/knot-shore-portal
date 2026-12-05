@@ -1,0 +1,86 @@
+import { describe, it, expect } from "vitest";
+
+import {
+  FIXTURE_WINDOW_HEADER,
+  dateRange,
+  fixtureWindowValue,
+  trimToLastDays,
+} from "@/lib/fixture-window";
+
+const rows = (...dates: string[]) => dates.map((date, i) => ({ date, n: i }));
+
+describe("dateRange", () => {
+  it("returns the first and last date whatever the row order", () => {
+    expect(dateRange(rows("2025-03-02", "2025-01-15", "2025-03-09"))).toEqual({
+      start: "2025-01-15",
+      end: "2025-03-09",
+    });
+  });
+
+  it("is null for no rows", () => {
+    expect(dateRange([])).toBeNull();
+  });
+});
+
+describe("trimToLastDays", () => {
+  it("keeps the last N calendar days counted back from the newest row, inclusive", () => {
+    const input = rows("2025-12-29", "2025-12-30", "2025-12-31", "2025-12-31");
+    expect(trimToLastDays(input, 2).map((r) => r.date)).toEqual([
+      "2025-12-30",
+      "2025-12-31",
+      "2025-12-31",
+    ]);
+  });
+
+  it("counts calendar days, so a gap in the data does not widen the window", () => {
+    const input = rows("2025-12-01", "2025-12-20", "2025-12-31");
+    expect(trimToLastDays(input, 30).map((r) => r.date)).toEqual(["2025-12-20", "2025-12-31"]);
+  });
+
+  it("crosses a month and a year boundary", () => {
+    const input = rows("2024-12-31", "2025-01-01", "2025-01-02");
+    expect(trimToLastDays(input, 3).map((r) => r.date)).toEqual([
+      "2024-12-31",
+      "2025-01-01",
+      "2025-01-02",
+    ]);
+    expect(trimToLastDays(input, 2).map((r) => r.date)).toEqual(["2025-01-01", "2025-01-02"]);
+  });
+
+  it("keeps row order and duplicates", () => {
+    const input = rows("2025-02-01", "2025-02-02", "2025-02-02");
+    expect(trimToLastDays(input, 1)).toEqual([input[1], input[2]]);
+  });
+
+  it("returns every row when the data is shorter than the window", () => {
+    const input = rows("2025-02-01", "2025-02-02");
+    expect(trimToLastDays(input, 90)).toEqual(input);
+  });
+
+  it("is empty for no rows", () => {
+    expect(trimToLastDays([], 90)).toEqual([]);
+  });
+
+  it("rejects a window that is not a positive whole number of days", () => {
+    expect(() => trimToLastDays(rows("2025-02-01"), 0)).toThrow(RangeError);
+    expect(() => trimToLastDays(rows("2025-02-01"), 1.5)).toThrow(RangeError);
+  });
+});
+
+describe("fixtureWindowValue", () => {
+  it("states the window as start/end dates", () => {
+    expect(fixtureWindowValue(rows("2025-10-03", "2025-12-31"))).toBe("2025-10-03/2025-12-31");
+  });
+
+  it("is derived from the rows each time they change", () => {
+    expect(fixtureWindowValue(rows("2025-01-01", "2025-01-31"))).toBe("2025-01-01/2025-01-31");
+  });
+
+  it("says unknown for no rows", () => {
+    expect(fixtureWindowValue([])).toBe("none");
+  });
+
+  it("names the response header the routes set", () => {
+    expect(FIXTURE_WINDOW_HEADER).toBe("X-Fixture-Window");
+  });
+});
