@@ -44,7 +44,7 @@ describe("store-metrics route handler", () => {
       offset: 0,
       items: fixture.items.slice(0, 50),
     });
-    expect(data.total).toBe(720);
+    expect(data.total).toBe(fixture.items.length);
     expect(res.headers.get("X-Data-Source")).toBeNull();
   });
 

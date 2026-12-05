@@ -2,6 +2,8 @@ import { readdirSync, statSync } from "fs";
 import { join, relative, resolve } from "path";
 import { describe, it, expect } from "vitest";
 
+import manifest from "@/fixtures/api-snapshots/manifest.json";
+
 // The app loads nothing under fixtures/ that is over 1 MB. A fixture that
 // grows past it (a regeneration against a wider window) must be trimmed
 // again, not shipped: it would be bundled into the route that imports it.
@@ -17,8 +19,8 @@ function filesUnder(dir: string): string[] {
 describe("fixtures folder", () => {
   const files = filesUnder(ROOT);
 
-  it("holds the files the routes and pages read", () => {
-    expect(files.length).toBeGreaterThan(20);
+  it("is the folder that holds every snapshot the manifest lists", () => {
+    expect(files.length).toBeGreaterThan(manifest.files.length);
   });
 
   it.each(files.map((f) => [relative(ROOT, f).replace(/\\/g, "/"), f]))(

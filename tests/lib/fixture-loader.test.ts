@@ -6,6 +6,9 @@ import {
   loadDashboardSummaryFixture,
   loadHealthFixture,
 } from "@/lib/fixture-loader";
+import { DEPARTMENT_IDS, STORE_IDS } from "@/lib/generated/chain-ids";
+import { ROW_FIXTURE_WINDOW_DAYS, dateRange } from "@/lib/fixture-window";
+import manifest from "@/fixtures/api-snapshots/manifest.json";
 
 /**
  * The bundled JSON fixtures, except health.json, are captured API
@@ -17,48 +20,63 @@ import {
 describe("fixture loaders", () => {
   it("loadStoreMetricsFixture serves the last 90 days of the canonical window", () => {
     const data = loadStoreMetricsFixture();
-    // 8 stores x the last 90 days (2025-10-03 to 2025-12-31) = 720
-    // store-day rows. Total and limit count the kept rows.
-    expect(data.items).toHaveLength(720);
-    expect(data.total).toBe(720);
-    expect(data.limit).toBe(720);
+    const range = dateRange(data.items)!;
+    // One row per store per day of the window. The stores are the chain's
+    // (the generated id list), the days are ROW_FIXTURE_WINDOW_DAYS ending on
+    // the snapshots' last date. Total and limit count the kept rows.
+    expect(range.end).toBe(manifest.data_window.end);
+    expect(data.items).toHaveLength(STORE_IDS.length * ROW_FIXTURE_WINDOW_DAYS);
+    expect(data.total).toBe(data.items.length);
+    expect(data.limit).toBe(data.items.length);
     expect(data.offset).toBe(0);
-    expect(new Set(data.items.map((r) => r.store_id)).size).toBe(8);
-    // Store 1 on the first day of the window: the anchor row, read from
-    // the canonical store_daily_metrics parquet in the API repo.
+    expect(new Set(data.items.map((r) => r.store_id))).toEqual(new Set(STORE_IDS));
+    const perDay = new Map<string, number>();
+    for (const r of data.items) perDay.set(r.date, (perDay.get(r.date) ?? 0) + 1);
+    expect(Array.from(perDay.values()).every((n) => n === STORE_IDS.length)).toBe(true);
+    // The first store on the first day of the window: the anchor row, read
+    // from the canonical store_daily_metrics parquet in the API repo.
     expect(data.items[0]).toMatchObject({
-      date: "2025-10-03",
-      store_id: 1,
+      date: range.start,
+      store_id: STORE_IDS[0],
       total_sales: 115580.3,
       transaction_count: 2773,
       labor_cost_pct: 0.1158,
     });
   });
 
-  it("loadDepartmentMetricsFixture serves the same 90 days of department rows", () => {
+  it("loadDepartmentMetricsFixture serves the same days, stores and departments", () => {
     const data = loadDepartmentMetricsFixture();
-    // The canonical department rows dated 2025-10-03 or later: 7,193,
-    // including the 4 exact duplicates the simulator injects on purpose,
-    // which the API serves and the fixture keeps.
-    expect(data.items).toHaveLength(7193);
-    expect(data.total).toBe(7193);
-    expect(data.limit).toBe(7193);
+    const stores = loadStoreMetricsFixture().items;
+    // Counts follow the data: total and limit are the kept rows, the rows
+    // cover the store fixture's window, and every id is one of the chain's.
+    expect(data.total).toBe(data.items.length);
+    expect(data.limit).toBe(data.items.length);
+    expect(dateRange(data.items)).toEqual(dateRange(stores));
+    expect(new Set(data.items.map((r) => r.date)).size).toBe(ROW_FIXTURE_WINDOW_DAYS);
+    expect(data.items.every((r) => STORE_IDS.includes(r.store_id))).toBe(true);
+    expect(data.items.every((r) => DEPARTMENT_IDS.includes(r.department_id))).toBe(true);
+    // Rows sharing a date, store and department are exact copies: the
+    // simulator injects duplicates on purpose, and the API serves and the
+    // fixture keeps them whole.
+    const byKey = new Map<string, string>();
+    for (const r of data.items) {
+      const key = `${r.date}|${r.store_id}|${r.department_id}`;
+      const body = JSON.stringify(r);
+      expect(byKey.get(key) ?? body).toBe(body);
+      byKey.set(key, body);
+    }
+    expect(data.items.length).toBeGreaterThan(byKey.size);
+    // The first department row of the window, read from the canonical
+    // department_daily_metrics parquet in the API repo.
     expect(data.items[0]).toEqual({
-      date: "2025-10-03",
-      store_id: 1,
-      department_id: 1,
+      date: dateRange(stores)!.start,
+      store_id: STORE_IDS[0],
+      department_id: DEPARTMENT_IDS[0],
       net_sales: 12862.11,
       transactions: 306,
       units_sold: 995,
       gross_margin_pct: 0.476,
     });
-    // Both trimmed fixtures end on the same day and start on the same day.
-    const stores = loadStoreMetricsFixture().items.map((r) => r.date);
-    const departments = data.items.map((r) => r.date);
-    expect([departments[0], departments[departments.length - 1]]).toEqual([
-      stores[0],
-      stores[stores.length - 1],
-    ]);
   });
 
   it("loadAnomaliesFixture serves the canonical anomaly-flags set", () => {
