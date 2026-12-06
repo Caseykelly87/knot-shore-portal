@@ -21,17 +21,19 @@
  *
  * The api caps page size at 200 per call, so paginated endpoints loop
  * with offset until the full population is gathered, then a single
- * envelope is written with items containing every row. store-metrics and
- * department-metrics are then trimmed to the last ROW_FIXTURE_WINDOW_DAYS
- * calendar days (counted back from the newest row) because their full
- * captures are over 1 MB, and the portal loads no fixture that large. The
- * routes state the window in the X-Fixture-Window header.
+ * envelope is written with items containing every row. store-metrics is
+ * then trimmed to the last ROW_FIXTURE_WINDOW_DAYS calendar days (counted
+ * back from the newest row) because the full captures are over 1 MB, and
+ * the portal loads no fixture that large. department-metrics is asked for
+ * that window alone (start_date and end_date), because the api refuses an
+ * offset past 100,000 and the whole department table is longer than
+ * that. The routes state the window in the X-Fixture-Window header.
  */
 
 import { writeFileSync } from "fs";
 import { resolve } from "path";
 
-import { ROW_FIXTURE_WINDOW_DAYS, trimToLastDays } from "../lib/fixture-window";
+import { ROW_FIXTURE_WINDOW_DAYS, dateRange, trimToLastDays } from "../lib/fixture-window";
 import { logger } from "../lib/logger";
 
 const BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8000";
@@ -46,6 +48,8 @@ interface CaptureSpec {
   shape: Shape;
   // Keep only the last ROW_FIXTURE_WINDOW_DAYS days of a paginated capture.
   trimToWindow?: boolean;
+  // Ask the api for the window of the rows captured before this one only.
+  inWindow?: boolean;
 }
 
 interface PaginatedEnvelope {
@@ -69,15 +73,16 @@ const TARGETS: CaptureSpec[] = [
     shape: "single",
   },
 
-  // department-metrics: as store-metrics.
+  // department-metrics: the store-metrics window only.
   {
     url: "/department-metrics",
     filename: "department-metrics.json",
     shape: "paginated",
     trimToWindow: true,
+    inWindow: true,
   },
 
-  // dim-stores — flat array of 8 store rows, no envelope.
+  // dim-stores: flat array of the open stores, no envelope.
   { url: "/dim-stores", filename: "dim-stores.json", shape: "array" },
 
   // detection-quality: recall/FPR measurement with the contract verdict.
@@ -130,6 +135,8 @@ async function captureSingle(baseUrl: string, path: string): Promise<unknown> {
 async function main() {
   logger.info({ event: "capture_started", base_url: BASE_URL }, "fixture capture started");
   let captured = 0;
+  // The window of the last trimmed capture, for the captures that ask for it.
+  let window: { start: string; end: string } | null = null;
 
   for (const t of TARGETS) {
     const start = Date.now();
@@ -140,8 +147,13 @@ async function main() {
 
     let body: unknown;
     if (t.shape === "paginated") {
-      const full = await capturePaginated(BASE_URL, t.url);
+      if (t.inWindow && window === null) {
+        throw new Error(`${t.url} is captured for the store-metrics window, which was not captured`);
+      }
+      const url = t.inWindow && window ? `${t.url}?start_date=${window.start}&end_date=${window.end}` : t.url;
+      const full = await capturePaginated(BASE_URL, url);
       body = t.trimToWindow ? trimEnvelope(full) : full;
+      if (t.trimToWindow) window = dateRange((body as PaginatedEnvelope).items as { date: string }[]);
     } else {
       body = await captureSingle(BASE_URL, t.url);
     }
