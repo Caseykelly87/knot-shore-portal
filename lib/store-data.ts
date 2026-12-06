@@ -43,9 +43,9 @@ export function periodLabelFor(year: number, first: string | null, last: string 
 export interface StoreView {
   storeId: number;
   storeName: string;
-  address: string;
-  city: string;
-  zip: string;
+  address: string | null;
+  city: string | null;
+  zip: string | null;
   tradeAreaProfile: string;
   sqft: number;
   openDate: string;

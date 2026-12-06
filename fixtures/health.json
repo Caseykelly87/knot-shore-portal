@@ -4,6 +4,7 @@
   "grocery_pipeline": {
     "status": "healthy",
     "mode": "fixture",
+    "chain_id": null,
     "reason": "not_configured",
     "data_through": "2025-12-31",
     "last_run": null,
