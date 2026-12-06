@@ -41,6 +41,10 @@ const STALE_ARCHITECTURE = [
   "with mounted parquet volumes",
   "the cache holds one copy per file",
   "each file is cached in memory",
+  "filters with pandas on every request",
+  "scheduled for 11:23 utc",
+  "the macro pipeline needs a scheduler",
+  "no schedule is configured",
 ];
 
 function filesUnder(dir: string): string[] {
