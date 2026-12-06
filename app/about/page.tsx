@@ -16,13 +16,13 @@ const REPOS = [
     href: "https://github.com/Caseykelly87/economic-data-etl",
     name: "economic-data-etl",
     description:
-      "Validation, canonical files and detection. Checks the sim output, writes the canonical parquet files, runs nine rules with thresholds derived from clean store-days, and scores the rules that can be scored.",
+      "Validation, canonical files and detection. Checks the sim output, loads the Postgres landing tables, writes the canonical parquet files, builds the dbt marts the API serves, runs nine rules with thresholds derived from clean store-days, and scores the rules that can be scored.",
   },
   {
     href: "https://github.com/Caseykelly87/economic-data-api",
     name: "economic-data-api",
     description:
-      "FastAPI service for the canonical data and the macro series. Each grocery file is read live or from a bundled copy, and /health says which.",
+      "FastAPI service for the grocery data and the macro series. Summaries are one statement against a dbt mart in Postgres, with bundled files served only when the database is unreachable, and /health says which.",
   },
   {
     href: "https://github.com/Caseykelly87/knot-shore-portal",

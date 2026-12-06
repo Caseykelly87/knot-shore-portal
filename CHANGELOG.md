@@ -7,6 +7,18 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The about pages describe the current architecture. Operations, API,
+  Architecture, ETL, the about index and the decisions entries on scheduling,
+  caching and the two modes no longer say the grocery data is SQLite or parquet
+  read by pandas on every request, or that nothing runs on a schedule. They now
+  describe Postgres on Neon, the Alembic migrations, the dbt marts the API
+  answers each summary from (landing-table SQL as the fallback, bundled files
+  only when the database is unreachable), the daily job triggered at 10:07 UTC
+  by Cloud Scheduler with GitHub's schedule as backup, and the limits: free
+  tiers, cold starts, no alert on a failed run. The API page's `/health`
+  example has `served_from`, `marts`, `recent_runs`, `on_target`,
+  `target_data_through` and `macro_pipeline.last_refresh`.
+
 - The OpenAPI copy and generated types follow the API's `/health`, which adds
   `recent_runs`, `on_target` and `target_data_through` to the grocery pipeline.
   Online, `/api/health` relays them as sent. The offline `fixtures/health.json`
@@ -129,6 +141,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Tests for `lib/use-exceptions-filters.ts` (reading and writing the URL) and
+  `app/api/metrics/route.ts` (per-request output, shared registry). The
+  deployment-state test also rejects the stale SQLite, parquet, pandas and
+  no-scheduler statements.
+
 - `tests/lib/fixture-size.test.ts`: no file under `fixtures/` may be over 1 MB.
 
 - Each data page's freshness line carries the API's `served_from` (`mart`,
@@ -181,6 +198,9 @@ All notable changes to this project are recorded here. The format follows
   which existed for loaders that called the portal's own routes.
 
 ### Fixed
+
+- An empty `from`, `to` or `rule` parameter on `/exceptions` no longer counts as
+  an active filter.
 
 - An exceptions row whose store the API cannot name (`store_name: null`) shows
   "Store <id>" instead of an empty store column.

@@ -4,7 +4,7 @@ import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 export const metadata = {
   title: "API: Knot Shore Portal",
   description:
-    "How the API serves the canonical files and macro data: per-file sources, health, endpoints, status codes, schemas and observability.",
+    "How the API serves grocery data from Postgres marts, with bundled files as the fallback, and macro data: sources, health, endpoints, status codes, schemas and observability.",
 };
 
 const REQUEST_LIFECYCLE_DIAGRAM = `
@@ -13,13 +13,19 @@ graph LR
   M1 --> M2[Bind contextvars<br/>structlog]
   M2 --> R[FastAPI router]
   R --> SVC[Service layer<br/>app/services/grocery.py]
-  SVC --> CFG{grocery_file<br/>per file}
-  CFG -->|env var set + file exists| LIVE[Live parquet]
-  CFG -->|otherwise| FX[Bundled fixture<br/>app/fixtures/]
-  LIVE --> P[read, cached on<br/>path, mtime, size]
-  FX --> P
-  P --> F[filter + paginate]
-  F --> SCHEMA[Pydantic v2 serialize]
+  SVC --> SRC{DATABASE_URL set<br/>and landing tables<br/>have rows?}
+  SRC -->|yes| DB[Postgres]
+  SRC -->|no or unreachable| FX[Bundled files<br/>app/fixtures/]
+  DB --> MART{summary: mart<br/>current?}
+  MART -->|yes| M[one statement<br/>on the mart]
+  MART -->|no| L[same figures from<br/>the landing tables]
+  DB --> ROWS[row endpoints:<br/>filter and page in SQL]
+  FX --> FF[filter + paginate<br/>in memory]
+  M --> C[summary result cached<br/>per pipeline run]
+  L --> C
+  C --> SCHEMA[Pydantic v2 serialize]
+  ROWS --> SCHEMA
+  FF --> SCHEMA
   SCHEMA --> RESP[JSON response]
   RESP --> METRICS[Metrics counters incremented]
 `;
@@ -46,8 +52,9 @@ export default function ApiPage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">API</h1>
         <p className="text-lg text-muted-foreground">
-          The HTTP service layer: FastAPI endpoints for the canonical grocery data and the macro
-          series, with each grocery file read live or from a bundled copy.
+          The HTTP service layer: FastAPI endpoints for the grocery data and the macro series.
+          Grocery figures come from Postgres, summaries from dbt marts, and from bundled files
+          when the database is unreachable.
         </p>
         <p className="text-sm text-muted-foreground">
           For the reasoning behind the choices this layer relies on, see the{" "}
@@ -74,13 +81,18 @@ export default function ApiPage() {
         <p>
           The grocery side reads Postgres when{" "}
           <code className="bg-muted px-1 rounded">DATABASE_URL</code> is set and the landing
-          tables have rows, and otherwise five files: four parquet files and the
-          detection-quality JSON (which it always reads from the file). Each file is cached in
-          memory under its path, modification time and size, so a file rewritten in place is
-          read again on the next request. The macro side reads the
-          ETL&apos;s Postgres marts through SQLAlchemy and is optional: without database
-          settings the macro endpoints answer 503 and everything else works. Both sides share
-          one FastAPI app for middleware, logging and metrics.
+          tables have rows. Each <code className="bg-muted px-1 rounded">/summary/*</code>{" "}
+          request is answered with one statement against the matching dbt mart; if that mart
+          is missing or behind the latest load, the same figures are computed from the landing
+          tables. Row endpoints filter and page in SQL. Only when the database is
+          unreachable, empty or in error does the API serve five bundled files: four parquet
+          files and the detection-quality JSON (which it always reads from the file). The
+          macro side reads the ETL&apos;s Postgres marts through SQLAlchemy and is optional:
+          without database settings the macro endpoints answer 503 and everything else works.
+          Both sides share one FastAPI app for middleware, logging and metrics. The public
+          deployment runs on Cloud Run with at most one instance and a pool of two
+          connections, against a Neon free tier, so the first request after an idle spell can
+          take several seconds.
         </p>
       </section>
 
@@ -89,13 +101,15 @@ export default function ApiPage() {
         <p>
           The dual-mode design exists for an operational reason. A demo platform needs to work
           for anyone who clones it, with no infrastructure to set up and no config to fill
-          in. A real production deployment needs to work against live data sources
-          with mounted parquet volumes or pointed at a regenerated canonical. The same code
-          serves both shapes. Configuration is the only thing that changes between them, and
-          neither mode is a degraded fallback.
+          in. A deployment needs to work against a database the ETL loads. The same code
+          serves both shapes, and configuration is the only thing that changes between them.
+          The database is the primary source: every grocery data set switches together, so
+          one request never mixes sources, and a database that fails is retried after a
+          short wait while the files answer in the meantime. A database that is reachable but
+          busy is not a reason to switch; the request gets a 503 with a retry hint.
         </p>
         <p>
-          Each of the five grocery files resolves on its own. If its{" "}
+          In files mode each of the five grocery files resolves on its own. If its{" "}
           <code className="bg-muted px-1 rounded">*_PATH</code> variable (
           <code className="bg-muted px-1 rounded">STORE_METRICS_PATH</code>,{" "}
           <code className="bg-muted px-1 rounded">DEPARTMENT_METRICS_PATH</code>,{" "}
@@ -124,7 +138,7 @@ export default function ApiPage() {
           and says so: the startup log line{" "}
           <code className="bg-muted px-1 rounded">grocery_data_source</code> is a warning
           whenever the mode is not <code className="bg-muted px-1 rounded">live</code>, and{" "}
-          <code className="bg-muted px-1 rounded">/health</code> lists every file. An operator
+          <code className="bg-muted px-1 rounded">/health</code> lists every data set. An operator
           would{" "}
           <Link
             href="/about/operations#alerting-on-operational-signals"
@@ -137,7 +151,9 @@ export default function ApiPage() {
         </p>
         <p>
           <code className="bg-muted px-1 rounded">/health</code> reports each pipeline
-          separately. Top-level <code className="bg-muted px-1 rounded">status</code> is{" "}
+          separately, and for the grocery side it says what the summaries are served from,
+          whether each mart is readable and current, the last seven pipeline runs and whether
+          the data has reached the date it should have. Top-level <code className="bg-muted px-1 rounded">status</code> is{" "}
           <code className="bg-muted px-1 rounded">unhealthy</code> (HTTP 503) when any grocery
           file is missing or cannot be parsed, <code className="bg-muted px-1 rounded">degraded</code>{" "}
           (HTTP 200) when a configured macro database does not answer, and{" "}
@@ -147,31 +163,105 @@ export default function ApiPage() {
         </p>
         <pre className="bg-muted p-3 rounded text-sm overflow-x-auto">
           <code>{`{
-  "status": "healthy" | "degraded" | "unhealthy",
+  "status": "healthy",
   "version": "1.0.0",
   "grocery_pipeline": {
-    "status": "healthy" | "unavailable",
-    "mode": "database" | "live" | "fixture" | "mixed",
-    "reason": null | "not_configured" | "unreachable" | "empty",
+    "status": "healthy",
+    "mode": "database",
+    "reason": null,
     "data_through": "2025-12-31",
-    "last_run": null | { "run_id", "status", "started_at", "finished_at" },
+    "last_run": {
+      "run_id": 7,
+      "status": "succeeded",
+      "started_at": "2026-12-03T10:07:04Z",
+      "finished_at": "2026-12-03T10:08:39.500000Z"
+    },
     "stale": false,
+    "served_from": "mart",
+    "marts": {
+      "dashboard_summary": { "readable": true, "current": true, "data_through": "2025-12-31" },
+      "store_summary": { "readable": true, "current": true, "data_through": "2025-12-31" },
+      "department_summary": { "readable": true, "current": true, "data_through": "2025-12-31" },
+      "exception_list": { "readable": true, "current": true, "data_through": "2025-12-31" },
+      "dim_store": { "readable": true, "current": true, "data_through": null }
+    },
+    "recent_runs": [
+      {
+        "run_id": 7,
+        "status": "succeeded",
+        "macro_status": "succeeded",
+        "trigger": "cloud-scheduler",
+        "started_at": "2026-12-03T10:07:04Z",
+        "finished_at": "2026-12-03T10:08:39.500000Z",
+        "duration_seconds": 95.5,
+        "rows_store": 10,
+        "rows_department": 20,
+        "rows_flags": 3
+      }
+    ],
+    "on_target": true,
+    "target_data_through": "2025-12-31",
     "datasets": {
-      "store_daily_metrics": { "source": "database" | "live" | "fixture", "readable": true, "data_through": "2025-12-31" },
-      "department_daily_metrics": { ... },
-      "anomaly_flags": { ... },
-      "dim_stores": { ... },
-      "detection_quality": { ... }
+      "store_daily_metrics": { "source": "database", "readable": true, "data_through": "2025-12-31" },
+      "department_daily_metrics": { "source": "database", "readable": true, "data_through": "2025-12-31" },
+      "anomaly_flags": { "source": "database", "readable": true, "data_through": "2025-12-31" },
+      "dim_stores": { "source": "database", "readable": true, "data_through": null },
+      "detection_quality": { "source": "live", "readable": true, "data_through": null }
     }
   },
   "macro_pipeline": {
-    "status": "healthy" | "unavailable" | "not_configured",
-    "reason": "present unless healthy"
+    "status": "healthy",
+    "last_refresh": {
+      "status": "succeeded",
+      "run_id": 7,
+      "finished_at": "2026-12-03T10:08:30Z"
+    }
   }
 }`}</code>
         </pre>
         <p>
-          &quot;Readable&quot; is a cheap probe: the parquet footer parses, or the JSON does.
+          The values above are an example of the shape; the real answer carries the current
+          dates and run history, and{" "}
+          <code className="bg-muted px-1 rounded">recent_runs</code> holds up to seven runs,
+          newest first. The fields that change with the source:{" "}
+          <code className="bg-muted px-1 rounded">mode</code> is{" "}
+          <code className="bg-muted px-1 rounded">database</code>,{" "}
+          <code className="bg-muted px-1 rounded">live</code>,{" "}
+          <code className="bg-muted px-1 rounded">fixture</code> or{" "}
+          <code className="bg-muted px-1 rounded">mixed</code>;{" "}
+          <code className="bg-muted px-1 rounded">served_from</code> is{" "}
+          <code className="bg-muted px-1 rounded">mart</code> when every mart is readable and
+          current, <code className="bg-muted px-1 rounded">landing</code> when at least one
+          summary falls back to the landing tables, and{" "}
+          <code className="bg-muted px-1 rounded">fixture</code> when the files are served;{" "}
+          <code className="bg-muted px-1 rounded">reason</code> is{" "}
+          <code className="bg-muted px-1 rounded">not_configured</code>,{" "}
+          <code className="bg-muted px-1 rounded">unreachable</code>,{" "}
+          <code className="bg-muted px-1 rounded">error</code> or{" "}
+          <code className="bg-muted px-1 rounded">empty</code> when the files are served, and
+          null otherwise. In files mode{" "}
+          <code className="bg-muted px-1 rounded">marts</code> and{" "}
+          <code className="bg-muted px-1 rounded">on_target</code> are null and{" "}
+          <code className="bg-muted px-1 rounded">recent_runs</code> is empty.{" "}
+          <code className="bg-muted px-1 rounded">target_data_through</code> is yesterday in
+          America/Chicago once 09:00 there has passed, and the day before until then;{" "}
+          <code className="bg-muted px-1 rounded">on_target</code> says whether the data has
+          reached it. <code className="bg-muted px-1 rounded">trigger</code> is the ETL&apos;s
+          record of what started the run (
+          <code className="bg-muted px-1 rounded">cloud-scheduler</code>,{" "}
+          <code className="bg-muted px-1 rounded">github-schedule</code> or{" "}
+          <code className="bg-muted px-1 rounded">manual</code>). The macro pipeline&apos;s{" "}
+          <code className="bg-muted px-1 rounded">status</code> is{" "}
+          <code className="bg-muted px-1 rounded">healthy</code>,{" "}
+          <code className="bg-muted px-1 rounded">unavailable</code> or{" "}
+          <code className="bg-muted px-1 rounded">not_configured</code>, with a{" "}
+          <code className="bg-muted px-1 rounded">reason</code> unless healthy, and{" "}
+          <code className="bg-muted px-1 rounded">last_refresh</code> is the latest run that
+          tried the macro step, or null. A failed macro refresh changes no status.
+        </p>
+        <p>
+          &quot;Readable&quot; is a cheap probe: in database mode the table or mart answers a
+          query, and in files mode the parquet footer parses, or the JSON does.
           The portal&apos;s own <code className="bg-muted px-1 rounded">/api/health</code>{" "}
           relays this body in online mode. In offline mode it serves a hand-written body of the
           same shape: every data set from a fixture
@@ -179,16 +269,17 @@ export default function ApiPage() {
           because the portal never reads macro data.
         </p>
         <p>
-          For the live pipeline the API also has a database mode: when{" "}
-          <code className="bg-muted px-1 rounded">DATABASE_URL</code> is set and the landing
-          tables have rows, every grocery data set is read from Postgres, and otherwise the
-          bundled files are served as before. Its{" "}
-          <code className="bg-muted px-1 rounded">/summary/*</code> endpoints give each portal
-          page its aggregates in one response (margins weighted by net sales, exact duplicate
-          department rows dropped) with a freshness block, and{" "}
-          <code className="bg-muted px-1 rounded">/freshness</code> returns that block alone. On
-          the frozen 2024 to 2025 window both sources return the same payloads. The public API
-          runs in this mode on Google Cloud Run, reading a Neon Postgres database.
+          The <code className="bg-muted px-1 rounded">/summary/*</code> endpoints give each
+          portal page its aggregates in one response (margins weighted by net sales, exact
+          duplicate department rows dropped) with a freshness block, and each response says
+          what produced it: <code className="bg-muted px-1 rounded">served_from</code> is{" "}
+          <code className="bg-muted px-1 rounded">mart</code>,{" "}
+          <code className="bg-muted px-1 rounded">landing</code> or{" "}
+          <code className="bg-muted px-1 rounded">fixture</code>.{" "}
+          <code className="bg-muted px-1 rounded">/freshness</code> returns the freshness block
+          alone. On the frozen 2024 to 2025 window the mart, the landing tables and the files
+          return the same payloads, and tests check that. The public API runs in database mode
+          on Google Cloud Run, reading a Neon Postgres database.
         </p>
         <p>
           The bundled files in <code className="bg-muted px-1 rounded">app/fixtures/</code> are
@@ -225,11 +316,14 @@ export default function ApiPage() {
           canonical UUID and mints one otherwise, binds it to structlog&apos;s context so every
           log line carries it, and catches unhandled errors itself, so a 500 still gets the
           request id, the CORS headers and its log line. The route checks its query
-          parameters, the service reads the file through the cache, pandas filters and pages,
-          and Pydantic serializes. The cache holds one copy per file; the next step at larger
-          scale is described in{" "}
+          parameters and the service resolves the source: Postgres when it has data, the
+          bundled files otherwise. A summary is one statement against its mart, or the same
+          figures from the landing tables, and its result is cached in process under the
+          latest pipeline run; a row endpoint filters and pages in SQL (in memory over the
+          files in files mode), and Pydantic serializes. The cache is one per instance; the
+          next step at larger scale is described in{" "}
           <Link
-            href="/about/operations#caching-beyond-one-copy-per-file"
+            href="/about/operations#caching-beyond-one-copy-per-instance"
             className="underline hover:text-foreground"
           >
             caching and scale
@@ -241,8 +335,9 @@ export default function ApiPage() {
       <section className="space-y-4" id="endpoints">
         <h2 className="text-2xl font-semibold tracking-tight">Endpoints</h2>
         <p>
-          Grocery endpoints read the canonical parquet files (or the bundled fixtures); macro
-          endpoints read Postgres. All are GET.
+          Grocery endpoints read Postgres (summaries from the dbt marts) and fall back to the
+          bundled files when the database is unreachable; macro endpoints read Postgres. All
+          are GET.
         </p>
         <h3 className="text-lg font-semibold">Grocery</h3>
         <div className="space-y-3 text-sm">
@@ -265,6 +360,16 @@ export default function ApiPage() {
             method="GET"
             path="/anomalies"
             body="Anomaly flags from the canonical detection. Paginated. Filters: date range, store_id, severity_level, rule_id."
+          />
+          <EndpointRow
+            method="GET"
+            path="/summary/dashboard, /summary/stores, /summary/stores/{store_id}, /summary/departments, /summary/departments/{department_id}, /summary/exceptions"
+            body="The aggregates for one portal page each, with a freshness block and served_from (mart, landing or fixture). Each is one statement against its dbt mart when the mart is current."
+          />
+          <EndpointRow
+            method="GET"
+            path="/freshness"
+            body="The freshness block alone: source, data_through, last run and the stale flag."
           />
           <EndpointRow
             method="GET"
@@ -300,7 +405,7 @@ export default function ApiPage() {
           <EndpointRow
             method="GET"
             path="/health"
-            body="Pipeline-split health check: top-level status (healthy/degraded/unhealthy), grocery status, mode (live/fixture/mixed) and each file's source and readability, macro status with a reason. HTTP 200 for healthy or degraded, 503 for unhealthy. No filesystem paths."
+            body="Pipeline-split health check: top-level status (healthy/degraded/unhealthy), grocery status, mode, served_from, each mart's readability and currency, the last seven runs with their trigger, on_target against target_data_through, each data set's source and readability, and macro status with its last refresh. HTTP 200 for healthy or degraded, 503 for unhealthy. No filesystem paths, hosts or credentials."
           />
           <EndpointRow
             method="GET"
@@ -363,7 +468,8 @@ export default function ApiPage() {
           <li>
             ZIP and county_fips on <code className="bg-muted px-1 rounded">/dim-stores</code>{" "}
             are declared as <code className="bg-muted px-1 rounded">str</code> in the schema,
-            even though the parquet stores them as int64. The service layer coerces via{" "}
+            even though the bundled parquet stores them as int64 (the database columns are text). The
+            service layer coerces via{" "}
             <code className="bg-muted px-1 rounded">f&quot;&#123;value:05d&#125;&quot;</code>{" "}
             at the contract boundary. They&apos;re identifiers, not numbers; arithmetic on a
             ZIP code is meaningless.
@@ -372,7 +478,7 @@ export default function ApiPage() {
             <code className="bg-muted px-1 rounded">open_date</code> on{" "}
             <code className="bg-muted px-1 rounded">/dim-stores</code> is declared as a typed{" "}
             <code className="bg-muted px-1 rounded">date</code> and serialized to ISO format by
-            FastAPI&apos;s default JSON encoder. The parquet stores it as a string; the service
+            FastAPI&apos;s default JSON encoder. The bundled parquet stores it as a string; the service
             coerces via <code className="bg-muted px-1 rounded">date.fromisoformat</code>.
           </li>
         </ul>
@@ -414,10 +520,10 @@ export default function ApiPage() {
           prometheus-fastapi-instrumentator. Two counters are the API&apos;s own:{" "}
           <code className="bg-muted px-1 rounded">service_call_total</code>, per grocery service
           function, and <code className="bg-muted px-1 rounded">grocery_data_source_total</code>,
-          labelled with the overall grocery mode (<code className="bg-muted px-1 rounded">live</code>,{" "}
-          <code className="bg-muted px-1 rounded">fixture</code> or{" "}
-          <code className="bg-muted px-1 rounded">mixed</code>), so a deployment meant to be
-          live that starts counting fixture requests is visible.
+          labelled with the source that answered (for example{" "}
+          <code className="bg-muted px-1 rounded">database</code> or{" "}
+          <code className="bg-muted px-1 rounded">fixture</code>), so a deployment meant to be
+          on the database that starts counting fixture requests is visible.
         </p>
       </section>
 
@@ -436,15 +542,22 @@ export default function ApiPage() {
           <li>
             <code className="bg-muted px-1 rounded">app/api/routes/</code>: one router per
             endpoint family (anomalies, dashboard, department_metrics, dim_stores, insights,
-            metrics, series, store_metrics); <code className="bg-muted px-1 rounded">app/api/dates.py</code>{" "}
+            metrics, series, store_metrics, summaries); <code className="bg-muted px-1 rounded">app/api/dates.py</code>{" "}
             holds the shared date-range check.
           </li>
           <li>
             <code className="bg-muted px-1 rounded">app/services/</code>:{" "}
-            <code className="bg-muted px-1 rounded">grocery.py</code> (cached file reads,
-            filtering, paging), <code className="bg-muted px-1 rounded">insights.py</code> (the
-            detection report and its verdict), <code className="bg-muted px-1 rounded">economic.py</code>{" "}
-            (macro queries).
+            <code className="bg-muted px-1 rounded">grocery.py</code> (the row endpoints),{" "}
+            <code className="bg-muted px-1 rounded">grocery_repository.py</code> (the database
+            and file readers behind one interface),{" "}
+            <code className="bg-muted px-1 rounded">mart_summaries.py</code> and{" "}
+            <code className="bg-muted px-1 rounded">summaries.py</code> (the page summaries from
+            the marts and from the landing tables),{" "}
+            <code className="bg-muted px-1 rounded">response_cache.py</code>,{" "}
+            <code className="bg-muted px-1 rounded">health.py</code>,{" "}
+            <code className="bg-muted px-1 rounded">insights.py</code> (the detection report and
+            its verdict), <code className="bg-muted px-1 rounded">economic.py</code> (macro
+            queries).
           </li>
           <li>
             <code className="bg-muted px-1 rounded">app/schemas/</code>: Pydantic v2 response
@@ -459,8 +572,8 @@ export default function ApiPage() {
           </li>
           <li>
             <code className="bg-muted px-1 rounded">app/db/</code> and{" "}
-            <code className="bg-muted px-1 rounded">app/models/</code>: the optional SQLAlchemy
-            engine and the macro tables.
+            <code className="bg-muted px-1 rounded">app/models/</code>: the SQLAlchemy engine
+            and the table definitions for the macro data and the grocery landing tables.
           </li>
           <li>
             <code className="bg-muted px-1 rounded">app/fixtures/</code>: the five bundled
@@ -485,8 +598,10 @@ export default function ApiPage() {
           service queries (series order, stable pages, inclusive date bounds, NULL values,
           malformed dates), the macro routes including their 404, 400 and empty-database
           answers, and <code className="bg-muted px-1 rounded">/health</code> with a connected
-          database. They create the tables from the API&apos;s own models, so they do not run
-          the ETL&apos;s mart SQL. The grocery endpoints have their own database tests: every
+          database. They create the tables from the API&apos;s own models, so by themselves they do
+          not run the ETL&apos;s mart SQL; a separate check, run when{" "}
+          <code className="bg-muted px-1 rounded">ETL_MARTS_DATABASE_URL</code> points at a
+          database the ETL built, compares the marts with the landing-table answers. The grocery endpoints have their own database tests: every
           endpoint returns the same payload from the database as from the bundled files over
           the frozen window (<code className="bg-muted px-1 rounded">test_grocery_parity.py</code>,{" "}
           <code className="bg-muted px-1 rounded">test_summary_parity.py</code>), and the

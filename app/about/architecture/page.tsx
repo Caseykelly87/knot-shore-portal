@@ -17,12 +17,14 @@ graph LR
   subgraph ETL["ETL"]
     ETL_R[economic-data-etl]
     ETL_OUT[Canonical files<br/>data/processed/canonical/]
+    ETL_DB[(Postgres on Neon<br/>grocery.* landing, dbt marts)]
     ETL_R --> ETL_OUT
+    ETL_R --> ETL_DB
   end
 
   subgraph API["API"]
     API_R[economic-data-api]
-    API_FX[app/fixtures/<br/>copies of the canonical]
+    API_FX[app/fixtures/<br/>copies of the canonical,<br/>served if the database is down]
     API_R --> API_FX
   end
 
@@ -34,6 +36,7 @@ graph LR
 
   SE_OUT -.ingest.-> ETL_R
   ETL_OUT -.copy.-> API_FX
+  ETL_DB -.read.-> API_R
   API_R -.serve.-> PORTAL
   API_R -.capture.-> PORTAL_FX
 `;
@@ -72,9 +75,10 @@ export default function ArchitecturePage() {
           previous three months and the same months a year earlier; the exceptions page triages
           the flags by severity and rule; store and department drilldowns answer the follow-up
           question. Four repositories form the pipeline (sim engine, ETL, API, portal) and a
-          fifth runs them together. They communicate through files and HTTP: CSV from the sim,
-          parquet and one JSON report from the ETL, JSON over HTTP from the API, and the
-          API&apos;s summary responses captured as JSON in the portal for offline mode. The public site runs a daily, database-backed
+          fifth runs them together. They communicate through files, a database and HTTP: CSV
+          from the sim, rows in Postgres plus parquet and one JSON report from the ETL, JSON
+          over HTTP from the API, and the API&apos;s summary responses captured as JSON in the
+          portal for offline mode. The public site runs a daily, database-backed
           version of the same pipeline (see{" "}
           <a href="#live-pipeline" className="underline hover:text-foreground">
             The live pipeline
@@ -127,9 +131,12 @@ export default function ArchitecturePage() {
         <h2 className="text-2xl font-semibold tracking-tight">What it does not optimize for</h2>
         <ol className="list-decimal list-outside ml-5 space-y-3">
           <li>
-            <strong>Throughput.</strong> The API holds each file in memory and filters with
-            pandas on every request. That is fast at this size and would not survive sustained
-            concurrent load on a large dataset.
+            <strong>Throughput.</strong> The API runs as one small Cloud Run instance with a
+            pool of two connections against a Neon free tier. A summary is one statement
+            against a precomputed mart and its result is cached per pipeline run, which is
+            enough for this audience and would not survive sustained concurrent load. After
+            an idle spell the API and the database both start from zero, so the first request
+            can take several seconds; the portal&apos;s cached pages hide that from visitors.
           </li>
           <li>
             <strong>Real time.</strong> Daily batch only; no streaming path.
@@ -163,10 +170,13 @@ export default function ArchitecturePage() {
           title="Data flow across the platform: sim engine, ETL, API, portal"
         />
         <p>
-          The canonical files exist in two places as the same bytes: the ETL&apos;s{" "}
+          The grocery rows are in Postgres, loaded by the ETL and read by the API. The
+          canonical files are the frozen 2024 to 2025 reference and exist in two places as the
+          same bytes: the ETL&apos;s{" "}
           <code className={code}>data/processed/canonical/</code> and the API&apos;s{" "}
           <code className={code}>app/fixtures/</code>. The API pins their SHA-256 values in a
-          test, and the orchestration repo checks the two copies match. The portal does not hold
+          test, the API serves them only if the database is unreachable, and the orchestration
+          repo checks the two copies match. The portal does not hold
           parquet: its <code className={code}>fixtures/api-snapshots/</code> are the API&apos;s{" "}
           <code className={code}>/summary/*</code> responses, written with a manifest of
           SHA-256s by the API&apos;s own export script, and they are all its pages read
@@ -198,10 +208,12 @@ export default function ArchitecturePage() {
             href="https://github.com/Caseykelly87/economic-data-etl"
             body={
               <>
-                Validates the sim output, builds the store-day and department-day parquet files,
-                runs nine detection rules whose thresholds are derived from the clean store-days,
-                and scores the three department rules against the sim&apos;s injection log. A
-                separate macro pipeline loads FRED, BLS and USDA ERS series into a warehouse.
+                Validates the sim output, loads the grocery landing tables in Postgres with COPY,
+                writes the canonical parquet files for the frozen window, runs nine detection
+                rules whose thresholds are derived from the clean store-days, and scores the
+                three department rules against the sim&apos;s injection log. A dbt project
+                builds the marts the API serves, and a separate macro pipeline loads FRED, BLS
+                and USDA ERS series into the same database.
               </>
             }
           />
@@ -211,10 +223,11 @@ export default function ArchitecturePage() {
             href="https://github.com/Caseykelly87/economic-data-api"
             body={
               <>
-                FastAPI service for the canonical grocery files and the macro marts. Each grocery
-                file is read from its configured live path or from the bundled copy, and{" "}
-                <code className={code}>/health</code> reports which, per file. The macro database
-                is optional.
+                FastAPI service for the grocery data and the macro marts. Each summary is one
+                statement against a dbt mart (or the landing tables while the mart is behind),
+                and the bundled copies of the canonical files are served only when the database
+                is unreachable. <code className={code}>/health</code> reports the source, each
+                mart and the last seven runs. The macro database is optional.
               </>
             }
           />
@@ -305,24 +318,32 @@ export default function ArchitecturePage() {
         </p>
         <ul className="list-disc list-outside ml-5 space-y-2">
           <li>
-            <strong>A daily job</strong>, a GitHub Actions workflow in the platform repo
-            scheduled for 11:23 UTC, loads every missing business date from the last loaded
-            date through yesterday (America/Chicago): the sim generates each day with the
-            fixed seed, and the ETL validates it, runs detection over a date range with its
-            lookback and writes the rows to Postgres in one transaction per date. A macro data
-            refresh runs alongside and cannot stop the grocery load. A repository variable
-            switches the workflow on, so a copy of the repo without it does nothing.
+            <strong>A daily job</strong>, a GitHub Actions workflow in the platform repo,
+            loads every missing business date from the last loaded date through yesterday
+            (America/Chicago): the sim generates each day with the fixed seed, and the ETL
+            validates it, runs detection over a date range with its lookback and writes the
+            rows to Postgres with COPY in one transaction per date. It then builds the dbt
+            marts while holding a database lock, so two builds cannot overlap, and refreshes
+            and warms the portal&apos;s cached pages. Google Cloud Scheduler dispatches the
+            workflow at 10:07 UTC and the run records that trigger; GitHub&apos;s own schedule
+            (11:23 and 15:47 UTC) is the backup. Both are best effort. A macro data refresh
+            (FRED, BLS, USDA ERS) runs alongside and cannot stop the grocery load. A repository
+            variable switches the workflow on, so a copy of the repo without it does nothing.
           </li>
           <li>
             <strong>Postgres</strong> (Neon, version 16) holds the landing tables, the run log
-            and the dbt marts; the ETL owns the schema through migrations.
+            and the dbt marts; the ETL owns the schema through four Alembic migrations. The
+            marts have enforced contracts, and three of them (store-day, department-day and
+            the exception list) are incremental.
           </li>
           <li>
             <strong>The API</strong> runs on Google Cloud Run with zero minimum instances and
             reads the database through a pooled, read-only connection. Its summary endpoints
-            give each portal page its aggregates in one response, with a freshness block: the
-            source, the data-through date, the last run and a stale flag. When the database is
-            unavailable it serves its bundled files and says so.
+            give each portal page its aggregates in one response, each read with one statement
+            from a dbt mart, with a freshness block: the source, the data-through date, the
+            last run and a stale flag. If a mart is missing or behind, the same figures come
+            from the landing tables. Only when the database is unavailable does it serve its
+            bundled files, and it says so.
           </li>
           <li>
             <strong>The portal</strong> runs on Vercel in online mode. Its pages are cached and
@@ -353,12 +374,15 @@ export default function ArchitecturePage() {
         <h2 className="text-2xl font-semibold tracking-tight">Operational responsibilities</h2>
         <ul className="list-disc list-outside ml-5 space-y-3">
           <li>
-            <strong>The macro pipeline needs a scheduler.</strong>{" "}
+            <strong>The daily job has no alert on failure.</strong> The macro refresh and the
+            grocery load run on the schedule above;{" "}
             <code className={code}>python -m src.main</code> in the ETL is incremental and safe
-            to rerun; no schedule is configured in that repo.
+            to rerun. A failed run shows in the Actions tab and in{" "}
+            <code className={code}>/health</code>, and nothing notifies anyone.
           </li>
           <li>
-            <strong>The canonical is regenerated by hand.</strong> The sequence is: sim
+            <strong>The frozen canonical is regenerated by hand.</strong> The daily job only
+            appends later days. The sequence is: sim
             backfill, ETL build, copy the five files into the API and update its hash pins, then
             export the summary snapshots into the portal with the API&apos;s{" "}
             <code className={code}>scripts/export_summary_snapshots.py</code> and regenerate the
@@ -377,8 +401,10 @@ export default function ArchitecturePage() {
           </li>
           <li>
             <strong>The API reports its own state.</strong>{" "}
-            <code className={code}>/health</code> lists each grocery file&apos;s source and
-            whether it parses; an operator alerts when a production deployment is not fully live.
+            <code className={code}>/health</code> says what the summaries are served from, whether
+            each mart is current, how the last seven runs ended and what started them, and
+            whether the data has reached the date it should have; an operator alerts when a
+            production deployment is not on the database or not on target.
           </li>
         </ul>
       </section>

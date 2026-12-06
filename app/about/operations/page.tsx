@@ -29,36 +29,43 @@ const SECTIONS: OperationsSection[] = [
     title: "Data storage",
     intro: (
       <p>
-        The platform currently uses SQLite as the macro pipeline&apos;s default database and
-        committed parquet files for the grocery data. Production would need durable storage
-        on both sides.
+        The grocery data and the macro series both live in Postgres 16 on Neon&apos;s free
+        tier. The ETL owns the schema through four Alembic migrations (0001 to 0004): the
+        macro warehouse, the grocery landing tables and the run log, a date index on the
+        department table, and the run log&apos;s trigger column. dbt builds the marts the API
+        serves from those tables. What a free tier does not give is what a production
+        database would need.
       </p>
     ),
     considerations: [
       {
-        heading: "Postgres for the macro pipeline",
+        heading: "A database beyond the free tier",
         body: (
           <p>
-            SQLAlchemy abstracts the dialect, so no code changes are needed, only{" "}
-            <code className="bg-muted px-1 rounded">DATABASE_URL</code> configuration.
-            Migrations would be managed via Alembic (already a SQLAlchemy convention). Most of
-            the macro pipeline&apos;s tests run on in-memory SQLite, which keeps the SQL
-            portable, and the ETL and API repos also run integration tests on a real
-            PostgreSQL 16 server in CI: the load, the mart build and the API&apos;s queries.
-            What that does not cover is a managed database, connection pooling or a
-            migration history.
+            Neon&apos;s free tier limits storage and compute, and it scales compute to zero
+            when idle, so the first query after a quiet spell is slow. The migrations and the
+            load run in CI against a real PostgreSQL 16 server, which covers the schema and the
+            SQL but not the hosting. I have not tested restoring from a backup, and there is
+            no separate staging database. The macro pipeline still defaults to SQLite when{" "}
+            <code className="bg-muted px-1 rounded">DATABASE_URL</code> is not set, so a clone
+            runs without a server; the hosted deployment sets it, and no grocery table exists
+            in SQLite.
           </p>
         ),
       },
       {
-        heading: "Real storage for grocery data",
+        heading: "Growth of the grocery tables",
         body: (
           <p>
-            The current pattern (parquet committed to git, byte-identical between ETL and
-            API repos) is fine for under 1MB of fixtures. At ~50MB+ the binary diffs become
-            annoying; at ~500MB+ git itself becomes the wrong tool. Options at scale: object
-            storage (S3) with a checksum manifest; a separate analytical database (DuckDB,
-            ClickHouse) that the API queries.
+            The live grocery rows are in the landing tables, loaded with COPY one date at a
+            time, and the large marts (store-day, department-day, exceptions) are incremental,
+            so a daily build touches new dates. The parquet files that remain in git, the
+            ETL&apos;s canonical and the API&apos;s bundled copy, are the frozen 2024 to 2025
+            reference and the files the API serves only when the database is unreachable;
+            they are under 1MB together. The first limit I would meet is the free tier&apos;s
+            storage, well before query speed. After that: partitioning the landing tables by
+            date, a retention rule for old run-log rows, and a separate analytical store
+            only if a mart build stops fitting in the job&apos;s time limit.
           </p>
         ),
       },
@@ -68,19 +75,29 @@ const SECTIONS: OperationsSection[] = [
     title: "Scheduling and orchestration",
     intro: (
       <p>
-        The macro pipeline has an entry point and idempotent state tracking. It does not
-        have a scheduler.
+        The daily job runs without anyone starting it. Google Cloud Scheduler dispatches the
+        platform repo&apos;s GitHub Actions workflow at 10:07 UTC and the run records its
+        trigger as <code className="bg-muted px-1 rounded">cloud-scheduler</code>; GitHub&apos;s
+        own schedule (11:23 and 15:47 UTC) is the backup and usually finds nothing left to
+        load. The job loads each missing date with COPY, runs detection, builds the dbt marts
+        while holding a database lock so two builds cannot overlap, then revalidates and warms
+        the portal&apos;s cached pages. The macro refresh runs alongside and cannot stop the
+        grocery load. Both triggers are best effort, because GitHub may start a scheduled
+        run late.
       </p>
     ),
     considerations: [
       {
-        heading: "A scheduler for the macro pipeline",
+        heading: "An orchestrator and an alert on failure",
         body: (
           <p>
-            Airflow, Prefect, Dagster, or GitHub Actions cron; the choice depends on
-            existing org tooling. The pipeline is &quot;DAG-ready&quot; in the sense that
-            it has clear inputs, outputs, and state, but the actual DAG definition would
-            live in the orchestrator&apos;s config.
+            One workflow with ordered steps is enough for one daily load. An orchestrator
+            (Airflow, Prefect, Dagster) would add per-task retries, backfill by task and a run
+            history UI, at the cost of a service to host. What is missing today is an alert: a
+            failed run shows in the Actions tab and as a status in the{" "}
+            <code className="bg-muted px-1 rounded">recent_runs</code> list that{" "}
+            <code className="bg-muted px-1 rounded">/health</code> returns, and nothing is
+            wired to notify anyone.
           </p>
         ),
       },
@@ -88,8 +105,9 @@ const SECTIONS: OperationsSection[] = [
         heading: "A workflow for canonical regeneration",
         body: (
           <p>
-            Currently manual. In production, this could either stay manual (an operator
-            triggers regeneration deliberately, perhaps as part of a quarterly data refresh
+            The frozen 2024 to 2025 reference files are regenerated by hand; the daily job
+            only appends the days after them. In production, regeneration could stay manual
+            (an operator triggers it deliberately, perhaps as part of a quarterly data refresh
             process) or be automated against a schedule. Either is defensible; the question
             is who owns the decision to regenerate.
           </p>
@@ -153,21 +171,27 @@ const SECTIONS: OperationsSection[] = [
     title: "Caching and performance",
     intro: (
       <p>
-        The API keeps one in-memory copy of each grocery file, filters its row endpoints per
-        request, and keeps its summary results in process, keyed on the latest pipeline run.
-        The portal&apos;s data pages and drilldowns are prerendered in both modes; in online
+        The API answers each summary request with one statement against a dbt mart when the
+        mart is current, with the same figures computed from the landing tables when it is
+        not, and from its bundled files only when the database is unreachable. Its row
+        endpoints filter and page in SQL. It keeps summary results in process, keyed on the
+        latest pipeline run, so each Cloud Run instance has its own copy. The portal&apos;s
+        data pages and drilldowns are prerendered in both modes; in online
         mode they stay cached until the pipeline job revalidates them.
       </p>
     ),
     considerations: [
       {
-        heading: "Caching beyond one copy per file",
+        heading: "Caching beyond one copy per instance",
         body: (
           <p>
-            The file reads are already cached, keyed on path, modification time and size, and
-            the summary endpoints cache their results per pipeline run, so the remaining
-            per-request cost is the row endpoints&apos; filtering. At higher load the next step
-            is a columnar engine (DuckDB) that filters without materializing whole frames.
+            A summary is one statement against a table the build has already
+            aggregated, and its result is cached per pipeline run, so a repeated request
+            costs no query. The cache is per process, and Cloud Run runs at most one
+            instance here, so nothing is shared. Past that, the next step is a shared cache
+            such as Redis, or a CDN in front of the API for the summary paths; the data
+            changes once a day, so a day-scale cache keyed on the data-through date would
+            be correct.
           </p>
         ),
       },
@@ -200,9 +224,12 @@ const SECTIONS: OperationsSection[] = [
         heading: "Database connection pooling",
         body: (
           <p>
-            The current SQLite-by-default setup doesn&apos;t need this; Postgres at
-            production scale absolutely does. SQLAlchemy&apos;s engine handles pooling with
-            sensible defaults; production would tune pool sizes per environment.
+            The API&apos;s pool is two connections with a 10 second wait for a free one,
+            because Cloud Run runs a single small instance against a serverless Postgres. A
+            request that cannot get a connection, or whose statement the server cancels,
+            gets a 503 with a retry hint and the next request tries the database again.
+            More than one instance would call for a pooler in front of Neon (PgBouncer, or
+            Neon&apos;s pooled connection string) and pool sizes tuned per environment.
           </p>
         ),
       },
@@ -281,7 +308,10 @@ const SECTIONS: OperationsSection[] = [
           <p>
             The <code className="bg-muted px-1 rounded">/health</code> endpoint exists for
             this. Alerts that fire on: API returning 500s above baseline; API reporting{" "}
-            <code className="bg-muted px-1 rounded">fixture</code> mode unexpectedly (the
+            <code className="bg-muted px-1 rounded">fixture</code> mode unexpectedly, or{" "}
+            <code className="bg-muted px-1 rounded">served_from</code> not{" "}
+            <code className="bg-muted px-1 rounded">mart</code>, or{" "}
+            <code className="bg-muted px-1 rounded">on_target</code> false (the
             silent-fallback risk called out in the{" "}
             <Link
               href="/about/decisions#two-mode-demo-as-first-class"
@@ -408,9 +438,12 @@ const SECTIONS: OperationsSection[] = [
         heading: "Freshness monitoring",
         body: (
           <p>
-            &quot;When was the last successful canonical regeneration?&quot; should be a
-            queryable metric. Currently it&apos;s a manifest field in the sim engine
-            output. The cautionary note that frames why freshness matters here is{" "}
+            &quot;When did the data last load?&quot; is already queryable:{" "}
+            <code className="bg-muted px-1 rounded">/health</code> reports{" "}
+            <code className="bg-muted px-1 rounded">data_through</code>, whether it has reached
+            the target date (<code className="bg-muted px-1 rounded">on_target</code>) and the
+            last seven runs with their trigger. What is not a metric is the age of the frozen
+            canonical files; that is a manifest field in the sim engine output. The cautionary note that frames why freshness matters here is{" "}
             <Link
               href="/about/lessons#the-off-by-one-in-the-canonical-backfill-default"
               className="underline hover:text-foreground"
@@ -427,12 +460,12 @@ const SECTIONS: OperationsSection[] = [
           <p>
             The ETL&apos;s <code className="bg-muted px-1 rounded">warehouse/</code> folder is
             a dbt project on Postgres over the grocery landing tables, with four staging views
-            and seven marts. Its models declare their dependencies, so dbt can draw the path
-            from each landing table through the staging views to the marts, and its tests
-            state business rules on them. The API reads one of those marts,{" "}
-            <code className="bg-muted px-1 rounded">marts.department_summary</code>, when it is
-            current, so dbt traces that part of what the portal shows and not the rest, and it
-            does not cover the macro pipeline, whose marts are built by{" "}
+            and ten marts. The serving marts have enforced contracts, and exposures name the
+            six API summary resources that read them. Its models declare their dependencies,
+            so dbt can draw the path from each landing table through the staging views to the
+            marts, and its tests state business rules on them. That covers the path from the
+            landing tables to each page&apos;s figures. It does not cover the macro pipeline,
+            whose marts are built by{" "}
             <code className="bg-muted px-1 rounded">src/marts.py</code>. The flow across
             repos, sim engine → ETL → API → portal, is documented but not machine-tracked. A
             lineage tool that spanned them (dbt docs over a warehouse the API reads, or
@@ -514,7 +547,7 @@ export default function OperationsPage() {
           The platform is a demo. It works end-to-end, it deploys, the data is realistic, but
           it&apos;s deliberately incomplete for production use. This page documents what would
           change in a real deployment, layer by layer. Some of these are infrastructure
-          additions (a database, a scheduler); some are operational practices (alerting,
+          additions (a paid database tier, an orchestrator); some are operational practices (alerting,
           runbooks); some are software changes (auth, caching). All are intentional non-features
           in the current state, named so a reviewer knows the scope was bounded deliberately.
         </p>

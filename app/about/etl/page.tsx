@@ -85,10 +85,11 @@ export default function EtlPage() {
         <h2 className="text-2xl font-semibold tracking-tight">Role in the platform</h2>
         <p>
           The grocery pipeline reads the sim engine&apos;s daily CSV tree, checks it against a
-          set of data quality rules, builds store-day and department-day parquet files, runs nine
+          set of data quality rules, loads the Postgres landing tables, builds store-day and department-day parquet files, runs nine
           anomaly rules and scores them against the sim&apos;s injection log. The five files in{" "}
-          <code className={code}>data/processed/canonical/</code> are what the API bundles and
-          the portal shows. The macro pipeline is separate and feeds the API&apos;s macro
+          <code className={code}>data/processed/canonical/</code> are the frozen 2024 to 2025
+          reference and what the API bundles as its fallback; the same rows are loaded into
+          Postgres, where the API reads them and the dbt marts are built. The macro pipeline is separate and feeds the API&apos;s macro
           endpoints and the sim engine&apos;s optional economic overlay.
         </p>
       </section>
@@ -305,7 +306,8 @@ export default function EtlPage() {
         <p>
           <code className={code}>python -m src.main</code> pulls 10 FRED series, 13 BLS series
           and 8 USDA ERS food-price forecasts into raw, staging and mart layers (SQLite by
-          default, Postgres through <code className={code}>DATABASE_URL</code>). Each FRED
+          default for a local run, Postgres through <code className={code}>DATABASE_URL</code>,
+          which the hosted job sets). Each FRED
           series resumes from the latest date already loaded. Network errors and 5xx responses
           are tried up to three times with jittered backoff; 4xx responses fail at once; the
           FRED key is masked in every log line and error. Each source succeeds or fails on its
@@ -345,11 +347,13 @@ export default function EtlPage() {
           the <code className={code}>grocery</code> landing tables the ETL&apos;s database load
           writes. Four staging views rename and type them (the department view also keeps one
           copy of each of the sim&apos;s exact duplicate rows), with a seed listing which rules
-          are scored. Seven mart tables sit on top: a per-department summary over the loaded
-          window and per month, each store-day with its store and flag counts, a store
-          dimension, a fiscal date dimension with the sim&apos;s 4-4-5 calendar, each store-day
-          with its trailing 28-day average sales, department net sales and sales-weighted gross
-          margin per fiscal period, and anomaly flags per rule, store and month. Seven singular
+          are scored. Ten marts sit on top. Three grow by date as incremental tables: each
+          store-day with its store and flag counts, each department-day, and the exception
+          list. Four are the serving marts the API reads, one per summary resource (dashboard,
+          stores, departments, exceptions) plus a store dimension, and they have enforced
+          contracts. The rest are analysis marts: a fiscal date dimension with the
+          sim&apos;s 4-4-5 calendar, department net sales and sales-weighted gross margin per
+          fiscal period, and anomaly flags per rule, store and month. Seven singular
           tests state business rules, for example that department sales add up to store sales
           on every store-day except those flagged{" "}
           <code className={code}>department_reconciliation</code>, alongside the generic
@@ -357,10 +361,11 @@ export default function EtlPage() {
           <code className={code}>dbt build</code> against a Postgres service in its own job.
         </p>
         <p>
-          The API reads one mart, <code className={code}>marts.department_summary</code>, when
-          it covers the latest loaded date, and computes the same figures from the landing
-          tables otherwise; nothing else depends on the warehouse, and every table can be
-          rebuilt with <code className={code}>dbt build</code>. It is separate from the macro
+          The API answers each summary with one statement against its serving mart when that
+          mart covers the latest loaded date, and computes the same figures from the landing
+          tables otherwise. The daily job builds the project after each load, under the run
+          lock, and every table can be rebuilt with{" "}
+          <code className={code}>dbt build --full-refresh</code>. It is separate from the macro
           pipeline, whose marts are built by <code className={code}>src/marts.py</code>.
         </p>
       </section>
