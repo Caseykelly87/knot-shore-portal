@@ -35,6 +35,12 @@ const STALE_ARCHITECTURE = [
   "one in-memory copy of each grocery file",
   "the current sqlite-by-default",
   "parquet committed to git",
+  "reads the file through the cache",
+  "pandas filters and pages",
+  "grocery endpoints read the canonical parquet files",
+  "with mounted parquet volumes",
+  "the cache holds one copy per file",
+  "each file is cached in memory",
 ];
 
 function filesUnder(dir: string): string[] {
