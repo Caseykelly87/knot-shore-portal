@@ -20,6 +20,23 @@ const STALE_PHRASES = [
   "Offline mode as the public-deploy default",
 ];
 
+/**
+ * Statements that describe a design the platform no longer has: SQLite
+ * or committed parquet as the grocery store, the API filtering parquet
+ * files with pandas on every request, one mart read, and no scheduler.
+ * The grocery rows are in Postgres and the daily job runs on a schedule.
+ * Compared lower-cased, with whitespace collapsed.
+ */
+const STALE_ARCHITECTURE = [
+  "sqlite as the macro pipeline",
+  "committed parquet files for the grocery data",
+  "it does not have a scheduler",
+  "a scheduler for the macro pipeline",
+  "one in-memory copy of each grocery file",
+  "the current sqlite-by-default",
+  "parquet committed to git",
+];
+
 function filesUnder(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -35,9 +52,9 @@ const sources = [...filesUnder("app/about"), ...filesUnder("lib/about"), "README
 const flatten = (text: string) => text.replace(/\s+/g, " ").toLowerCase();
 
 describe("about pages and README describe the deployment as it is", () => {
-  it.each(sources)("%s has none of the stale deployment phrases", (file) => {
+  it.each(sources)("%s has none of the stale deployment or architecture phrases", (file) => {
     const text = flatten(readFileSync(file, "utf8"));
-    const found = STALE_PHRASES.filter((p) => text.includes(flatten(p)));
+    const found = [...STALE_PHRASES, ...STALE_ARCHITECTURE].filter((p) => text.includes(flatten(p)));
     expect(found).toEqual([]);
   });
 });
