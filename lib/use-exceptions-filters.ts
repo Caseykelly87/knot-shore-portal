@@ -18,13 +18,13 @@ export function useExceptionsFilters() {
   const pathname = usePathname();
 
   const filters: ExceptionsFilters = useMemo(() => {
-    const dateFrom = searchParams.get("from") ?? undefined;
-    const dateTo = searchParams.get("to") ?? undefined;
+    const dateFrom = searchParams.get("from") || undefined;
+    const dateTo = searchParams.get("to") || undefined;
     const severitiesParam = searchParams.get("severity") ?? "";
     const severities = severitiesParam ? severitiesParam.split(",") : undefined;
     const storeIdParam = searchParams.get("store") ?? "";
     const storeIdParsed = storeIdParam ? parseInt(storeIdParam, 10) : undefined;
-    const ruleId = searchParams.get("rule") ?? undefined;
+    const ruleId = searchParams.get("rule") || undefined;
 
     return {
       dateFrom,

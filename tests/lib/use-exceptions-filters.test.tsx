@@ -72,10 +72,13 @@ describe("reading filters from the URL", () => {
     expect(hasActiveFilters).toBe(false);
   });
 
-  it("treats empty severity and store parameters as absent", () => {
-    const { filters, hasActiveFilters } = hook("severity=&store=");
+  it("treats empty parameters as absent", () => {
+    const { filters, hasActiveFilters } = hook("from=&to=&severity=&store=&rule=");
+    expect(filters.dateFrom).toBeUndefined();
+    expect(filters.dateTo).toBeUndefined();
     expect(filters.severities).toBeUndefined();
     expect(filters.storeId).toBeUndefined();
+    expect(filters.ruleId).toBeUndefined();
     expect(hasActiveFilters).toBe(false);
   });
 
