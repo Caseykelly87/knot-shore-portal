@@ -40,15 +40,15 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "The platform needs a clone-and-demo path that works without infrastructure alongside a production path that reads live data, and a deployment that is partly configured must not look fully configured.",
         decision:
-          "Both the API and the portal support offline mode (bundled fixtures) and online mode (live data). On the API each of the five grocery files resolves on its own: if its `*_PATH` variable (`STORE_METRICS_PATH`, `DEPARTMENT_METRICS_PATH`, `ANOMALY_FLAGS_PATH`, `DIM_STORES_PATH`, `DETECTION_QUALITY_PATH`) points at an existing file it is read live, otherwise the bundled copy is read. `/health` lists each file's source and whether it parses, plus an overall mode of `live`, `fixture` or `mixed`, and the startup log line warns whenever the mode is not `live`. The portal switches on `API_MODE`: offline its page loaders import the API's captured summary responses, online they read the API's summary endpoints through Next's data cache.",
+          "Both the API and the portal support offline mode (bundled fixtures) and online mode (live data). On the API the grocery data comes from Postgres when `DATABASE_URL` is set and the landing tables have rows (each summary is one statement against a dbt mart, and its `served_from` says `mart`, `landing` or `fixture`); otherwise files are served, and each of the five resolves on its own: if its `*_PATH` variable (`STORE_METRICS_PATH`, `DEPARTMENT_METRICS_PATH`, `ANOMALY_FLAGS_PATH`, `DIM_STORES_PATH`, `DETECTION_QUALITY_PATH`) points at an existing file it is read live, otherwise the bundled copy is read. `/health` lists each data set's source and whether it is readable, plus an overall mode of `database`, `live`, `fixture` or `mixed`, and the startup log line warns whenever the mode is a file mode other than `live`. The portal switches on `API_MODE`: offline its page loaders import the API's captured summary responses, online they read the API's summary endpoints through Next's data cache.",
         rejected:
           "All-or-nothing resolution (live only when every path is set), which silently served fixtures for a file that was configured correctly. Failing at startup on partial config, which would block local work that points one path at a custom file. Live-only operation, which is fragile for a demo.",
         cost:
           "Two code paths to maintain in the portal's fetchers and route handlers. A mixed deployment is legal, so correctness depends on someone reading `/health` or the startup warning.",
         revisitWhen:
-          "At any scale where a mixed deployment would be a real incident: there, production should refuse to start unless the mode is `live`.",
+          "At any scale where a mixed deployment would be a real incident: there, production should refuse to start unless the mode is `database`.",
         honestNote:
-          "Per-file fallback is the right default for a demo and a risky one for production. The production answer is [alerting on operational signals](/about/operations#alerting-on-operational-signals), keyed on `mode` not being `live`.",
+          "Per-file fallback is the right default for a demo and a risky one for production. The production answer is [alerting on operational signals](/about/operations#alerting-on-operational-signals), keyed on `mode` not being `database`, `served_from` not being `mart` or `on_target` being false.",
       },
       {
         title: "Cached pages revalidated by the pipeline",
@@ -266,23 +266,23 @@ export const DECISIONS: DecisionCategory[] = [
         revisitWhen: "When category-level audience needs the platform.",
       },
       {
-        title: "No background job scheduling",
+        title: "Scheduling by Cloud Scheduler and GitHub Actions, no orchestrator",
         decision:
-          "The macro pipeline (`python -m src.main` in the ETL) is incremental and safe to rerun, but [no scheduler is configured](/about/operations#a-scheduler-for-the-macro-pipeline). Runs are manual.",
+          "The daily job is one GitHub Actions workflow in the platform repo. Google Cloud Scheduler dispatches it at 10:07 UTC and the run records its trigger; GitHub's own schedule (11:23 and 15:47 UTC) is the backup. The macro pipeline (`python -m src.main` in the ETL) is incremental, safe to rerun, and runs inside the job without blocking the grocery load. There is [no orchestrator](/about/operations#an-orchestrator-and-an-alert-on-failure).",
         rationale:
-          "Adding Airflow or Prefect to the local development stack adds significant complexity (Docker Compose, Postgres for the scheduler, web UI). For a build that mostly runs the pipeline ad-hoc, the cost outweighs the benefit. Production deployment would handle scheduling at the infrastructure level.",
-        cost: "Pipelines run on demand. No automated freshness guarantees.",
+          "One load a day with ordered steps does not need Airflow or Prefect, which would add a service to host and keep running on a free tier. Two independent triggers cover the case where one is late or fails, and a run lock in the database stops two runs from building at once.",
+        cost: "Both triggers are best effort, so a day can load late. A failed run is visible in the Actions tab and in `/health`, but no alert is wired to either. No per-task retries.",
         revisitWhen:
-          "If the platform is deployed in an environment that needs continuous data freshness.",
+          "If there are several jobs with dependencies between them, or a failed load has to page someone.",
       },
       {
         title: "No shared cache",
         decision:
-          "No Redis or Memcached. The API keeps one in-memory copy of each grocery file, keyed on its path, modification time and size, so a rewritten file is read again on the next request; its row endpoints filter on every request, and its summary endpoints keep their results in process, keyed on the latest pipeline run. The portal caches pages and API responses in Next's own cache until the pipeline revalidates them (see Cached pages revalidated by the pipeline).",
+          "No Redis or Memcached. The API answers each summary with one statement against a dbt mart and keeps the result in process, keyed on the latest pipeline run; its row endpoints filter and page in SQL. The portal caches pages and API responses in Next's own cache until the pipeline revalidates them (see Cached pages revalidated by the pipeline).",
         rationale:
-          "At this data size a request is a few milliseconds of pandas work on an in-memory frame. A shared cache would optimize a non-bottleneck. The largest aggregation, /dashboard-summary for a year, scans 2,920 store-day rows.",
+          "The marts hold the aggregates already, so a summary is one read of a small table and the portal serves cached pages in front of it. A shared cache would optimize a non-bottleneck.",
         cost:
-          "Each API process holds its own copy of the files, and repeated identical queries recompute. Invisible at low concurrency.",
+          "Each API instance holds its own cache and each cold instance starts empty, so the first requests after a deploy or an idle spell read the database. Invisible at low concurrency.",
         revisitWhen:
           "If the API serves enough concurrent traffic that recomputation cost matters, or if response latency becomes user-visible.",
       },

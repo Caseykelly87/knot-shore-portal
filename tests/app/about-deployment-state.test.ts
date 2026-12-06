@@ -45,6 +45,12 @@ const STALE_ARCHITECTURE = [
   "scheduled for 11:23 utc",
   "the macro pipeline needs a scheduler",
   "no schedule is configured",
+  "seven mart tables",
+  "the api reads one mart",
+  "nothing else depends on the warehouse",
+  "no background job scheduling",
+  "pandas work on an in-memory frame",
+  "each grocery file is read live or from a bundled copy",
 ];
 
 function filesUnder(dir: string): string[] {
