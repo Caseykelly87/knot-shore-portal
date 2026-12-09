@@ -33,6 +33,8 @@ export interface ExceptionsPageData extends ExceptionsData {
   truncated: boolean;
   /** Stores with at least one flag, over every flag, not only the rows returned. */
   storeCount: number;
+  /** Store rows in the window (every store from the day it opened), as the API counts them; null when it does not say. */
+  storeDays: number | null;
   /** First and last date among the flags. */
   windowStart: string | null;
   windowEnd: string | null;
@@ -65,6 +67,7 @@ export function shapeExceptionsSummary(
     totalFlags: summary.total,
     truncated: summary.truncated === true,
     storeCount: Array.isArray(summary.store_ids) ? summary.store_ids.length : shaped.uniqueStores.length,
+    storeDays: typeof summary.store_days === "number" ? summary.store_days : null,
     windowStart: summary.window?.start ?? null,
     windowEnd: summary.window?.end ?? null,
   };
