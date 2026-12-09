@@ -115,14 +115,16 @@ Page loaders (`lib/*-data.ts`) call the API's aggregate endpoints, at most two p
 | 401 | `{"detail": "Unauthorized"}` | missing or wrong token (compared in constant time; never logged or echoed) |
 | 503 | `{"detail": "Revalidation is disabled: REVALIDATE_SECRET is not set."}` | the route is disabled |
 
-**Warming, required.** After a 200 the job **must** request each page in `PAGES_TO_WARM` (`lib/warm-pages.ts`): `/`, `/stores`, `/departments`, `/exceptions`, `/about/detection-quality`, then every store and every department drilldown, 23 pages for the reference chain. The list is written by `scripts/generate-chain-pages.ts` from the ids in the snapshots, with `lib/generated/chain-ids.ts`, the ids the build prerenders. The paths are literal strings in that array, so a script can read them from the source with `sed -n '/PAGES_TO_WARM/,/]/p' lib/warm-pages.ts | grep -o '"/[^"]*"'`. Each page **must** answer 200 with `data-source="database"` and `data-through="<the data_through from the 200>"` in its HTML; retry a page a few times over about a minute, then fail the job. This renders the pages while the API is awake (otherwise the first visitor renders them, possibly after the API has scaled to zero, and gets the fixture fallback) and catches a page that fell back. For example:
+**Warming, required.** After a 200 the job **must** request every data page and check it. The list comes from the API at run time, not from this repository, because stores open after the portal is built: the five index and insight pages `/`, `/stores`, `/departments`, `/exceptions` and `/about/detection-quality` (the first five entries of `PAGES_TO_WARM` in `lib/warm-pages.ts`), then `/stores/<id>` for every `store_id` in the API's `GET /summary/stores` and `/departments/<id>` for every `department_id` in its `GET /summary/departments`. The API lists a store from its opening day, so a store that opened after the build is warmed and checked from that day; a store not open yet is in neither list and its page is a 404. `PAGES_TO_WARM` itself is the build's list (written by `scripts/generate-chain-pages.ts` from the snapshots, with `lib/generated/chain-ids.ts`), a subset of the live chain once a store opens. Each page **must** answer 200 with `data-source="database"` and `data-through="<the data_through from the 200>"` in its HTML; retry a page a few times over about a minute, then fail the job. This renders the pages while the API is awake (otherwise the first visitor renders them, possibly after the API has scaled to zero, and gets the fixture fallback) and catches a page that fell back. For example:
 
 ```bash
 code=$(curl -sS -o revalidate.json -w '%{http_code}' -X POST \
   -H "Authorization: Bearer $REVALIDATE_SECRET" "$PORTAL_URL/api/revalidate")
 [ "$code" = 200 ] || exit 1
 expected=$(jq -r .data_through revalidate.json)
-pages=$(sed -n '/PAGES_TO_WARM/,/]/p' lib/warm-pages.ts | grep -o '"/[^"]*"' | tr -d '"')
+pages="/ /stores /departments /exceptions /about/detection-quality"
+pages="$pages $(curl -fsS "$API_BASE_URL/summary/stores" | jq -r '.stores[].store_id | "/stores/\(.)"')"
+pages="$pages $(curl -fsS "$API_BASE_URL/summary/departments" | jq -r '.departments[].department_id | "/departments/\(.)"')"
 for path in $pages; do
   for attempt in 1 2 3 4 5 6; do
     html=$(curl -fsS "$PORTAL_URL$path") &&
@@ -273,7 +275,7 @@ The tests that matter most are:
 - **Online loaders**, run against hand-written summary responses that reach into 2026: the requests each page makes and their count, the mapping to the view model, not-found answers, the fallback to the fixtures, and the time budget against an API that never answers (`tests/lib/page-upstream-budget.test.ts`).
 - **The revalidate route**: disabled without a secret, 401 for a missing or wrong token, the secret never in a response or a log line, and the cache left alone when the API is down, serving fixtures or mid-run.
 - **Freshness on every data page** (`tests/app/data-pages-freshness.test.tsx`), offline, after a fallback, and online with and without `served_from`.
-- **Prerendering and warming**: every data page and drilldown re-renders hourly, the drilldowns are built for every store and department in the snapshots (`tests/app/drilldown-prerender.test.ts`), and the warm list, read from the source the way the platform reads it, holds the five pages and every drilldown (`tests/lib/warm-pages.test.ts`).
+- **Prerendering and warming**: every data page and drilldown re-renders hourly, the drilldowns are built for every store and department in the snapshots (`tests/app/drilldown-prerender.test.ts`), the drilldowns render any other id on request (`dynamicParams`), so a store that opens after the build appears without a rebuild, and the build's warm list holds the five pages and every prerendered drilldown (`tests/lib/warm-pages.test.ts`).
 - **The exceptions page** (`tests/app/exceptions-page.test.tsx`): the note on what the rows are, the flags per 100 store-days, and the notice when the API returned only the newest flags.
 - **The detection-quality page**, which must show the verdict only with its scope and must never present an overall accuracy figure.
 - **Anchor links**: every link from one about page to a decision, lesson or operations item must point at an anchor that exists.

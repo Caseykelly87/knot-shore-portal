@@ -23,10 +23,13 @@
  *   are rendered.
  *
  * The route does not render pages itself. After a 200 the caller must
- * request each page in PAGES_TO_WARM (lib/warm-pages.ts) and check that
- * its HTML says data-source="database" with the expected data-through
- * date, retrying briefly; that renders them while the API is awake and
- * catches a page that fell back.
+ * request each data page and check that its HTML says
+ * data-source="database" with the expected data-through date, retrying
+ * briefly; that renders them while the API is awake and catches a page
+ * that fell back. The caller takes the drilldown ids from the API's
+ * /summary/stores and /summary/departments at that moment, not from
+ * PAGES_TO_WARM, so a store that opened after the build is included
+ * (README, "Warming, required").
  *
  * Neither the secret nor the Authorization header is logged or echoed.
  */
