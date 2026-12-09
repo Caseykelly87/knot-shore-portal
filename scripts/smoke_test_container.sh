@@ -90,15 +90,18 @@ check_endpoint "store-metrics " "/api/store-metrics?limit=1"
 check_endpoint "anomalies     " "/api/anomalies?limit=1"
 check_endpoint "dim-stores    " "/api/dim-stores"
 
-# Verify dim-stores returns exactly 8 stores in offline mode.
+# Verify dim-stores returns every store in the fixture in offline mode.
+# The count comes from the fixture, not the script: the chain grows.
 echo
 echo "==> Verifying dim-stores fixture shape"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+expected_count="$(grep -o '"store_id"' "${script_dir}/../fixtures/dim-stores.json" | wc -l | tr -d ' ')"
 store_count="$(curl --silent --max-time 5 "http://localhost:${HOST_PORT}/api/dim-stores" \
   | grep -o '"store_id"' | wc -l | tr -d ' ')"
-if [[ "${store_count}" == "8" ]]; then
-  echo "  [PASS] dim-stores returned 8 stores"
+if [[ "${store_count}" == "${expected_count}" && "${expected_count}" != "0" ]]; then
+  echo "  [PASS] dim-stores returned ${store_count} stores"
 else
-  echo "  [FAIL] dim-stores returned ${store_count} stores, expected 8"
+  echo "  [FAIL] dim-stores returned ${store_count} stores, expected ${expected_count}"
   fail_count=$((fail_count + 1))
 fi
 

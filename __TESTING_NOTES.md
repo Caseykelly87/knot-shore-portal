@@ -63,9 +63,9 @@ the snapshots, and that the literal warm list equals the list derived from
 the ids.
 
 **The contract test** (`tests/contract/api-portal-contract.test.ts`) builds
-the exceptions table from the snapshot and pins it on the canonical data:
-476 flags (69 critical, 272 warning, 135 info) across all nine rules and
-eight stores, in severity order. It also checks the detection report
+the exceptions table from the snapshot and pins it on the frozen window:
+the newest 1,000 of 1,289 flags (117 critical, 632 warning, 251 info in
+those 1,000) across all nine rules and every store, in severity order. It also checks the detection report
 describes the same dataset as the flags. `exceptions-data.test.ts` covers
 the table's sorting and filters with small inline inputs.
 

@@ -110,8 +110,9 @@ export default function EtlPage() {
           after every step passes, so a failed run leaves the existing files untouched.
         </p>
         <p>
-          The committed canonical is the sim&apos;s default backfill (seed 42, 2024-01-01 to
-          2025-12-31): 5,848 store-days, 58,421 department rows, 8 stores and 476 anomaly flags.
+          The committed canonical is the sim&apos;s backfill of the reference chain (seed 42,
+          2024-01-01 to 2025-12-31): 5,848 store-days, 58,421 department rows and 476 anomaly
+          flags.
           Net sales are $225,516,853.87 in 2024 and $231,189,103.51 in 2025. The department
           file is 59 rows short of 8 x 10 x 731 because the sim drops a department on 88
           store-days and duplicates one on 29.
