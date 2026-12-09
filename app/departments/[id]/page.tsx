@@ -20,6 +20,10 @@ import { DEPARTMENT_IDS } from "@/lib/generated/chain-ids";
 // call), so the stale badge follows the date between pipeline runs.
 export const revalidate = 3600;
 
+// Any other id is rendered on its first request (Next's default, stated
+// as on the store page); an id the API does not know is a 404.
+export const dynamicParams = true;
+
 // The ids come from the API snapshots (scripts/generate-chain-pages.ts).
 export function generateStaticParams(): Array<{ id: string }> {
   return DEPARTMENT_IDS.map((id) => ({ id: String(id) }));

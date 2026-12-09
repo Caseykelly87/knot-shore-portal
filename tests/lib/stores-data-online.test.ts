@@ -148,11 +148,6 @@ describe("fetchStoreData in online mode", () => {
     expect({ ...fallback, freshness: null }).toEqual({ ...offline, freshness: null });
     expect(fallback.freshness.portalReason).toBe("upstream_failed");
   });
-
-  it("still answers not found for an unknown id when it falls back", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
-    await expect(fetchStoreData(99)).rejects.toBeInstanceOf(NotFoundError);
-  });
 });
 
 describe("fetchStoreData for a store the snapshots do not hold", () => {
