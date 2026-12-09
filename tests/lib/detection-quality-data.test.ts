@@ -21,7 +21,7 @@ describe("fetchDetectionQuality", () => {
     expect(data.contract.passes).toBe(true);
     expect(data.contract.reasons).toEqual([]);
     expect(Object.keys(data.by_anomaly_type).length).toBeGreaterThan(0);
-    expect(data.total_flags).toBe(476);
+    expect(data.total_flags).toBe(1289);
   });
 
   it("reads the API directly online", async () => {
@@ -36,7 +36,7 @@ describe("fetchDetectionQuality", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url] = fetchMock.mock.calls[0];
     expect(url).toBe("http://api.test/insights/detection-quality");
-    expect(data.total_flags).toBe(476);
+    expect(data.total_flags).toBe(1289);
   });
 
   it("falls back to the bundled fixture when the API fails", async () => {

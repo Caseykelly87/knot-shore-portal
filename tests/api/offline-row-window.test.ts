@@ -46,7 +46,7 @@ const ROUTES = [
 ] as const;
 
 describe.each(ROUTES)("offline $name", (route) => {
-  it("covers the last 90 days of the frozen window, every day of it", () => {
+  it("covers the last days of the frozen window, every day of it", () => {
     const rows = route.rows();
     const range = dateRange(rows)!;
     expect(range.end).toBe(manifest.data_window.end);

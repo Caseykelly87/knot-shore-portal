@@ -190,15 +190,15 @@ describe("/about/detection-quality page", () => {
     render(await DetectionQualityPage());
 
     expect(screen.getByTestId("scored-summary")).toHaveTextContent(
-      "Together these rules caught 295 of 297 injected store-days and flagged 0 of 5,551 clean store-days.",
+      "Together these rules caught 824 of 828 injected store-days and flagged 0 of 15,253 clean store-days.",
     );
     expect(screen.getByTestId("unlabelled-summary")).toHaveTextContent(
-      "61 clean store-days are flagged only by these rules. Across all 9 rules there are 476 flags over 5,848 store-days.",
+      "141 clean store-days are flagged only by these rules. Across all 9 rules there are 1,289 flags over 16,081 store-days.",
     );
     const margin = within(screen.getByTestId("scored-table"))
       .getAllByRole("row")
       .find((r) => r.textContent?.includes("Gross margin band"))!;
-    expect(margin).toHaveTextContent("67 / 69");
+    expect(margin).toHaveTextContent("163 / 167");
   });
 });
 
@@ -302,12 +302,12 @@ describe("/about/detection-quality page, holdout block", () => {
     render(await DetectionQualityPage());
 
     const table = screen.getByTestId("holdout-summary-table");
-    expect(cellsOf(table, "Injected store-days caught").slice(1)).toEqual(["295 / 297", "313 / 313"]);
-    expect(cellsOf(table, "Clean store-days flagged").slice(1)).toEqual(["0 / 5,551", "0 / 5,535"]);
+    expect(cellsOf(table, "Injected store-days caught").slice(1)).toEqual(["824 / 828", "818 / 820"]);
+    expect(cellsOf(table, "Clean store-days flagged").slice(1)).toEqual(["0 / 15,253", "0 / 15,261"]);
     const scored = screen.getByTestId("holdout-scored-table");
-    expect(cellsOf(scored, "Department coverage")[3]).toBe("120 / 120");
-    expect(cellsOf(scored, "Department reconciliation")[3]).toBe("133 / 133");
-    expect(cellsOf(scored, "Gross margin band")[3]).toBe("60 / 60");
+    expect(cellsOf(scored, "Department coverage")[3]).toBe("333 / 333");
+    expect(cellsOf(scored, "Department reconciliation")[3]).toBe("326 / 326");
+    expect(cellsOf(scored, "Gross margin band")[3]).toBe("159 / 161");
   });
 
   it("states what the holdout shows and what it does not", async () => {

@@ -8,11 +8,53 @@
       "transactions": 308350
     },
     {
+      "net_sales": 11565385.56,
+      "store_id": 13,
+      "store_name": "Knot Shore - St. Peters",
+      "trade_area_profile": "suburban-family",
+      "transactions": 296788
+    },
+    {
+      "net_sales": 11338612.02,
+      "store_id": 18,
+      "store_name": "Knot Shore - St. Charles Harvester",
+      "trade_area_profile": "suburban-family",
+      "transactions": 291485
+    },
+    {
+      "net_sales": 11130088.6,
+      "store_id": 10,
+      "store_name": "Knot Shore - Ballwin",
+      "trade_area_profile": "suburban-family",
+      "transactions": 286012
+    },
+    {
       "net_sales": 10359533.01,
       "store_id": 1,
       "store_name": "Knot Shore - Kirkwood",
       "trade_area_profile": "suburban-family",
       "transactions": 266181
+    },
+    {
+      "net_sales": 10290311.72,
+      "store_id": 15,
+      "store_name": "Knot Shore - Arnold",
+      "trade_area_profile": "suburban-family",
+      "transactions": 264227
+    },
+    {
+      "net_sales": 10045154.1,
+      "store_id": 9,
+      "store_name": "Knot Shore - St. Louis Hills",
+      "trade_area_profile": "suburban-family",
+      "transactions": 257401
+    },
+    {
+      "net_sales": 9534482.66,
+      "store_id": 12,
+      "store_name": "Knot Shore - Florissant",
+      "trade_area_profile": "suburban-family",
+      "transactions": 243984
     },
     {
       "net_sales": 9321215.63,
@@ -22,11 +64,32 @@
       "transactions": 239160
     },
     {
+      "net_sales": 9289164.52,
+      "store_id": 21,
+      "store_name": "Knot Shore - O'Fallon",
+      "trade_area_profile": "suburban-family",
+      "transactions": 236661
+    },
+    {
       "net_sales": 6436482.87,
       "store_id": 4,
       "store_name": "Knot Shore - Central West End",
       "trade_area_profile": "urban-dense",
       "transactions": 224171
+    },
+    {
+      "net_sales": 6321229.78,
+      "store_id": 19,
+      "store_name": "Knot Shore - Clayton",
+      "trade_area_profile": "urban-dense",
+      "transactions": 220372
+    },
+    {
+      "net_sales": 6131511.94,
+      "store_id": 16,
+      "store_name": "Knot Shore - University City",
+      "trade_area_profile": "urban-dense",
+      "transactions": 212505
     },
     {
       "net_sales": 5849651.48,
@@ -36,11 +99,32 @@
       "transactions": 203043
     },
     {
+      "net_sales": 5739084.31,
+      "store_id": 11,
+      "store_name": "Knot Shore - Maplewood",
+      "trade_area_profile": "urban-dense",
+      "transactions": 199914
+    },
+    {
       "net_sales": 5727150.32,
       "store_id": 7,
       "store_name": "Knot Shore - North County",
       "trade_area_profile": "value-market",
       "transactions": 174331
+    },
+    {
+      "net_sales": 5619544.59,
+      "store_id": 17,
+      "store_name": "Knot Shore - Lemay",
+      "trade_area_profile": "value-market",
+      "transactions": 171186
+    },
+    {
+      "net_sales": 5525835.38,
+      "store_id": 14,
+      "store_name": "Knot Shore - Ferguson",
+      "trade_area_profile": "value-market",
+      "transactions": 168457
     },
     {
       "net_sales": 5460934.06,
@@ -50,2937 +134,2965 @@
       "transactions": 190615
     },
     {
+      "net_sales": 5412442.64,
+      "store_id": 20,
+      "store_name": "Knot Shore - Carondelet",
+      "trade_area_profile": "value-market",
+      "transactions": 164895
+    },
+    {
       "net_sales": 5392358.94,
       "store_id": 8,
       "store_name": "Knot Shore - South City",
       "trade_area_profile": "value-market",
       "transactions": 164799
+    },
+    {
+      "net_sales": 4098318.56,
+      "store_id": 23,
+      "store_name": "Knot Shore - Wentzville",
+      "trade_area_profile": "suburban-family",
+      "transactions": 103619
+    },
+    {
+      "net_sales": 3563521.85,
+      "store_id": 22,
+      "store_name": "Knot Shore - Downtown West",
+      "trade_area_profile": "urban-dense",
+      "transactions": 122885
+    },
+    {
+      "net_sales": 924132.04,
+      "store_id": 24,
+      "store_name": "Knot Shore - Baden",
+      "trade_area_profile": "value-market",
+      "transactions": 27655
     }
   ],
   "daily_trend": [
     {
       "date": "2024-01-01",
-      "net_sales": 64808.74
+      "net_sales": 171607.08
     },
     {
       "date": "2024-01-02",
-      "net_sales": 67019.45
+      "net_sales": 177689.8
     },
     {
       "date": "2024-01-03",
-      "net_sales": 70739.89
+      "net_sales": 185540.69
     },
     {
       "date": "2024-01-04",
-      "net_sales": 74968.79
+      "net_sales": 194288.51
     },
     {
       "date": "2024-01-05",
-      "net_sales": 82990.44
+      "net_sales": 220705.58
     },
     {
       "date": "2024-01-06",
-      "net_sales": 87271.59
+      "net_sales": 230312.22
     },
     {
       "date": "2024-01-07",
-      "net_sales": 88631.27
+      "net_sales": 233402.35
     },
     {
       "date": "2024-01-08",
-      "net_sales": 66013.06
+      "net_sales": 174431.65
     },
     {
       "date": "2024-01-09",
-      "net_sales": 69983.6
+      "net_sales": 181064.16
     },
     {
       "date": "2024-01-10",
-      "net_sales": 71608.73
+      "net_sales": 185111.01
     },
     {
       "date": "2024-01-11",
-      "net_sales": 71190.27
+      "net_sales": 187720.55
     },
     {
       "date": "2024-01-12",
-      "net_sales": 78458.94
+      "net_sales": 212322.03
     },
     {
       "date": "2024-01-13",
-      "net_sales": 84473.66
+      "net_sales": 225179.54
     },
     {
       "date": "2024-01-14",
-      "net_sales": 85714.66
+      "net_sales": 223317.4
     },
     {
       "date": "2024-01-15",
-      "net_sales": 63300.89
+      "net_sales": 168186.6
     },
     {
       "date": "2024-01-16",
-      "net_sales": 63404.7
+      "net_sales": 171012.56
     },
     {
       "date": "2024-01-17",
-      "net_sales": 71446.09
+      "net_sales": 182039.63
     },
     {
       "date": "2024-01-18",
-      "net_sales": 69735.02
+      "net_sales": 183148.4
     },
     {
       "date": "2024-01-19",
-      "net_sales": 72248.92
+      "net_sales": 205464.79
     },
     {
       "date": "2024-01-20",
-      "net_sales": 85787.52
+      "net_sales": 224452.88
     },
     {
       "date": "2024-01-21",
-      "net_sales": 83207.35
+      "net_sales": 222922.09
     },
     {
       "date": "2024-01-22",
-      "net_sales": 63615.29
+      "net_sales": 168323.41
     },
     {
       "date": "2024-01-23",
-      "net_sales": 65919.96
+      "net_sales": 173386.81
     },
     {
       "date": "2024-01-24",
-      "net_sales": 68332.79
+      "net_sales": 179781.19
     },
     {
       "date": "2024-01-25",
-      "net_sales": 71216.89
+      "net_sales": 186014.02
     },
     {
       "date": "2024-01-26",
-      "net_sales": 78900.6
+      "net_sales": 210800.76
     },
     {
       "date": "2024-01-27",
-      "net_sales": 82901.0
+      "net_sales": 224410.8
     },
     {
       "date": "2024-01-28",
-      "net_sales": 87125.54
+      "net_sales": 222741.83
     },
     {
       "date": "2024-01-29",
-      "net_sales": 64787.05
+      "net_sales": 168657.98
     },
     {
       "date": "2024-01-30",
-      "net_sales": 66329.96
+      "net_sales": 172768.33
     },
     {
       "date": "2024-01-31",
-      "net_sales": 67391.33
+      "net_sales": 177919.27
     },
     {
       "date": "2024-02-01",
-      "net_sales": 71185.21
+      "net_sales": 185642.25
     },
     {
       "date": "2024-02-02",
-      "net_sales": 82845.18
+      "net_sales": 214157.6
     },
     {
       "date": "2024-02-03",
-      "net_sales": 84134.99
+      "net_sales": 224203.97
     },
     {
       "date": "2024-02-04",
-      "net_sales": 84683.77
+      "net_sales": 226770.37
     },
     {
       "date": "2024-02-05",
-      "net_sales": 64303.38
+      "net_sales": 168698.27
     },
     {
       "date": "2024-02-06",
-      "net_sales": 65932.97
+      "net_sales": 174553.71
     },
     {
       "date": "2024-02-07",
-      "net_sales": 69025.71
+      "net_sales": 182721.18
     },
     {
       "date": "2024-02-08",
-      "net_sales": 72957.22
+      "net_sales": 189618.13
     },
     {
       "date": "2024-02-09",
-      "net_sales": 81906.33
+      "net_sales": 215462.67
     },
     {
       "date": "2024-02-10",
-      "net_sales": 86278.61
+      "net_sales": 224863.17
     },
     {
       "date": "2024-02-11",
-      "net_sales": 84525.96
+      "net_sales": 220682.82
     },
     {
       "date": "2024-02-12",
-      "net_sales": 56857.72
+      "net_sales": 157599.79
     },
     {
       "date": "2024-02-13",
-      "net_sales": 64720.23
+      "net_sales": 170618.4
     },
     {
       "date": "2024-02-14",
-      "net_sales": 67810.91
+      "net_sales": 177840.27
     },
     {
       "date": "2024-02-15",
-      "net_sales": 69501.88
+      "net_sales": 183447.36
     },
     {
       "date": "2024-02-16",
-      "net_sales": 77852.45
+      "net_sales": 208342.72
     },
     {
       "date": "2024-02-17",
-      "net_sales": 84594.28
+      "net_sales": 218765.95
     },
     {
       "date": "2024-02-18",
-      "net_sales": 83942.37
+      "net_sales": 220465.32
     },
     {
       "date": "2024-02-19",
-      "net_sales": 63217.54
+      "net_sales": 164432.6
     },
     {
       "date": "2024-02-20",
-      "net_sales": 65373.71
+      "net_sales": 168079.6
     },
     {
       "date": "2024-02-21",
-      "net_sales": 65948.71
+      "net_sales": 175920.55
     },
     {
       "date": "2024-02-22",
-      "net_sales": 68035.57
+      "net_sales": 179857.0
     },
     {
       "date": "2024-02-23",
-      "net_sales": 75860.27
+      "net_sales": 208007.58
     },
     {
       "date": "2024-02-24",
-      "net_sales": 82640.56
+      "net_sales": 218091.32
     },
     {
       "date": "2024-02-25",
-      "net_sales": 85150.83
+      "net_sales": 221812.96
     },
     {
       "date": "2024-02-26",
-      "net_sales": 62423.42
+      "net_sales": 163293.22
     },
     {
       "date": "2024-02-27",
-      "net_sales": 64431.31
+      "net_sales": 168178.26
     },
     {
       "date": "2024-02-28",
-      "net_sales": 68226.53
+      "net_sales": 177142.82
     },
     {
       "date": "2024-02-29",
-      "net_sales": 71309.09
+      "net_sales": 185238.48
     },
     {
       "date": "2024-03-01",
-      "net_sales": 95649.83
+      "net_sales": 246462.76
     },
     {
       "date": "2024-03-02",
-      "net_sales": 98047.21
+      "net_sales": 257279.19
     },
     {
       "date": "2024-03-03",
-      "net_sales": 97850.25
+      "net_sales": 261753.74
     },
     {
       "date": "2024-03-04",
-      "net_sales": 70218.81
+      "net_sales": 181393.3
     },
     {
       "date": "2024-03-05",
-      "net_sales": 70438.71
+      "net_sales": 188464.82
     },
     {
       "date": "2024-03-06",
-      "net_sales": 74734.57
+      "net_sales": 193327.25
     },
     {
       "date": "2024-03-07",
-      "net_sales": 75869.08
+      "net_sales": 201692.14
     },
     {
       "date": "2024-03-08",
-      "net_sales": 85168.24
+      "net_sales": 228390.84
     },
     {
       "date": "2024-03-09",
-      "net_sales": 91133.26
+      "net_sales": 238614.7
     },
     {
       "date": "2024-03-10",
-      "net_sales": 93236.35
+      "net_sales": 243211.39
     },
     {
       "date": "2024-03-11",
-      "net_sales": 67169.6
+      "net_sales": 168676.93
     },
     {
       "date": "2024-03-12",
-      "net_sales": 68050.34
+      "net_sales": 180517.14
     },
     {
       "date": "2024-03-13",
-      "net_sales": 72413.88
+      "net_sales": 190154.65
     },
     {
       "date": "2024-03-14",
-      "net_sales": 72411.18
+      "net_sales": 193248.31
     },
     {
       "date": "2024-03-15",
-      "net_sales": 83114.71
+      "net_sales": 220948.38
     },
     {
       "date": "2024-03-16",
-      "net_sales": 88012.0
+      "net_sales": 231658.06
     },
     {
       "date": "2024-03-17",
-      "net_sales": 86744.38
+      "net_sales": 229021.26
     },
     {
       "date": "2024-03-18",
-      "net_sales": 67955.26
+      "net_sales": 176028.73
     },
     {
       "date": "2024-03-19",
-      "net_sales": 66573.82
+      "net_sales": 177458.71
     },
     {
       "date": "2024-03-20",
-      "net_sales": 69371.64
+      "net_sales": 186212.68
     },
     {
       "date": "2024-03-21",
-      "net_sales": 74130.44
+      "net_sales": 192205.31
     },
     {
       "date": "2024-03-22",
-      "net_sales": 85686.02
+      "net_sales": 223778.86
     },
     {
       "date": "2024-03-23",
-      "net_sales": 85942.36
+      "net_sales": 228105.35
     },
     {
       "date": "2024-03-24",
-      "net_sales": 89459.73
+      "net_sales": 232405.29
     },
     {
       "date": "2024-03-25",
-      "net_sales": 67182.82
+      "net_sales": 173996.11
     },
     {
       "date": "2024-03-26",
-      "net_sales": 69799.28
+      "net_sales": 178868.88
     },
     {
       "date": "2024-03-27",
-      "net_sales": 71696.15
+      "net_sales": 185643.97
     },
     {
       "date": "2024-03-28",
-      "net_sales": 74130.29
+      "net_sales": 191150.36
     },
     {
       "date": "2024-03-29",
-      "net_sales": 82577.98
+      "net_sales": 219236.04
     },
     {
       "date": "2024-03-30",
-      "net_sales": 86058.47
+      "net_sales": 230147.63
     },
     {
       "date": "2024-03-31",
-      "net_sales": 90491.98
+      "net_sales": 232225.09
     },
     {
       "date": "2024-04-01",
-      "net_sales": 72333.31
+      "net_sales": 191419.94
     },
     {
       "date": "2024-04-02",
-      "net_sales": 75712.45
+      "net_sales": 197382.68
     },
     {
       "date": "2024-04-03",
-      "net_sales": 78534.13
+      "net_sales": 203859.66
     },
     {
       "date": "2024-04-04",
-      "net_sales": 80122.97
+      "net_sales": 209616.04
     },
     {
       "date": "2024-04-05",
-      "net_sales": 92061.34
+      "net_sales": 240270.1
     },
     {
       "date": "2024-04-06",
-      "net_sales": 95088.4
+      "net_sales": 252004.04
     },
     {
       "date": "2024-04-07",
-      "net_sales": 96701.19
+      "net_sales": 254457.61
     },
     {
       "date": "2024-04-08",
-      "net_sales": 72629.15
+      "net_sales": 189615.0
     },
     {
       "date": "2024-04-09",
-      "net_sales": 74784.88
+      "net_sales": 194310.86
     },
     {
       "date": "2024-04-10",
-      "net_sales": 77248.43
+      "net_sales": 204980.46
     },
     {
       "date": "2024-04-11",
-      "net_sales": 77871.73
+      "net_sales": 204145.04
     },
     {
       "date": "2024-04-12",
-      "net_sales": 88225.03
+      "net_sales": 234133.1
     },
     {
       "date": "2024-04-13",
-      "net_sales": 93165.8
+      "net_sales": 242078.51
     },
     {
       "date": "2024-04-14",
-      "net_sales": 94087.18
+      "net_sales": 246977.97
     },
     {
       "date": "2024-04-15",
-      "net_sales": 69879.59
+      "net_sales": 179974.57
     },
     {
       "date": "2024-04-16",
-      "net_sales": 73629.88
+      "net_sales": 190999.62
     },
     {
       "date": "2024-04-17",
-      "net_sales": 72309.43
+      "net_sales": 194433.73
     },
     {
       "date": "2024-04-18",
-      "net_sales": 78691.33
+      "net_sales": 206530.31
     },
     {
       "date": "2024-04-19",
-      "net_sales": 89245.86
+      "net_sales": 233269.56
     },
     {
       "date": "2024-04-20",
-      "net_sales": 90669.3
+      "net_sales": 240658.46
     },
     {
       "date": "2024-04-21",
-      "net_sales": 91991.9
+      "net_sales": 243410.09
     },
     {
       "date": "2024-04-22",
-      "net_sales": 68532.35
+      "net_sales": 193961.02
     },
     {
       "date": "2024-04-23",
-      "net_sales": 73030.43
+      "net_sales": 201088.05
     },
     {
       "date": "2024-04-24",
-      "net_sales": 73103.68
+      "net_sales": 210126.15
     },
     {
       "date": "2024-04-25",
-      "net_sales": 78223.11
+      "net_sales": 219413.54
     },
     {
       "date": "2024-04-26",
-      "net_sales": 87503.87
+      "net_sales": 248451.45
     },
     {
       "date": "2024-04-27",
-      "net_sales": 91375.49
+      "net_sales": 259737.79
     },
     {
       "date": "2024-04-28",
-      "net_sales": 93752.3
+      "net_sales": 264062.31
     },
     {
       "date": "2024-04-29",
-      "net_sales": 70145.39
+      "net_sales": 195367.27
     },
     {
       "date": "2024-04-30",
-      "net_sales": 70675.32
+      "net_sales": 193741.81
     },
     {
       "date": "2024-05-01",
-      "net_sales": 77576.54
+      "net_sales": 216113.32
     },
     {
       "date": "2024-05-02",
-      "net_sales": 78460.25
+      "net_sales": 223871.14
     },
     {
       "date": "2024-05-03",
-      "net_sales": 92902.8
+      "net_sales": 255374.75
     },
     {
       "date": "2024-05-04",
-      "net_sales": 93293.28
+      "net_sales": 253800.86
     },
     {
       "date": "2024-05-05",
-      "net_sales": 94195.52
+      "net_sales": 268841.94
     },
     {
       "date": "2024-05-06",
-      "net_sales": 73370.83
+      "net_sales": 201918.17
     },
     {
       "date": "2024-05-07",
-      "net_sales": 77831.02
+      "net_sales": 214996.69
     },
     {
       "date": "2024-05-08",
-      "net_sales": 77299.22
+      "net_sales": 218723.36
     },
     {
       "date": "2024-05-09",
-      "net_sales": 83055.39
+      "net_sales": 229812.96
     },
     {
       "date": "2024-05-10",
-      "net_sales": 86072.94
+      "net_sales": 245921.52
     },
     {
       "date": "2024-05-11",
-      "net_sales": 86074.44
+      "net_sales": 247875.29
     },
     {
       "date": "2024-05-12",
-      "net_sales": 85936.08
+      "net_sales": 250809.38
     },
     {
       "date": "2024-05-13",
-      "net_sales": 69349.99
+      "net_sales": 191349.77
     },
     {
       "date": "2024-05-14",
-      "net_sales": 67684.54
+      "net_sales": 192954.53
     },
     {
       "date": "2024-05-15",
-      "net_sales": 72018.47
+      "net_sales": 202231.42
     },
     {
       "date": "2024-05-16",
-      "net_sales": 74243.6
+      "net_sales": 210724.3
     },
     {
       "date": "2024-05-17",
-      "net_sales": 84988.88
+      "net_sales": 241013.03
     },
     {
       "date": "2024-05-18",
-      "net_sales": 89314.18
+      "net_sales": 252442.39
     },
     {
       "date": "2024-05-19",
-      "net_sales": 90647.77
+      "net_sales": 262642.73
     },
     {
       "date": "2024-05-20",
-      "net_sales": 69845.22
+      "net_sales": 194492.68
     },
     {
       "date": "2024-05-21",
-      "net_sales": 70145.07
+      "net_sales": 198343.16
     },
     {
       "date": "2024-05-22",
-      "net_sales": 74684.13
+      "net_sales": 205502.31
     },
     {
       "date": "2024-05-23",
-      "net_sales": 78643.76
+      "net_sales": 217927.88
     },
     {
       "date": "2024-05-24",
-      "net_sales": 88388.75
+      "net_sales": 246478.68
     },
     {
       "date": "2024-05-25",
-      "net_sales": 91934.74
+      "net_sales": 259409.76
     },
     {
       "date": "2024-05-26",
-      "net_sales": 92197.03
+      "net_sales": 261240.35
     },
     {
       "date": "2024-05-27",
-      "net_sales": 68384.79
+      "net_sales": 194810.28
     },
     {
       "date": "2024-05-28",
-      "net_sales": 71470.45
+      "net_sales": 203795.08
     },
     {
       "date": "2024-05-29",
-      "net_sales": 75399.38
+      "net_sales": 209605.3
     },
     {
       "date": "2024-05-30",
-      "net_sales": 68091.71
+      "net_sales": 205896.25
     },
     {
       "date": "2024-05-31",
-      "net_sales": 87016.64
+      "net_sales": 249684.21
     },
     {
       "date": "2024-06-01",
-      "net_sales": 90676.57
+      "net_sales": 254877.32
     },
     {
       "date": "2024-06-02",
-      "net_sales": 90974.54
+      "net_sales": 257214.68
     },
     {
       "date": "2024-06-03",
-      "net_sales": 68193.38
+      "net_sales": 189881.84
     },
     {
       "date": "2024-06-04",
-      "net_sales": 69395.48
+      "net_sales": 198199.9
     },
     {
       "date": "2024-06-05",
-      "net_sales": 73325.54
+      "net_sales": 205422.24
     },
     {
       "date": "2024-06-06",
-      "net_sales": 76419.3
+      "net_sales": 210212.31
     },
     {
       "date": "2024-06-07",
-      "net_sales": 85555.12
+      "net_sales": 243288.15
     },
     {
       "date": "2024-06-08",
-      "net_sales": 68974.27
+      "net_sales": 187222.7
     },
     {
       "date": "2024-06-09",
-      "net_sales": 67692.42
+      "net_sales": 187001.42
     },
     {
       "date": "2024-06-10",
-      "net_sales": 50850.96
+      "net_sales": 139131.64
     },
     {
       "date": "2024-06-11",
-      "net_sales": 49632.62
+      "net_sales": 138037.01
     },
     {
       "date": "2024-06-12",
-      "net_sales": 49715.54
+      "net_sales": 141570.82
     },
     {
       "date": "2024-06-13",
-      "net_sales": 53825.01
+      "net_sales": 150660.22
     },
     {
       "date": "2024-06-14",
-      "net_sales": 60636.35
+      "net_sales": 170941.81
     },
     {
       "date": "2024-06-15",
-      "net_sales": 84927.61
+      "net_sales": 245685.12
     },
     {
       "date": "2024-06-16",
-      "net_sales": 86241.72
+      "net_sales": 247731.85
     },
     {
       "date": "2024-06-17",
-      "net_sales": 67285.78
+      "net_sales": 185549.93
     },
     {
       "date": "2024-06-18",
-      "net_sales": 66749.23
+      "net_sales": 188466.34
     },
     {
       "date": "2024-06-19",
-      "net_sales": 72497.04
+      "net_sales": 199824.64
     },
     {
       "date": "2024-06-20",
-      "net_sales": 73254.98
+      "net_sales": 203632.44
     },
     {
       "date": "2024-06-21",
-      "net_sales": 84887.74
+      "net_sales": 233993.68
     },
     {
       "date": "2024-06-22",
-      "net_sales": 85251.56
+      "net_sales": 244200.14
     },
     {
       "date": "2024-06-23",
-      "net_sales": 88731.78
+      "net_sales": 245814.98
     },
     {
       "date": "2024-06-24",
-      "net_sales": 64291.62
+      "net_sales": 181085.4
     },
     {
       "date": "2024-06-25",
-      "net_sales": 67051.19
+      "net_sales": 187716.97
     },
     {
       "date": "2024-06-26",
-      "net_sales": 71538.8
+      "net_sales": 200748.93
     },
     {
       "date": "2024-06-27",
-      "net_sales": 71797.02
+      "net_sales": 196611.87
     },
     {
       "date": "2024-06-28",
-      "net_sales": 83472.53
+      "net_sales": 235776.96
     },
     {
       "date": "2024-06-29",
-      "net_sales": 85148.23
+      "net_sales": 230078.21
     },
     {
       "date": "2024-06-30",
-      "net_sales": 88489.73
+      "net_sales": 246104.01
     },
     {
       "date": "2024-07-01",
-      "net_sales": 65538.11
+      "net_sales": 176402.96
     },
     {
       "date": "2024-07-02",
-      "net_sales": 66914.75
+      "net_sales": 189954.26
     },
     {
       "date": "2024-07-03",
-      "net_sales": 71823.82
+      "net_sales": 196474.55
     },
     {
       "date": "2024-07-04",
-      "net_sales": 76212.19
+      "net_sales": 213275.13
     },
     {
       "date": "2024-07-05",
-      "net_sales": 89460.79
+      "net_sales": 246129.67
     },
     {
       "date": "2024-07-06",
-      "net_sales": 91309.83
+      "net_sales": 254274.49
     },
     {
       "date": "2024-07-07",
-      "net_sales": 93727.67
+      "net_sales": 257976.5
     },
     {
       "date": "2024-07-08",
-      "net_sales": 69713.19
+      "net_sales": 193268.09
     },
     {
       "date": "2024-07-09",
-      "net_sales": 69556.78
+      "net_sales": 197272.3
     },
     {
       "date": "2024-07-10",
-      "net_sales": 73299.67
+      "net_sales": 206082.49
     },
     {
       "date": "2024-07-11",
-      "net_sales": 71700.93
+      "net_sales": 204324.26
     },
     {
       "date": "2024-07-12",
-      "net_sales": 84261.36
+      "net_sales": 234937.79
     },
     {
       "date": "2024-07-13",
-      "net_sales": 87375.6
+      "net_sales": 243317.03
     },
     {
       "date": "2024-07-14",
-      "net_sales": 84445.28
+      "net_sales": 244985.37
     },
     {
       "date": "2024-07-15",
-      "net_sales": 66365.2
+      "net_sales": 184566.43
     },
     {
       "date": "2024-07-16",
-      "net_sales": 68204.75
+      "net_sales": 189845.83
     },
     {
       "date": "2024-07-17",
-      "net_sales": 71495.72
+      "net_sales": 198151.29
     },
     {
       "date": "2024-07-18",
-      "net_sales": 71772.98
+      "net_sales": 203392.19
     },
     {
       "date": "2024-07-19",
-      "net_sales": 81501.82
+      "net_sales": 235745.44
     },
     {
       "date": "2024-07-20",
-      "net_sales": 85696.86
+      "net_sales": 245634.43
     },
     {
       "date": "2024-07-21",
-      "net_sales": 87687.65
+      "net_sales": 244924.28
     },
     {
       "date": "2024-07-22",
-      "net_sales": 68022.3
+      "net_sales": 183720.78
     },
     {
       "date": "2024-07-23",
-      "net_sales": 67465.94
+      "net_sales": 190476.65
     },
     {
       "date": "2024-07-24",
-      "net_sales": 71703.08
+      "net_sales": 198269.25
     },
     {
       "date": "2024-07-25",
-      "net_sales": 72455.85
+      "net_sales": 203820.74
     },
     {
       "date": "2024-07-26",
-      "net_sales": 80973.77
+      "net_sales": 220745.75
     },
     {
       "date": "2024-07-27",
-      "net_sales": 86694.67
+      "net_sales": 248363.0
     },
     {
       "date": "2024-07-28",
-      "net_sales": 87750.42
+      "net_sales": 246796.77
     },
     {
       "date": "2024-07-29",
-      "net_sales": 67904.79
+      "net_sales": 188367.59
     },
     {
       "date": "2024-07-30",
-      "net_sales": 68270.61
+      "net_sales": 190513.88
     },
     {
       "date": "2024-07-31",
-      "net_sales": 70417.31
+      "net_sales": 197478.71
     },
     {
       "date": "2024-08-01",
-      "net_sales": 74451.22
+      "net_sales": 210286.49
     },
     {
       "date": "2024-08-02",
-      "net_sales": 86947.98
+      "net_sales": 243437.79
     },
     {
       "date": "2024-08-03",
-      "net_sales": 87756.02
+      "net_sales": 249509.13
     },
     {
       "date": "2024-08-04",
-      "net_sales": 90808.21
+      "net_sales": 257469.25
     },
     {
       "date": "2024-08-05",
-      "net_sales": 69176.6
+      "net_sales": 191480.22
     },
     {
       "date": "2024-08-06",
-      "net_sales": 70424.09
+      "net_sales": 195420.43
     },
     {
       "date": "2024-08-07",
-      "net_sales": 73930.35
+      "net_sales": 205902.84
     },
     {
       "date": "2024-08-08",
-      "net_sales": 75723.41
+      "net_sales": 212685.9
     },
     {
       "date": "2024-08-09",
-      "net_sales": 87596.66
+      "net_sales": 244567.11
     },
     {
       "date": "2024-08-10",
-      "net_sales": 88262.32
+      "net_sales": 253243.17
     },
     {
       "date": "2024-08-11",
-      "net_sales": 87570.46
+      "net_sales": 244066.55
     },
     {
       "date": "2024-08-12",
-      "net_sales": 67098.62
+      "net_sales": 188196.64
     },
     {
       "date": "2024-08-13",
-      "net_sales": 67589.66
+      "net_sales": 187816.4
     },
     {
       "date": "2024-08-14",
-      "net_sales": 70459.1
+      "net_sales": 199715.79
     },
     {
       "date": "2024-08-15",
-      "net_sales": 73405.59
+      "net_sales": 207780.76
     },
     {
       "date": "2024-08-16",
-      "net_sales": 85254.29
+      "net_sales": 235529.54
     },
     {
       "date": "2024-08-17",
-      "net_sales": 88178.8
+      "net_sales": 247396.88
     },
     {
       "date": "2024-08-18",
-      "net_sales": 89607.89
+      "net_sales": 248503.51
     },
     {
       "date": "2024-08-19",
-      "net_sales": 66196.57
+      "net_sales": 184379.3
     },
     {
       "date": "2024-08-20",
-      "net_sales": 67296.1
+      "net_sales": 189211.12
     },
     {
       "date": "2024-08-21",
-      "net_sales": 70671.71
+      "net_sales": 196216.74
     },
     {
       "date": "2024-08-22",
-      "net_sales": 73987.98
+      "net_sales": 205001.04
     },
     {
       "date": "2024-08-23",
-      "net_sales": 82321.55
+      "net_sales": 233690.68
     },
     {
       "date": "2024-08-24",
-      "net_sales": 86558.39
+      "net_sales": 246740.94
     },
     {
       "date": "2024-08-25",
-      "net_sales": 87133.41
+      "net_sales": 244369.49
     },
     {
       "date": "2024-08-26",
-      "net_sales": 66370.33
+      "net_sales": 186701.41
     },
     {
       "date": "2024-08-27",
-      "net_sales": 68003.87
+      "net_sales": 188184.05
     },
     {
       "date": "2024-08-28",
-      "net_sales": 69297.22
+      "net_sales": 197950.22
     },
     {
       "date": "2024-08-29",
-      "net_sales": 73101.81
+      "net_sales": 206162.52
     },
     {
       "date": "2024-08-30",
-      "net_sales": 84687.44
+      "net_sales": 237842.81
     },
     {
       "date": "2024-08-31",
-      "net_sales": 89098.73
+      "net_sales": 247529.07
     },
     {
       "date": "2024-09-01",
-      "net_sales": 98443.27
+      "net_sales": 270893.3
     },
     {
       "date": "2024-09-02",
-      "net_sales": 74273.43
+      "net_sales": 206737.78
     },
     {
       "date": "2024-09-03",
-      "net_sales": 77355.63
+      "net_sales": 210036.11
     },
     {
       "date": "2024-09-04",
-      "net_sales": 79012.72
+      "net_sales": 220254.88
     },
     {
       "date": "2024-09-05",
-      "net_sales": 81895.57
+      "net_sales": 227076.43
     },
     {
       "date": "2024-09-06",
-      "net_sales": 91769.23
+      "net_sales": 259732.33
     },
     {
       "date": "2024-09-07",
-      "net_sales": 97607.33
+      "net_sales": 274648.45
     },
     {
       "date": "2024-09-08",
-      "net_sales": 99714.45
+      "net_sales": 275329.13
     },
     {
       "date": "2024-09-09",
-      "net_sales": 72959.86
+      "net_sales": 204193.56
     },
     {
       "date": "2024-09-10",
-      "net_sales": 76862.18
+      "net_sales": 212350.33
     },
     {
       "date": "2024-09-11",
-      "net_sales": 76391.34
+      "net_sales": 213915.85
     },
     {
       "date": "2024-09-12",
-      "net_sales": 76926.07
+      "net_sales": 218047.11
     },
     {
       "date": "2024-09-13",
-      "net_sales": 87632.47
+      "net_sales": 246570.15
     },
     {
       "date": "2024-09-14",
-      "net_sales": 90145.88
+      "net_sales": 257864.48
     },
     {
       "date": "2024-09-15",
-      "net_sales": 89710.89
+      "net_sales": 256926.6
     },
     {
       "date": "2024-09-16",
-      "net_sales": 71861.69
+      "net_sales": 198207.38
     },
     {
       "date": "2024-09-17",
-      "net_sales": 74172.49
+      "net_sales": 202893.01
     },
     {
       "date": "2024-09-18",
-      "net_sales": 76115.3
+      "net_sales": 211468.27
     },
     {
       "date": "2024-09-19",
-      "net_sales": 78477.32
+      "net_sales": 216263.27
     },
     {
       "date": "2024-09-20",
-      "net_sales": 89301.83
+      "net_sales": 253558.37
     },
     {
       "date": "2024-09-21",
-      "net_sales": 93213.59
+      "net_sales": 261369.94
     },
     {
       "date": "2024-09-22",
-      "net_sales": 92685.37
+      "net_sales": 262644.44
     },
     {
       "date": "2024-09-23",
-      "net_sales": 65119.04
+      "net_sales": 193183.27
     },
     {
       "date": "2024-09-24",
-      "net_sales": 72659.41
+      "net_sales": 204896.63
     },
     {
       "date": "2024-09-25",
-      "net_sales": 75126.11
+      "net_sales": 210642.48
     },
     {
       "date": "2024-09-26",
-      "net_sales": 78722.84
+      "net_sales": 218589.69
     },
     {
       "date": "2024-09-27",
-      "net_sales": 87549.19
+      "net_sales": 249852.55
     },
     {
       "date": "2024-09-28",
-      "net_sales": 90171.53
+      "net_sales": 259321.8
     },
     {
       "date": "2024-09-29",
-      "net_sales": 90695.86
+      "net_sales": 258384.0
     },
     {
       "date": "2024-09-30",
-      "net_sales": 69674.53
+      "net_sales": 196522.38
     },
     {
       "date": "2024-10-01",
-      "net_sales": 76282.93
+      "net_sales": 214337.93
     },
     {
       "date": "2024-10-02",
-      "net_sales": 79033.26
+      "net_sales": 227523.7
     },
     {
       "date": "2024-10-03",
-      "net_sales": 80951.87
+      "net_sales": 228573.65
     },
     {
       "date": "2024-10-04",
-      "net_sales": 94595.66
+      "net_sales": 264212.84
     },
     {
       "date": "2024-10-05",
-      "net_sales": 98756.57
+      "net_sales": 277393.75
     },
     {
       "date": "2024-10-06",
-      "net_sales": 98170.63
+      "net_sales": 277173.94
     },
     {
       "date": "2024-10-07",
-      "net_sales": 64026.11
+      "net_sales": 180788.46
     },
     {
       "date": "2024-10-08",
-      "net_sales": 65431.56
+      "net_sales": 195289.12
     },
     {
       "date": "2024-10-09",
-      "net_sales": 69407.71
+      "net_sales": 201045.47
     },
     {
       "date": "2024-10-10",
-      "net_sales": 71474.37
+      "net_sales": 205395.59
     },
     {
       "date": "2024-10-11",
-      "net_sales": 79189.19
+      "net_sales": 229149.29
     },
     {
       "date": "2024-10-12",
-      "net_sales": 93789.99
+      "net_sales": 275477.06
     },
     {
       "date": "2024-10-13",
-      "net_sales": 98165.63
+      "net_sales": 282183.73
     },
     {
       "date": "2024-10-14",
-      "net_sales": 71635.31
+      "net_sales": 205695.06
     },
     {
       "date": "2024-10-15",
-      "net_sales": 74225.47
+      "net_sales": 213901.01
     },
     {
       "date": "2024-10-16",
-      "net_sales": 76051.53
+      "net_sales": 221100.86
     },
     {
       "date": "2024-10-17",
-      "net_sales": 78812.88
+      "net_sales": 229969.16
     },
     {
       "date": "2024-10-18",
-      "net_sales": 91292.4
+      "net_sales": 264272.28
     },
     {
       "date": "2024-10-19",
-      "net_sales": 74612.34
+      "net_sales": 257357.83
     },
     {
       "date": "2024-10-20",
-      "net_sales": 95190.53
+      "net_sales": 278061.43
     },
     {
       "date": "2024-10-21",
-      "net_sales": 68426.35
+      "net_sales": 196732.56
     },
     {
       "date": "2024-10-22",
-      "net_sales": 68229.95
+      "net_sales": 201130.4
     },
     {
       "date": "2024-10-23",
-      "net_sales": 70621.68
+      "net_sales": 210208.44
     },
     {
       "date": "2024-10-24",
-      "net_sales": 74771.33
+      "net_sales": 216635.87
     },
     {
       "date": "2024-10-25",
-      "net_sales": 85355.4
+      "net_sales": 245340.6
     },
     {
       "date": "2024-10-26",
-      "net_sales": 90684.34
+      "net_sales": 258284.34
     },
     {
       "date": "2024-10-27",
-      "net_sales": 89924.06
+      "net_sales": 260235.38
     },
     {
       "date": "2024-10-28",
-      "net_sales": 67152.95
+      "net_sales": 196447.67
     },
     {
       "date": "2024-10-29",
-      "net_sales": 75101.65
+      "net_sales": 217961.06
     },
     {
       "date": "2024-10-30",
-      "net_sales": 77536.04
+      "net_sales": 225267.82
     },
     {
       "date": "2024-10-31",
-      "net_sales": 79494.59
+      "net_sales": 228898.27
     },
     {
       "date": "2024-11-01",
-      "net_sales": 107400.28
+      "net_sales": 316623.93
     },
     {
       "date": "2024-11-02",
-      "net_sales": 113915.86
+      "net_sales": 330739.5
     },
     {
       "date": "2024-11-03",
-      "net_sales": 113388.88
+      "net_sales": 333383.23
     },
     {
       "date": "2024-11-04",
-      "net_sales": 86421.3
+      "net_sales": 248325.85
     },
     {
       "date": "2024-11-05",
-      "net_sales": 85200.27
+      "net_sales": 245201.62
     },
     {
       "date": "2024-11-06",
-      "net_sales": 92506.26
+      "net_sales": 265066.71
     },
     {
       "date": "2024-11-07",
-      "net_sales": 92100.59
+      "net_sales": 263919.98
     },
     {
       "date": "2024-11-08",
-      "net_sales": 104787.38
+      "net_sales": 304520.38
     },
     {
       "date": "2024-11-09",
-      "net_sales": 110188.41
+      "net_sales": 315296.6
     },
     {
       "date": "2024-11-10",
-      "net_sales": 111097.15
+      "net_sales": 323268.95
     },
     {
       "date": "2024-11-11",
-      "net_sales": 80467.95
+      "net_sales": 229330.29
     },
     {
       "date": "2024-11-12",
-      "net_sales": 83243.66
+      "net_sales": 241974.45
     },
     {
       "date": "2024-11-13",
-      "net_sales": 87710.12
+      "net_sales": 256753.39
     },
     {
       "date": "2024-11-14",
-      "net_sales": 91931.54
+      "net_sales": 265160.12
     },
     {
       "date": "2024-11-15",
-      "net_sales": 105301.96
+      "net_sales": 306835.79
     },
     {
       "date": "2024-11-16",
-      "net_sales": 109204.43
+      "net_sales": 319998.14
     },
     {
       "date": "2024-11-17",
-      "net_sales": 95929.39
+      "net_sales": 274058.16
     },
     {
       "date": "2024-11-18",
-      "net_sales": 71943.82
+      "net_sales": 208320.42
     },
     {
       "date": "2024-11-19",
-      "net_sales": 72901.84
+      "net_sales": 211956.4
     },
     {
       "date": "2024-11-20",
-      "net_sales": 75731.34
+      "net_sales": 223925.54
     },
     {
       "date": "2024-11-21",
-      "net_sales": 78907.62
+      "net_sales": 228817.58
     },
     {
       "date": "2024-11-22",
-      "net_sales": 90689.07
+      "net_sales": 260162.4
     },
     {
       "date": "2024-11-23",
-      "net_sales": 93983.4
+      "net_sales": 275132.14
     },
     {
       "date": "2024-11-24",
-      "net_sales": 96220.5
+      "net_sales": 275184.13
     },
     {
       "date": "2024-11-25",
-      "net_sales": 69760.0
+      "net_sales": 204908.49
     },
     {
       "date": "2024-11-26",
-      "net_sales": 87078.31
+      "net_sales": 247097.71
     },
     {
       "date": "2024-11-27",
-      "net_sales": 89495.85
+      "net_sales": 256896.55
     },
     {
       "date": "2024-11-28",
-      "net_sales": 93557.58
+      "net_sales": 266479.07
     },
     {
       "date": "2024-11-29",
-      "net_sales": 104979.1
+      "net_sales": 304890.8
     },
     {
       "date": "2024-11-30",
-      "net_sales": 109976.56
+      "net_sales": 320645.81
     },
     {
       "date": "2024-12-01",
-      "net_sales": 126929.04
+      "net_sales": 368379.65
     },
     {
       "date": "2024-12-02",
-      "net_sales": 94900.62
+      "net_sales": 275207.51
     },
     {
       "date": "2024-12-03",
-      "net_sales": 99130.26
+      "net_sales": 286711.97
     },
     {
       "date": "2024-12-04",
-      "net_sales": 105401.4
+      "net_sales": 301707.02
     },
     {
       "date": "2024-12-05",
-      "net_sales": 106727.22
+      "net_sales": 307634.07
     },
     {
       "date": "2024-12-06",
-      "net_sales": 123948.02
+      "net_sales": 353109.07
     },
     {
       "date": "2024-12-07",
-      "net_sales": 126333.0
+      "net_sales": 368112.35
     },
     {
       "date": "2024-12-08",
-      "net_sales": 127475.45
+      "net_sales": 369736.96
     },
     {
       "date": "2024-12-09",
-      "net_sales": 94951.1
+      "net_sales": 277862.86
     },
     {
       "date": "2024-12-10",
-      "net_sales": 97297.25
+      "net_sales": 279557.57
     },
     {
       "date": "2024-12-11",
-      "net_sales": 97575.71
+      "net_sales": 289399.05
     },
     {
       "date": "2024-12-12",
-      "net_sales": 102146.8
+      "net_sales": 297940.76
     },
     {
       "date": "2024-12-13",
-      "net_sales": 117501.08
+      "net_sales": 338174.23
     },
     {
       "date": "2024-12-14",
-      "net_sales": 122711.53
+      "net_sales": 357188.02
     },
     {
       "date": "2024-12-15",
-      "net_sales": 124058.61
+      "net_sales": 353316.08
     },
     {
       "date": "2024-12-16",
-      "net_sales": 91134.62
+      "net_sales": 268386.03
     },
     {
       "date": "2024-12-17",
-      "net_sales": 95890.29
+      "net_sales": 277094.97
     },
     {
       "date": "2024-12-18",
-      "net_sales": 98974.6
+      "net_sales": 284476.65
     },
     {
       "date": "2024-12-19",
-      "net_sales": 99822.52
+      "net_sales": 293001.95
     },
     {
       "date": "2024-12-20",
-      "net_sales": 115448.42
+      "net_sales": 334055.52
     },
     {
       "date": "2024-12-21",
-      "net_sales": 119567.73
+      "net_sales": 353957.76
     },
     {
       "date": "2024-12-22",
-      "net_sales": 124758.64
+      "net_sales": 358998.38
     },
     {
       "date": "2024-12-23",
-      "net_sales": 90138.04
+      "net_sales": 261923.39
     },
     {
       "date": "2024-12-24",
-      "net_sales": 94747.9
+      "net_sales": 275125.66
     },
     {
       "date": "2024-12-25",
-      "net_sales": 95065.41
+      "net_sales": 285750.34
     },
     {
       "date": "2024-12-26",
-      "net_sales": 103366.13
+      "net_sales": 296785.74
     },
     {
       "date": "2024-12-27",
-      "net_sales": 115927.23
+      "net_sales": 341217.81
     },
     {
       "date": "2024-12-28",
-      "net_sales": 121384.99
+      "net_sales": 349257.71
     },
     {
       "date": "2024-12-29",
-      "net_sales": 122532.91
+      "net_sales": 358996.9
     },
     {
       "date": "2024-12-30",
-      "net_sales": 93307.98
+      "net_sales": 268116.84
     },
     {
       "date": "2024-12-31",
-      "net_sales": 99267.84
+      "net_sales": 280299.34
     },
     {
       "date": "2025-01-01",
-      "net_sales": 73700.6
+      "net_sales": 215155.76
     },
     {
       "date": "2025-01-02",
-      "net_sales": 74998.18
+      "net_sales": 217844.84
     },
     {
       "date": "2025-01-03",
-      "net_sales": 84503.64
+      "net_sales": 249366.79
     },
     {
       "date": "2025-01-04",
-      "net_sales": 91119.03
+      "net_sales": 262679.27
     },
     {
       "date": "2025-01-05",
-      "net_sales": 91490.35
+      "net_sales": 265292.48
     },
     {
       "date": "2025-01-06",
-      "net_sales": 67679.87
+      "net_sales": 198870.99
     },
     {
       "date": "2025-01-07",
-      "net_sales": 70230.69
+      "net_sales": 204462.14
     },
     {
       "date": "2025-01-08",
-      "net_sales": 73918.42
+      "net_sales": 211010.32
     },
     {
       "date": "2025-01-09",
-      "net_sales": 75504.83
+      "net_sales": 205110.48
     },
     {
       "date": "2025-01-10",
-      "net_sales": 88369.41
+      "net_sales": 253211.58
     },
     {
       "date": "2025-01-11",
-      "net_sales": 86589.67
+      "net_sales": 255472.77
     },
     {
       "date": "2025-01-12",
-      "net_sales": 87415.56
+      "net_sales": 254795.48
     },
     {
       "date": "2025-01-13",
-      "net_sales": 66064.88
+      "net_sales": 191401.39
     },
     {
       "date": "2025-01-14",
-      "net_sales": 68631.38
+      "net_sales": 197841.74
     },
     {
       "date": "2025-01-15",
-      "net_sales": 69618.69
+      "net_sales": 203144.94
     },
     {
       "date": "2025-01-16",
-      "net_sales": 73394.25
+      "net_sales": 212524.63
     },
     {
       "date": "2025-01-17",
-      "net_sales": 82733.6
+      "net_sales": 242274.08
     },
     {
       "date": "2025-01-18",
-      "net_sales": 86351.66
+      "net_sales": 255843.05
     },
     {
       "date": "2025-01-19",
-      "net_sales": 88024.16
+      "net_sales": 252412.63
     },
     {
       "date": "2025-01-20",
-      "net_sales": 66487.35
+      "net_sales": 192456.98
     },
     {
       "date": "2025-01-21",
-      "net_sales": 67194.5
+      "net_sales": 197651.1
     },
     {
       "date": "2025-01-22",
-      "net_sales": 69972.66
+      "net_sales": 204728.71
     },
     {
       "date": "2025-01-23",
-      "net_sales": 72301.13
+      "net_sales": 210627.49
     },
     {
       "date": "2025-01-24",
-      "net_sales": 82728.54
+      "net_sales": 242223.41
     },
     {
       "date": "2025-01-25",
-      "net_sales": 86532.62
+      "net_sales": 251355.68
     },
     {
       "date": "2025-01-26",
-      "net_sales": 86993.75
+      "net_sales": 254991.27
     },
     {
       "date": "2025-01-27",
-      "net_sales": 65676.47
+      "net_sales": 190982.13
     },
     {
       "date": "2025-01-28",
-      "net_sales": 67430.07
+      "net_sales": 195928.1
     },
     {
       "date": "2025-01-29",
-      "net_sales": 70183.21
+      "net_sales": 201668.15
     },
     {
       "date": "2025-01-30",
-      "net_sales": 70711.09
+      "net_sales": 209328.23
     },
     {
       "date": "2025-01-31",
-      "net_sales": 81859.72
+      "net_sales": 239997.9
     },
     {
       "date": "2025-02-01",
-      "net_sales": 85303.52
+      "net_sales": 251153.0
     },
     {
       "date": "2025-02-02",
-      "net_sales": 89835.4
+      "net_sales": 255534.27
     },
     {
       "date": "2025-02-03",
-      "net_sales": 66944.06
+      "net_sales": 192999.35
     },
     {
       "date": "2025-02-04",
-      "net_sales": 68229.58
+      "net_sales": 198573.39
     },
     {
       "date": "2025-02-05",
-      "net_sales": 70481.21
+      "net_sales": 204531.78
     },
     {
       "date": "2025-02-06",
-      "net_sales": 73446.51
+      "net_sales": 211473.45
     },
     {
       "date": "2025-02-07",
-      "net_sales": 85368.12
+      "net_sales": 244544.08
     },
     {
       "date": "2025-02-08",
-      "net_sales": 88041.13
+      "net_sales": 258011.15
     },
     {
       "date": "2025-02-09",
-      "net_sales": 89622.46
+      "net_sales": 257551.41
     },
     {
       "date": "2025-02-10",
-      "net_sales": 66841.43
+      "net_sales": 187110.15
     },
     {
       "date": "2025-02-11",
-      "net_sales": 65350.44
+      "net_sales": 193480.7
     },
     {
       "date": "2025-02-12",
-      "net_sales": 67454.54
+      "net_sales": 200081.33
     },
     {
       "date": "2025-02-13",
-      "net_sales": 69826.74
+      "net_sales": 202937.58
     },
     {
       "date": "2025-02-14",
-      "net_sales": 54855.16
+      "net_sales": 159582.94
     },
     {
       "date": "2025-02-15",
-      "net_sales": 57090.81
+      "net_sales": 166282.72
     },
     {
       "date": "2025-02-16",
-      "net_sales": 57152.99
+      "net_sales": 166040.44
     },
     {
       "date": "2025-02-17",
-      "net_sales": 43713.64
+      "net_sales": 125326.06
     },
     {
       "date": "2025-02-18",
-      "net_sales": 43525.96
+      "net_sales": 127442.78
     },
     {
       "date": "2025-02-19",
-      "net_sales": 69263.08
+      "net_sales": 200578.96
     },
     {
       "date": "2025-02-20",
-      "net_sales": 71445.0
+      "net_sales": 190323.61
     },
     {
       "date": "2025-02-21",
-      "net_sales": 80729.51
+      "net_sales": 236301.52
     },
     {
       "date": "2025-02-22",
-      "net_sales": 85931.29
+      "net_sales": 250527.36
     },
     {
       "date": "2025-02-23",
-      "net_sales": 83299.18
+      "net_sales": 245042.48
     },
     {
       "date": "2025-02-24",
-      "net_sales": 65447.58
+      "net_sales": 188489.83
     },
     {
       "date": "2025-02-25",
-      "net_sales": 59561.17
+      "net_sales": 182679.1
     },
     {
       "date": "2025-02-26",
-      "net_sales": 68422.1
+      "net_sales": 198420.0
     },
     {
       "date": "2025-02-27",
-      "net_sales": 70098.46
+      "net_sales": 204182.24
     },
     {
       "date": "2025-02-28",
-      "net_sales": 80002.06
+      "net_sales": 233173.27
     },
     {
       "date": "2025-03-01",
-      "net_sales": 92994.71
+      "net_sales": 267920.2
     },
     {
       "date": "2025-03-02",
-      "net_sales": 93624.07
+      "net_sales": 268967.53
     },
     {
       "date": "2025-03-03",
-      "net_sales": 71260.55
+      "net_sales": 205785.17
     },
     {
       "date": "2025-03-04",
-      "net_sales": 73069.66
+      "net_sales": 200893.98
     },
     {
       "date": "2025-03-05",
-      "net_sales": 76453.02
+      "net_sales": 219877.5
     },
     {
       "date": "2025-03-06",
-      "net_sales": 78420.8
+      "net_sales": 222603.5
     },
     {
       "date": "2025-03-07",
-      "net_sales": 89636.81
+      "net_sales": 260398.52
     },
     {
       "date": "2025-03-08",
-      "net_sales": 93988.39
+      "net_sales": 274368.25
     },
     {
       "date": "2025-03-09",
-      "net_sales": 94403.83
+      "net_sales": 269521.16
     },
     {
       "date": "2025-03-10",
-      "net_sales": 71147.64
+      "net_sales": 202984.06
     },
     {
       "date": "2025-03-11",
-      "net_sales": 71561.66
+      "net_sales": 204437.97
     },
     {
       "date": "2025-03-12",
-      "net_sales": 70286.95
+      "net_sales": 208124.64
     },
     {
       "date": "2025-03-13",
-      "net_sales": 74895.39
+      "net_sales": 215725.98
     },
     {
       "date": "2025-03-14",
-      "net_sales": 85850.79
+      "net_sales": 247275.58
     },
     {
       "date": "2025-03-15",
-      "net_sales": 87871.28
+      "net_sales": 256497.62
     },
     {
       "date": "2025-03-16",
-      "net_sales": 89358.57
+      "net_sales": 260008.87
     },
     {
       "date": "2025-03-17",
-      "net_sales": 68643.7
+      "net_sales": 194935.04
     },
     {
       "date": "2025-03-18",
-      "net_sales": 69638.51
+      "net_sales": 200068.15
     },
     {
       "date": "2025-03-19",
-      "net_sales": 64970.42
+      "net_sales": 206091.0
     },
     {
       "date": "2025-03-20",
-      "net_sales": 74707.88
+      "net_sales": 215705.66
     },
     {
       "date": "2025-03-21",
-      "net_sales": 86128.75
+      "net_sales": 248354.12
     },
     {
       "date": "2025-03-22",
-      "net_sales": 90483.33
+      "net_sales": 261304.7
     },
     {
       "date": "2025-03-23",
-      "net_sales": 88294.5
+      "net_sales": 263802.07
     },
     {
       "date": "2025-03-24",
-      "net_sales": 67964.58
+      "net_sales": 209310.58
     },
     {
       "date": "2025-03-25",
-      "net_sales": 68735.81
+      "net_sales": 214686.59
     },
     {
       "date": "2025-03-26",
-      "net_sales": 73765.92
+      "net_sales": 225668.09
     },
     {
       "date": "2025-03-27",
-      "net_sales": 75636.23
+      "net_sales": 229270.79
     },
     {
       "date": "2025-03-28",
-      "net_sales": 87680.54
+      "net_sales": 268239.87
     },
     {
       "date": "2025-03-29",
-      "net_sales": 89298.89
+      "net_sales": 273197.95
     },
     {
       "date": "2025-03-30",
-      "net_sales": 88053.02
+      "net_sales": 276477.82
     },
     {
       "date": "2025-03-31",
-      "net_sales": 68608.71
+      "net_sales": 208458.36
     },
     {
       "date": "2025-04-01",
-      "net_sales": 75396.94
+      "net_sales": 218286.63
     },
     {
       "date": "2025-04-02",
-      "net_sales": 77950.5
+      "net_sales": 239435.86
     },
     {
       "date": "2025-04-03",
-      "net_sales": 78212.06
+      "net_sales": 243666.49
     },
     {
       "date": "2025-04-04",
-      "net_sales": 90961.2
+      "net_sales": 279103.82
     },
     {
       "date": "2025-04-05",
-      "net_sales": 95247.47
+      "net_sales": 292683.82
     },
     {
       "date": "2025-04-06",
-      "net_sales": 96697.86
+      "net_sales": 287808.36
     },
     {
       "date": "2025-04-07",
-      "net_sales": 74103.65
+      "net_sales": 222762.8
     },
     {
       "date": "2025-04-08",
-      "net_sales": 73564.52
+      "net_sales": 226436.8
     },
     {
       "date": "2025-04-09",
-      "net_sales": 74134.08
+      "net_sales": 231827.78
     },
     {
       "date": "2025-04-10",
-      "net_sales": 78050.46
+      "net_sales": 240997.33
     },
     {
       "date": "2025-04-11",
-      "net_sales": 85548.75
+      "net_sales": 265388.73
     },
     {
       "date": "2025-04-12",
-      "net_sales": 71586.15
+      "net_sales": 242967.55
     },
     {
       "date": "2025-04-13",
-      "net_sales": 92554.79
+      "net_sales": 283496.96
     },
     {
       "date": "2025-04-14",
-      "net_sales": 68699.92
+      "net_sales": 207193.36
     },
     {
       "date": "2025-04-15",
-      "net_sales": 70659.21
+      "net_sales": 214351.06
     },
     {
       "date": "2025-04-16",
-      "net_sales": 72896.34
+      "net_sales": 226064.27
     },
     {
       "date": "2025-04-17",
-      "net_sales": 72327.24
+      "net_sales": 227927.69
     },
     {
       "date": "2025-04-18",
-      "net_sales": 89610.94
+      "net_sales": 273011.0
     },
     {
       "date": "2025-04-19",
-      "net_sales": 92151.63
+      "net_sales": 285643.41
     },
     {
       "date": "2025-04-20",
-      "net_sales": 93802.45
+      "net_sales": 283240.9
     },
     {
       "date": "2025-04-21",
-      "net_sales": 71277.95
+      "net_sales": 217659.45
     },
     {
       "date": "2025-04-22",
-      "net_sales": 73154.24
+      "net_sales": 223342.44
     },
     {
       "date": "2025-04-23",
-      "net_sales": 75663.67
+      "net_sales": 231421.41
     },
     {
       "date": "2025-04-24",
-      "net_sales": 78764.03
+      "net_sales": 242569.16
     },
     {
       "date": "2025-04-25",
-      "net_sales": 87713.97
+      "net_sales": 274169.8
     },
     {
       "date": "2025-04-26",
-      "net_sales": 95016.35
+      "net_sales": 290123.56
     },
     {
       "date": "2025-04-27",
-      "net_sales": 92927.59
+      "net_sales": 287199.82
     },
     {
       "date": "2025-04-28",
-      "net_sales": 72600.47
+      "net_sales": 217683.83
     },
     {
       "date": "2025-04-29",
-      "net_sales": 71545.61
+      "net_sales": 220381.21
     },
     {
       "date": "2025-04-30",
-      "net_sales": 76143.91
+      "net_sales": 234558.06
     },
     {
       "date": "2025-05-01",
-      "net_sales": 81484.56
+      "net_sales": 247941.93
     },
     {
       "date": "2025-05-02",
-      "net_sales": 91004.67
+      "net_sales": 282726.99
     },
     {
       "date": "2025-05-03",
-      "net_sales": 96312.04
+      "net_sales": 298565.66
     },
     {
       "date": "2025-05-04",
-      "net_sales": 97558.19
+      "net_sales": 300053.12
     },
     {
       "date": "2025-05-05",
-      "net_sales": 71279.3
+      "net_sales": 220680.22
     },
     {
       "date": "2025-05-06",
-      "net_sales": 76472.72
+      "net_sales": 232913.87
     },
     {
       "date": "2025-05-07",
-      "net_sales": 77278.87
+      "net_sales": 240359.64
     },
     {
       "date": "2025-05-08",
-      "net_sales": 81314.18
+      "net_sales": 249985.01
     },
     {
       "date": "2025-05-09",
-      "net_sales": 93009.76
+      "net_sales": 282968.02
     },
     {
       "date": "2025-05-10",
-      "net_sales": 94903.17
+      "net_sales": 294552.79
     },
     {
       "date": "2025-05-11",
-      "net_sales": 94999.5
+      "net_sales": 289401.58
     },
     {
       "date": "2025-05-12",
-      "net_sales": 71092.65
+      "net_sales": 216448.41
     },
     {
       "date": "2025-05-13",
-      "net_sales": 74116.77
+      "net_sales": 224254.29
     },
     {
       "date": "2025-05-14",
-      "net_sales": 75288.66
+      "net_sales": 231895.34
     },
     {
       "date": "2025-05-15",
-      "net_sales": 79043.5
+      "net_sales": 241890.75
     },
     {
       "date": "2025-05-16",
-      "net_sales": 88753.59
+      "net_sales": 276556.51
     },
     {
       "date": "2025-05-17",
-      "net_sales": 95271.65
+      "net_sales": 289465.89
     },
     {
       "date": "2025-05-18",
-      "net_sales": 94341.26
+      "net_sales": 290413.59
     },
     {
       "date": "2025-05-19",
-      "net_sales": 72247.91
+      "net_sales": 217201.02
     },
     {
       "date": "2025-05-20",
-      "net_sales": 73463.61
+      "net_sales": 222918.97
     },
     {
       "date": "2025-05-21",
-      "net_sales": 75181.43
+      "net_sales": 233796.6
     },
     {
       "date": "2025-05-22",
-      "net_sales": 78780.99
+      "net_sales": 239621.45
     },
     {
       "date": "2025-05-23",
-      "net_sales": 89692.51
+      "net_sales": 277688.45
     },
     {
       "date": "2025-05-24",
-      "net_sales": 93297.77
+      "net_sales": 289045.27
     },
     {
       "date": "2025-05-25",
-      "net_sales": 92937.26
+      "net_sales": 283925.15
     },
     {
       "date": "2025-05-26",
-      "net_sales": 71418.48
+      "net_sales": 216699.54
     },
     {
       "date": "2025-05-27",
-      "net_sales": 75067.53
+      "net_sales": 224094.93
     },
     {
       "date": "2025-05-28",
-      "net_sales": 77569.45
+      "net_sales": 235012.21
     },
     {
       "date": "2025-05-29",
-      "net_sales": 76508.67
+      "net_sales": 236358.01
     },
     {
       "date": "2025-05-30",
-      "net_sales": 90369.44
+      "net_sales": 275810.34
     },
     {
       "date": "2025-05-31",
-      "net_sales": 91529.87
+      "net_sales": 285654.32
     },
     {
       "date": "2025-06-01",
-      "net_sales": 93583.91
+      "net_sales": 285350.78
     },
     {
       "date": "2025-06-02",
-      "net_sales": 72046.62
+      "net_sales": 214281.32
     },
     {
       "date": "2025-06-03",
-      "net_sales": 73321.68
+      "net_sales": 221306.34
     },
     {
       "date": "2025-06-04",
-      "net_sales": 76456.14
+      "net_sales": 232047.52
     },
     {
       "date": "2025-06-05",
-      "net_sales": 79666.88
+      "net_sales": 238976.16
     },
     {
       "date": "2025-06-06",
-      "net_sales": 90982.77
+      "net_sales": 277897.4
     },
     {
       "date": "2025-06-07",
-      "net_sales": 92638.9
+      "net_sales": 287649.76
     },
     {
       "date": "2025-06-08",
-      "net_sales": 91077.68
+      "net_sales": 287689.48
     },
     {
       "date": "2025-06-09",
-      "net_sales": 71656.99
+      "net_sales": 218461.75
     },
     {
       "date": "2025-06-10",
-      "net_sales": 74784.37
+      "net_sales": 222787.84
     },
     {
       "date": "2025-06-11",
-      "net_sales": 71673.24
+      "net_sales": 221657.34
     },
     {
       "date": "2025-06-12",
-      "net_sales": 74399.07
+      "net_sales": 229775.14
     },
     {
       "date": "2025-06-13",
-      "net_sales": 87421.94
+      "net_sales": 266388.65
     },
     {
       "date": "2025-06-14",
-      "net_sales": 92454.84
+      "net_sales": 284376.73
     },
     {
       "date": "2025-06-15",
-      "net_sales": 90037.19
+      "net_sales": 279774.75
     },
     {
       "date": "2025-06-16",
-      "net_sales": 68614.28
+      "net_sales": 208990.28
     },
     {
       "date": "2025-06-17",
-      "net_sales": 71182.33
+      "net_sales": 216761.72
     },
     {
       "date": "2025-06-18",
-      "net_sales": 63066.4
+      "net_sales": 192558.99
     },
     {
       "date": "2025-06-19",
-      "net_sales": 64950.55
+      "net_sales": 195531.93
     },
     {
       "date": "2025-06-20",
-      "net_sales": 73835.23
+      "net_sales": 220787.52
     },
     {
       "date": "2025-06-21",
-      "net_sales": 76162.88
+      "net_sales": 232314.07
     },
     {
       "date": "2025-06-22",
-      "net_sales": 77557.92
+      "net_sales": 239292.74
     },
     {
       "date": "2025-06-23",
-      "net_sales": 58719.95
+      "net_sales": 176669.24
     },
     {
       "date": "2025-06-24",
-      "net_sales": 60205.82
+      "net_sales": 184279.14
     },
     {
       "date": "2025-06-25",
-      "net_sales": 61166.01
+      "net_sales": 188087.08
     },
     {
       "date": "2025-06-26",
-      "net_sales": 63819.12
+      "net_sales": 195278.07
     },
     {
       "date": "2025-06-27",
-      "net_sales": 74023.68
+      "net_sales": 225157.7
     },
     {
       "date": "2025-06-28",
-      "net_sales": 89449.19
+      "net_sales": 276150.8
     },
     {
       "date": "2025-06-29",
-      "net_sales": 89542.59
+      "net_sales": 280347.01
     },
     {
       "date": "2025-06-30",
-      "net_sales": 68660.85
+      "net_sales": 209787.02
     },
     {
       "date": "2025-07-01",
-      "net_sales": 71854.53
+      "net_sales": 220670.27
     },
     {
       "date": "2025-07-02",
-      "net_sales": 74602.66
+      "net_sales": 232615.75
     },
     {
       "date": "2025-07-03",
-      "net_sales": 77400.45
+      "net_sales": 236753.47
     },
     {
       "date": "2025-07-04",
-      "net_sales": 90155.95
+      "net_sales": 274473.96
     },
     {
       "date": "2025-07-05",
-      "net_sales": 94881.0
+      "net_sales": 285738.13
     },
     {
       "date": "2025-07-06",
-      "net_sales": 95529.06
+      "net_sales": 285574.45
     },
     {
       "date": "2025-07-07",
-      "net_sales": 72315.68
+      "net_sales": 217439.43
     },
     {
       "date": "2025-07-08",
-      "net_sales": 72849.7
+      "net_sales": 222046.69
     },
     {
       "date": "2025-07-09",
-      "net_sales": 77353.75
+      "net_sales": 234396.15
     },
     {
       "date": "2025-07-10",
-      "net_sales": 77620.98
+      "net_sales": 239927.06
     },
     {
       "date": "2025-07-11",
-      "net_sales": 87099.39
+      "net_sales": 266818.09
     },
     {
       "date": "2025-07-12",
-      "net_sales": 91544.18
+      "net_sales": 277868.94
     },
     {
       "date": "2025-07-13",
-      "net_sales": 89485.26
+      "net_sales": 280489.4
     },
     {
       "date": "2025-07-14",
-      "net_sales": 68966.44
+      "net_sales": 207193.8
     },
     {
       "date": "2025-07-15",
-      "net_sales": 69419.59
+      "net_sales": 215995.31
     },
     {
       "date": "2025-07-16",
-      "net_sales": 72491.61
+      "net_sales": 223051.93
     },
     {
       "date": "2025-07-17",
-      "net_sales": 74096.29
+      "net_sales": 230210.51
     },
     {
       "date": "2025-07-18",
-      "net_sales": 86008.15
+      "net_sales": 267179.79
     },
     {
       "date": "2025-07-19",
-      "net_sales": 89079.01
+      "net_sales": 278543.73
     },
     {
       "date": "2025-07-20",
-      "net_sales": 91141.65
+      "net_sales": 276441.66
     },
     {
       "date": "2025-07-21",
-      "net_sales": 69127.91
+      "net_sales": 211665.11
     },
     {
       "date": "2025-07-22",
-      "net_sales": 70581.68
+      "net_sales": 214510.26
     },
     {
       "date": "2025-07-23",
-      "net_sales": 73924.24
+      "net_sales": 229053.96
     },
     {
       "date": "2025-07-24",
-      "net_sales": 76150.41
+      "net_sales": 230797.67
     },
     {
       "date": "2025-07-25",
-      "net_sales": 88029.01
+      "net_sales": 265970.48
     },
     {
       "date": "2025-07-26",
-      "net_sales": 88230.03
+      "net_sales": 276677.93
     },
     {
       "date": "2025-07-27",
-      "net_sales": 91695.52
+      "net_sales": 280334.61
     },
     {
       "date": "2025-07-28",
-      "net_sales": 68740.47
+      "net_sales": 207930.35
     },
     {
       "date": "2025-07-29",
-      "net_sales": 71024.25
+      "net_sales": 218698.4
     },
     {
       "date": "2025-07-30",
-      "net_sales": 74629.33
+      "net_sales": 226334.83
     },
     {
       "date": "2025-07-31",
-      "net_sales": 74790.96
+      "net_sales": 230436.3
     },
     {
       "date": "2025-08-01",
-      "net_sales": 89907.45
+      "net_sales": 275929.77
     },
     {
       "date": "2025-08-02",
-      "net_sales": 93124.4
+      "net_sales": 288099.29
     },
     {
       "date": "2025-08-03",
-      "net_sales": 95870.46
+      "net_sales": 288252.49
     },
     {
       "date": "2025-08-04",
-      "net_sales": 72885.27
+      "net_sales": 218631.24
     },
     {
       "date": "2025-08-05",
-      "net_sales": 71619.5
+      "net_sales": 224432.27
     },
     {
       "date": "2025-08-06",
-      "net_sales": 76128.18
+      "net_sales": 233668.89
     },
     {
       "date": "2025-08-07",
-      "net_sales": 80724.53
+      "net_sales": 242613.92
     },
     {
       "date": "2025-08-08",
-      "net_sales": 90073.15
+      "net_sales": 274493.83
     },
     {
       "date": "2025-08-09",
-      "net_sales": 87362.29
+      "net_sales": 283688.17
     },
     {
       "date": "2025-08-10",
-      "net_sales": 96716.86
+      "net_sales": 289380.22
     },
     {
       "date": "2025-08-11",
-      "net_sales": 69865.45
+      "net_sales": 208622.84
     },
     {
       "date": "2025-08-12",
-      "net_sales": 71327.29
+      "net_sales": 220848.54
     },
     {
       "date": "2025-08-13",
-      "net_sales": 72473.32
+      "net_sales": 225926.96
     },
     {
       "date": "2025-08-14",
-      "net_sales": 76021.34
+      "net_sales": 234662.25
     },
     {
       "date": "2025-08-15",
-      "net_sales": 86624.25
+      "net_sales": 264473.94
     },
     {
       "date": "2025-08-16",
-      "net_sales": 89544.57
+      "net_sales": 276899.99
     },
     {
       "date": "2025-08-17",
-      "net_sales": 91111.4
+      "net_sales": 277373.64
     },
     {
       "date": "2025-08-18",
-      "net_sales": 69124.61
+      "net_sales": 213523.0
     },
     {
       "date": "2025-08-19",
-      "net_sales": 71945.37
+      "net_sales": 216465.53
     },
     {
       "date": "2025-08-20",
-      "net_sales": 73769.72
+      "net_sales": 223161.74
     },
     {
       "date": "2025-08-21",
-      "net_sales": 76792.73
+      "net_sales": 230701.03
     },
     {
       "date": "2025-08-22",
-      "net_sales": 87629.94
+      "net_sales": 251447.06
     },
     {
       "date": "2025-08-23",
-      "net_sales": 89806.21
+      "net_sales": 275773.16
     },
     {
       "date": "2025-08-24",
-      "net_sales": 92424.03
+      "net_sales": 280280.96
     },
     {
       "date": "2025-08-25",
-      "net_sales": 67583.13
+      "net_sales": 209703.84
     },
     {
       "date": "2025-08-26",
-      "net_sales": 70737.61
+      "net_sales": 214832.73
     },
     {
       "date": "2025-08-27",
-      "net_sales": 73592.76
+      "net_sales": 225954.6
     },
     {
       "date": "2025-08-28",
-      "net_sales": 74431.9
+      "net_sales": 232031.58
     },
     {
       "date": "2025-08-29",
-      "net_sales": 88120.14
+      "net_sales": 271727.02
     },
     {
       "date": "2025-08-30",
-      "net_sales": 90153.93
+      "net_sales": 277469.23
     },
     {
       "date": "2025-08-31",
-      "net_sales": 89246.45
+      "net_sales": 279338.67
     },
     {
       "date": "2025-09-01",
-      "net_sales": 74757.64
+      "net_sales": 227670.28
     },
     {
       "date": "2025-09-02",
-      "net_sales": 78146.84
+      "net_sales": 237067.56
     },
     {
       "date": "2025-09-03",
-      "net_sales": 79902.27
+      "net_sales": 241683.44
     },
     {
       "date": "2025-09-04",
-      "net_sales": 82472.03
+      "net_sales": 250825.24
     },
     {
       "date": "2025-09-05",
-      "net_sales": 93511.97
+      "net_sales": 287092.88
     },
     {
       "date": "2025-09-06",
-      "net_sales": 95865.53
+      "net_sales": 302678.99
     },
     {
       "date": "2025-09-07",
-      "net_sales": 100451.64
+      "net_sales": 306662.22
     },
     {
       "date": "2025-09-08",
-      "net_sales": 74208.33
+      "net_sales": 227050.6
     },
     {
       "date": "2025-09-09",
-      "net_sales": 77155.93
+      "net_sales": 234626.99
     },
     {
       "date": "2025-09-10",
-      "net_sales": 80339.46
+      "net_sales": 242579.74
     },
     {
       "date": "2025-09-11",
-      "net_sales": 79208.04
+      "net_sales": 241376.78
     },
     {
       "date": "2025-09-12",
-      "net_sales": 90905.42
+      "net_sales": 281106.49
     },
     {
       "date": "2025-09-13",
-      "net_sales": 95143.45
+      "net_sales": 292129.64
     },
     {
       "date": "2025-09-14",
-      "net_sales": 94927.37
+      "net_sales": 296756.23
     },
     {
       "date": "2025-09-15",
-      "net_sales": 72917.66
+      "net_sales": 226898.39
     },
     {
       "date": "2025-09-16",
-      "net_sales": 74374.53
+      "net_sales": 233688.58
     },
     {
       "date": "2025-09-17",
-      "net_sales": 77137.06
+      "net_sales": 243736.03
     },
     {
       "date": "2025-09-18",
-      "net_sales": 80989.54
+      "net_sales": 253081.92
     },
     {
       "date": "2025-09-19",
-      "net_sales": 93288.24
+      "net_sales": 291252.03
     },
     {
       "date": "2025-09-20",
-      "net_sales": 95662.34
+      "net_sales": 302062.58
     },
     {
       "date": "2025-09-21",
-      "net_sales": 97292.72
+      "net_sales": 304437.47
     },
     {
       "date": "2025-09-22",
-      "net_sales": 72192.4
+      "net_sales": 226684.89
     },
     {
       "date": "2025-09-23",
-      "net_sales": 74275.56
+      "net_sales": 234744.82
     },
     {
       "date": "2025-09-24",
-      "net_sales": 63906.5
+      "net_sales": 233167.44
     },
     {
       "date": "2025-09-25",
-      "net_sales": 78565.6
+      "net_sales": 248906.63
     },
     {
       "date": "2025-09-26",
-      "net_sales": 89208.08
+      "net_sales": 287859.21
     },
     {
       "date": "2025-09-27",
-      "net_sales": 95168.9
+      "net_sales": 285595.22
     },
     {
       "date": "2025-09-28",
-      "net_sales": 97784.27
+      "net_sales": 309446.3
     },
     {
       "date": "2025-09-29",
-      "net_sales": 73303.69
+      "net_sales": 228262.84
     },
     {
       "date": "2025-09-30",
-      "net_sales": 73374.78
+      "net_sales": 232490.69
     },
     {
       "date": "2025-10-01",
-      "net_sales": 80662.95
+      "net_sales": 255710.22
     },
     {
       "date": "2025-10-02",
-      "net_sales": 84550.44
+      "net_sales": 262499.93
     },
     {
       "date": "2025-10-03",
-      "net_sales": 98398.87
+      "net_sales": 299340.61
     },
     {
       "date": "2025-10-04",
-      "net_sales": 100643.48
+      "net_sales": 322396.44
     },
     {
       "date": "2025-10-05",
-      "net_sales": 102182.87
+      "net_sales": 321692.99
     },
     {
       "date": "2025-10-06",
-      "net_sales": 75508.18
+      "net_sales": 238652.51
     },
     {
       "date": "2025-10-07",
-      "net_sales": 80353.96
+      "net_sales": 249339.25
     },
     {
       "date": "2025-10-08",
-      "net_sales": 82130.94
+      "net_sales": 258958.53
     },
     {
       "date": "2025-10-09",
-      "net_sales": 83689.38
+      "net_sales": 265602.68
     },
     {
       "date": "2025-10-10",
-      "net_sales": 96427.88
+      "net_sales": 304660.87
     },
     {
       "date": "2025-10-11",
-      "net_sales": 98569.89
+      "net_sales": 311807.78
     },
     {
       "date": "2025-10-12",
-      "net_sales": 95045.53
+      "net_sales": 312323.84
     },
     {
       "date": "2025-10-13",
-      "net_sales": 74501.11
+      "net_sales": 231734.52
     },
     {
       "date": "2025-10-14",
-      "net_sales": 76331.59
+      "net_sales": 239728.09
     },
     {
       "date": "2025-10-15",
-      "net_sales": 78101.28
+      "net_sales": 249054.24
     },
     {
       "date": "2025-10-16",
-      "net_sales": 79353.09
+      "net_sales": 253904.25
     },
     {
       "date": "2025-10-17",
-      "net_sales": 93114.79
+      "net_sales": 279666.97
     },
     {
       "date": "2025-10-18",
-      "net_sales": 98644.95
+      "net_sales": 309414.78
     },
     {
       "date": "2025-10-19",
-      "net_sales": 96547.41
+      "net_sales": 310207.25
     },
     {
       "date": "2025-10-20",
-      "net_sales": 72083.21
+      "net_sales": 229437.3
     },
     {
       "date": "2025-10-21",
-      "net_sales": 76362.58
+      "net_sales": 239499.61
     },
     {
       "date": "2025-10-22",
-      "net_sales": 79911.57
+      "net_sales": 246859.48
     },
     {
       "date": "2025-10-23",
-      "net_sales": 81928.09
+      "net_sales": 257444.27
     },
     {
       "date": "2025-10-24",
-      "net_sales": 93062.85
+      "net_sales": 298100.77
     },
     {
       "date": "2025-10-25",
-      "net_sales": 96642.5
+      "net_sales": 305530.11
     },
     {
       "date": "2025-10-26",
-      "net_sales": 98283.59
+      "net_sales": 308363.89
     },
     {
       "date": "2025-10-27",
-      "net_sales": 72324.31
+      "net_sales": 231774.02
     },
     {
       "date": "2025-10-28",
-      "net_sales": 75210.25
+      "net_sales": 238931.18
     },
     {
       "date": "2025-10-29",
-      "net_sales": 80029.95
+      "net_sales": 248572.94
     },
     {
       "date": "2025-10-30",
-      "net_sales": 81923.81
+      "net_sales": 255985.27
     },
     {
       "date": "2025-10-31",
-      "net_sales": 95595.87
+      "net_sales": 294725.75
     },
     {
       "date": "2025-11-01",
-      "net_sales": 118423.25
+      "net_sales": 369189.29
     },
     {
       "date": "2025-11-02",
-      "net_sales": 113299.08
+      "net_sales": 367471.72
     },
     {
       "date": "2025-11-03",
-      "net_sales": 86902.4
+      "net_sales": 274176.96
     },
     {
       "date": "2025-11-04",
-      "net_sales": 90658.01
+      "net_sales": 285548.99
     },
     {
       "date": "2025-11-05",
-      "net_sales": 95296.11
+      "net_sales": 297656.07
     },
     {
       "date": "2025-11-06",
-      "net_sales": 98603.96
+      "net_sales": 307046.45
     },
     {
       "date": "2025-11-07",
-      "net_sales": 111406.59
+      "net_sales": 348164.64
     },
     {
       "date": "2025-11-08",
-      "net_sales": 118651.86
+      "net_sales": 372240.3
     },
     {
       "date": "2025-11-09",
-      "net_sales": 113072.83
+      "net_sales": 358868.11
     },
     {
       "date": "2025-11-10",
-      "net_sales": 84923.37
+      "net_sales": 265731.71
     },
     {
       "date": "2025-11-11",
-      "net_sales": 82812.96
+      "net_sales": 260444.7
     },
     {
       "date": "2025-11-12",
-      "net_sales": 86687.61
+      "net_sales": 270628.09
     },
     {
       "date": "2025-11-13",
-      "net_sales": 89367.58
+      "net_sales": 283356.57
     },
     {
       "date": "2025-11-14",
-      "net_sales": 102816.13
+      "net_sales": 322443.48
     },
     {
       "date": "2025-11-15",
-      "net_sales": 108331.09
+      "net_sales": 335934.4
     },
     {
       "date": "2025-11-16",
-      "net_sales": 111747.72
+      "net_sales": 356312.73
     },
     {
       "date": "2025-11-17",
-      "net_sales": 83308.34
+      "net_sales": 260553.3
     },
     {
       "date": "2025-11-18",
-      "net_sales": 87009.33
+      "net_sales": 271977.57
     },
     {
       "date": "2025-11-19",
-      "net_sales": 87842.77
+      "net_sales": 278728.3
     },
     {
       "date": "2025-11-20",
-      "net_sales": 92510.35
+      "net_sales": 288615.92
     },
     {
       "date": "2025-11-21",
-      "net_sales": 102741.19
+      "net_sales": 333087.72
     },
     {
       "date": "2025-11-22",
-      "net_sales": 107680.98
+      "net_sales": 341187.44
     },
     {
       "date": "2025-11-23",
-      "net_sales": 110498.58
+      "net_sales": 345720.08
     },
     {
       "date": "2025-11-24",
-      "net_sales": 83014.65
+      "net_sales": 261826.61
     },
     {
       "date": "2025-11-25",
-      "net_sales": 84422.98
+      "net_sales": 268724.15
     },
     {
       "date": "2025-11-26",
-      "net_sales": 86243.74
+      "net_sales": 276376.87
     },
     {
       "date": "2025-11-27",
-      "net_sales": 92457.91
+      "net_sales": 292204.74
     },
     {
       "date": "2025-11-28",
-      "net_sales": 106534.23
+      "net_sales": 337684.08
     },
     {
       "date": "2025-11-29",
-      "net_sales": 110393.26
+      "net_sales": 357188.99
     },
     {
       "date": "2025-11-30",
-      "net_sales": 111959.79
+      "net_sales": 358868.53
     },
     {
       "date": "2025-12-01",
-      "net_sales": 99626.03
+      "net_sales": 312844.26
     },
     {
       "date": "2025-12-02",
-      "net_sales": 99269.93
+      "net_sales": 314033.29
     },
     {
       "date": "2025-12-03",
-      "net_sales": 104124.7
+      "net_sales": 328804.85
     },
     {
       "date": "2025-12-04",
-      "net_sales": 84936.99
+      "net_sales": 316889.35
     },
     {
       "date": "2025-12-05",
-      "net_sales": 121023.33
+      "net_sales": 384888.82
     },
     {
       "date": "2025-12-06",
-      "net_sales": 128051.91
+      "net_sales": 402209.8
     },
     {
       "date": "2025-12-07",
-      "net_sales": 132221.75
+      "net_sales": 405740.67
     },
     {
       "date": "2025-12-08",
-      "net_sales": 96284.88
+      "net_sales": 299709.0
     },
     {
       "date": "2025-12-09",
-      "net_sales": 97990.64
+      "net_sales": 307116.49
     },
     {
       "date": "2025-12-10",
-      "net_sales": 107308.19
+      "net_sales": 332676.01
     },
     {
       "date": "2025-12-11",
-      "net_sales": 104748.31
+      "net_sales": 326242.81
     },
     {
       "date": "2025-12-12",
-      "net_sales": 119596.27
+      "net_sales": 372194.79
     },
     {
       "date": "2025-12-13",
-      "net_sales": 127070.09
+      "net_sales": 390694.09
     },
     {
       "date": "2025-12-14",
-      "net_sales": 127399.54
+      "net_sales": 395560.01
     },
     {
       "date": "2025-12-15",
-      "net_sales": 92960.79
+      "net_sales": 291796.51
     },
     {
       "date": "2025-12-16",
-      "net_sales": 95874.45
+      "net_sales": 302603.92
     },
     {
       "date": "2025-12-17",
-      "net_sales": 100270.39
+      "net_sales": 313302.72
     },
     {
       "date": "2025-12-18",
-      "net_sales": 104145.45
+      "net_sales": 332163.42
     },
     {
       "date": "2025-12-19",
-      "net_sales": 115336.25
+      "net_sales": 376522.61
     },
     {
       "date": "2025-12-20",
-      "net_sales": 126748.7
+      "net_sales": 398280.77
     },
     {
       "date": "2025-12-21",
-      "net_sales": 123616.76
+      "net_sales": 395254.25
     },
     {
       "date": "2025-12-22",
-      "net_sales": 94150.61
+      "net_sales": 297519.05
     },
     {
       "date": "2025-12-23",
-      "net_sales": 98454.78
+      "net_sales": 303239.66
     },
     {
       "date": "2025-12-24",
-      "net_sales": 98095.0
+      "net_sales": 316688.28
     },
     {
       "date": "2025-12-25",
-      "net_sales": 105017.97
+      "net_sales": 331786.32
     },
     {
       "date": "2025-12-26",
-      "net_sales": 118871.75
+      "net_sales": 377270.36
     },
     {
       "date": "2025-12-27",
-      "net_sales": 121316.58
+      "net_sales": 394349.42
     },
     {
       "date": "2025-12-28",
-      "net_sales": 122155.26
+      "net_sales": 390137.87
     },
     {
       "date": "2025-12-29",
-      "net_sales": 94982.09
+      "net_sales": 295802.32
     },
     {
       "date": "2025-12-30",
-      "net_sales": 96740.32
+      "net_sales": 305768.02
     },
     {
       "date": "2025-12-31",
-      "net_sales": 102429.66
+      "net_sales": 318760.52
     }
   ],
   "data_window": {
@@ -2988,44 +3100,44 @@
     "start": "2024-01-01"
   },
   "deduplication": {
-    "exact_duplicate_rows_dropped": 0
+    "exact_duplicate_rows_dropped": 5
   },
   "department_id": 2,
   "periods": {
     "pop": {
-      "avg_daily_sales": 81565.16,
+      "avg_daily_sales": 251172.49,
       "end": "2025-09-30",
-      "net_sales": 7503995.17,
-      "revenue_share": 0.127488,
+      "net_sales": 23107868.94,
+      "revenue_share": 0.128993,
       "start": "2025-07-01",
-      "transactions": 216076
+      "transactions": 647153
     },
     "recent": {
-      "avg_daily_sales": 97810.38,
+      "avg_daily_sales": 308812.27,
       "end": "2025-12-31",
-      "net_sales": 8998555.19,
-      "revenue_share": 0.145503,
+      "net_sales": 28410729.11,
+      "revenue_share": 0.14739,
       "start": "2025-10-01",
-      "transactions": 258519
+      "transactions": 795250
     },
     "yoy": {
-      "avg_daily_sales": 93835.19,
+      "avg_daily_sales": 271982.62,
       "end": "2024-12-31",
-      "net_sales": 8632837.04,
-      "revenue_share": 0.144875,
+      "net_sales": 25022400.86,
+      "revenue_share": 0.146549,
       "start": "2024-10-01",
-      "transactions": 254241
+      "transactions": 719142
     }
   },
   "totals": {
-    "avg_daily_sales": 82849.54,
-    "gross_margin_pct": 0.30094,
-    "net_sales": 60563010.47,
-    "revenue_share": 0.132609,
-    "store_count": 8,
-    "total_stores": 8,
-    "transactions": 1770650,
-    "units_sold": 3185727
+    "avg_daily_sales": 242259.69,
+    "gross_margin_pct": 0.300186,
+    "net_sales": 177091830.74,
+    "revenue_share": 0.134441,
+    "store_count": 24,
+    "total_stores": 24,
+    "transactions": 5038696,
+    "units_sold": 9070227
   },
   "window": {
     "end": "2025-12-31",

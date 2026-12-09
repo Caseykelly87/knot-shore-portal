@@ -30,18 +30,18 @@
       "expected_low": 61655.79235294118,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "warning",
-      "severity_score": 3.166496221992635,
+      "severity_score": 3.1664962219926345,
       "store_id": 6
     },
     {
       "actual_value": 26.350850869167427,
       "date": "2024-01-22",
-      "distance_from_band": 0.2633191308325742,
-      "expected_high": 30.80583,
-      "expected_low": 26.61417,
+      "distance_from_band": 0.37734913083257027,
+      "expected_high": 30.7518,
+      "expected_low": 26.728199999999998,
       "rule_id": "avg_ticket_band",
       "severity_level": "info",
-      "severity_score": 0.1256395465436482,
+      "severity_score": 0.18756791471944043,
       "store_id": 6
     },
     {
@@ -206,7 +206,7 @@
       "expected_low": 64767.729999999996,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "warning",
-      "severity_score": 3.1824792824953767,
+      "severity_score": 3.1824792824953474,
       "store_id": 6
     },
     {
@@ -234,12 +234,12 @@
     {
       "actual_value": 82783.13,
       "date": "2024-12-01",
-      "distance_from_band": 16253.09714285715,
-      "expected_high": 66530.03285714285,
-      "expected_low": 66530.03285714285,
+      "distance_from_band": 16253.097142857165,
+      "expected_high": 66530.03285714284,
+      "expected_low": 66530.03285714284,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.9644813250938444,
+      "severity_score": 2.9644813250938236,
       "store_id": 6
     },
     {
@@ -305,7 +305,7 @@
       "expected_low": 71588.0625,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.955737966507801,
+      "severity_score": 2.9557379665077854,
       "store_id": 6
     },
     {
@@ -344,12 +344,12 @@
     {
       "actual_value": 1.2631753683739588,
       "date": "2025-01-16",
-      "distance_from_band": 0.018175368373958722,
-      "expected_high": 1.245,
-      "expected_low": 0.876,
+      "distance_from_band": 0.00317536837395882,
+      "expected_high": 1.26,
+      "expected_low": 0.869,
       "rule_id": "yoy_comp",
       "severity_level": "info",
-      "severity_score": 0.09851148170167326,
+      "severity_score": 0.01624229347293514,
       "store_id": 6
     },
     {
@@ -496,14 +496,25 @@
       "store_id": 6
     },
     {
-      "actual_value": 31.239247404844292,
-      "date": "2025-09-19",
-      "distance_from_band": 0.4334174048442918,
-      "expected_high": 30.80583,
-      "expected_low": 26.61417,
+      "actual_value": 30.756187015503876,
+      "date": "2025-09-17",
+      "distance_from_band": 0.004387015503876768,
+      "expected_high": 30.7518,
+      "expected_low": 26.728199999999998,
       "rule_id": "avg_ticket_band",
       "severity_level": "info",
-      "severity_score": 0.20679988588973908,
+      "severity_score": 0.0021806419643487264,
+      "store_id": 6
+    },
+    {
+      "actual_value": 31.239247404844292,
+      "date": "2025-09-19",
+      "distance_from_band": 0.4874474048442927,
+      "expected_high": 30.7518,
+      "expected_low": 26.728199999999998,
+      "rule_id": "avg_ticket_band",
+      "severity_level": "info",
+      "severity_score": 0.2422941668378033,
       "store_id": 6
     },
     {
@@ -542,12 +553,12 @@
     {
       "actual_value": 0.810813216210168,
       "date": "2025-10-05",
-      "distance_from_band": 0.065186783789832,
-      "expected_high": 1.245,
-      "expected_low": 0.876,
+      "distance_from_band": 0.058186783789832,
+      "expected_high": 1.26,
+      "expected_low": 0.869,
       "rule_id": "yoy_comp",
       "severity_level": "info",
-      "severity_score": 0.35331590129990237,
+      "severity_score": 0.29763060762062404,
       "store_id": 6
     },
     {
@@ -597,12 +608,12 @@
     {
       "actual_value": 1.3166975861207293,
       "date": "2025-10-28",
-      "distance_from_band": 0.07169758612072918,
-      "expected_high": 1.245,
-      "expected_low": 0.876,
+      "distance_from_band": 0.05669758612072928,
+      "expected_high": 1.26,
+      "expected_low": 0.869,
       "rule_id": "yoy_comp",
       "severity_level": "info",
-      "severity_score": 0.3886048028223803,
+      "severity_score": 0.2900132282390244,
       "store_id": 6
     },
     {
@@ -624,7 +635,7 @@
       "expected_low": 66866.58464285715,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.5484682365107503,
+      "severity_score": 2.548468236510705,
       "store_id": 6
     },
     {
@@ -652,23 +663,34 @@
     {
       "actual_value": 0.8415591437530809,
       "date": "2025-11-30",
-      "distance_from_band": 0.03444085624691906,
-      "expected_high": 1.245,
-      "expected_low": 0.876,
+      "distance_from_band": 0.027440856246919054,
+      "expected_high": 1.26,
+      "expected_low": 0.869,
       "rule_id": "yoy_comp",
       "severity_level": "info",
-      "severity_score": 0.18667130757137695,
+      "severity_score": 0.14036243604562176,
+      "store_id": 6
+    },
+    {
+      "actual_value": 30.794077071290946,
+      "date": "2025-12-27",
+      "distance_from_band": 0.04227707129094682,
+      "expected_high": 30.7518,
+      "expected_low": 26.728199999999998,
+      "rule_id": "avg_ticket_band",
+      "severity_level": "info",
+      "severity_score": 0.021014549801643714,
       "store_id": 6
     },
     {
       "actual_value": 30.811424134871338,
       "date": "2025-12-31",
-      "distance_from_band": 0.0055941348713375305,
-      "expected_high": 30.80583,
-      "expected_low": 26.61417,
+      "distance_from_band": 0.05962413487133844,
+      "expected_high": 30.7518,
+      "expected_low": 26.728199999999998,
       "rule_id": "avg_ticket_band",
       "severity_level": "info",
-      "severity_score": 0.0026691739651295817,
+      "severity_score": 0.029637207909006084,
       "store_id": 6
     }
   ],
@@ -732,17 +754,22 @@
       "revenue_share": 0.09036
     }
   ],
-  "exception_count": 61,
+  "exception_count": 63,
   "prior_year": 2024,
   "store": {
-    "address": "3200 S Grand Blvd",
+    "address": "S Grand Blvd",
     "base_daily_revenue": 62000.0,
     "city": "St. Louis",
+    "close_date": null,
     "county_fips": "29510",
+    "is_open": true,
     "open_date": "2012-09-28",
+    "region": "St. Louis City",
     "sqft": 26000,
     "store_id": 6,
     "store_name": "Knot Shore - Tower Grove",
+    "street": "S Grand Blvd",
+    "subdivision": "Tower Grove",
     "trade_area_profile": "urban-dense",
     "zip": "63110"
   },

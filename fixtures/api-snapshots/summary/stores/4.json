@@ -30,7 +30,7 @@
       "expected_low": 66185.08714285714,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.5559288259312356,
+      "severity_score": 2.5559288259312343,
       "store_id": 4
     },
     {
@@ -58,12 +58,12 @@
     {
       "actual_value": 26.603813700918963,
       "date": "2024-03-26",
-      "distance_from_band": 0.010356299081038856,
-      "expected_high": 30.80583,
-      "expected_low": 26.61417,
+      "distance_from_band": 0.12438629908103493,
+      "expected_high": 30.7518,
+      "expected_low": 26.728199999999998,
       "rule_id": "avg_ticket_band",
       "severity_level": "info",
-      "severity_score": 0.004941383166115027,
+      "severity_score": 0.061828362203516715,
       "store_id": 4
     },
     {
@@ -212,12 +212,12 @@
     {
       "actual_value": 87465.46,
       "date": "2024-11-03",
-      "distance_from_band": 16951.23714285715,
-      "expected_high": 70514.22285714286,
-      "expected_low": 70514.22285714286,
+      "distance_from_band": 16951.237142857164,
+      "expected_high": 70514.22285714284,
+      "expected_low": 70514.22285714284,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.5854163073878,
+      "severity_score": 2.5854163073878094,
       "store_id": 4
     },
     {
@@ -245,12 +245,12 @@
     {
       "actual_value": 90856.46,
       "date": "2024-12-01",
-      "distance_from_band": 17947.34785714287,
-      "expected_high": 72909.11214285714,
-      "expected_low": 72909.11214285714,
+      "distance_from_band": 17947.347857142857,
+      "expected_high": 72909.11214285715,
+      "expected_low": 72909.11214285715,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "warning",
-      "severity_score": 3.0124813199844174,
+      "severity_score": 3.012481319984449,
       "store_id": 4
     },
     {
@@ -294,18 +294,18 @@
       "expected_low": 68500.63178571429,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.7552492392767123,
+      "severity_score": 2.7552492392766497,
       "store_id": 4
     },
     {
       "actual_value": 0.7841336280801668,
       "date": "2025-01-30",
-      "distance_from_band": 0.09186637191983316,
-      "expected_high": 1.245,
-      "expected_low": 0.876,
+      "distance_from_band": 0.08486637191983315,
+      "expected_high": 1.26,
+      "expected_low": 0.869,
       "rule_id": "yoy_comp",
       "severity_level": "info",
-      "severity_score": 0.4979207150126457,
+      "severity_score": 0.43409908910400585,
       "store_id": 4
     },
     {
@@ -536,7 +536,7 @@
       "expected_low": 74171.7992857143,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.659945589815329,
+      "severity_score": 2.6599455898154196,
       "store_id": 4
     },
     {
@@ -636,14 +636,19 @@
   "exception_count": 52,
   "prior_year": 2024,
   "store": {
-    "address": "4340 Lindell Blvd",
+    "address": "Lindell Blvd",
     "base_daily_revenue": 68000.0,
     "city": "St. Louis",
+    "close_date": null,
     "county_fips": "29510",
+    "is_open": true,
     "open_date": "2007-11-05",
+    "region": "St. Louis City",
     "sqft": 28000,
     "store_id": 4,
     "store_name": "Knot Shore - Central West End",
+    "street": "Lindell Blvd",
+    "subdivision": "Central West End",
     "trade_area_profile": "urban-dense",
     "zip": "63108"
   },

@@ -1,46 +1,75 @@
 {
   "stores": [
     {
-      "exception_count": 42,
+      "city": "Kirkwood",
+      "close_date": null,
+      "exception_count": 41,
+      "is_open": true,
+      "open_date": "2009-04-15",
+      "region": "St. Louis County West",
       "severity_counts": {
         "critical": 6,
-        "info": 10,
+        "info": 9,
         "warning": 26
       },
       "store_id": 1,
       "store_name": "Knot Shore - Kirkwood",
+      "street": "Manchester Rd",
+      "subdivision": "Kirkwood",
       "total_sales": 73619182.82,
       "total_transactions": 1891066,
-      "trade_area_profile": "suburban-family"
+      "trade_area_profile": "suburban-family",
+      "zip": "63122"
     },
     {
-      "exception_count": 63,
+      "city": "Chesterfield",
+      "close_date": null,
+      "exception_count": 61,
+      "is_open": true,
+      "open_date": "2011-08-22",
+      "region": "St. Louis County West",
       "severity_counts": {
         "critical": 10,
-        "info": 13,
+        "info": 11,
         "warning": 40
       },
       "store_id": 2,
       "store_name": "Knot Shore - Chesterfield",
+      "street": "Chesterfield Airport Rd",
+      "subdivision": "Chesterfield Valley",
       "total_sales": 85310677.48,
       "total_transactions": 2186616,
-      "trade_area_profile": "suburban-family"
+      "trade_area_profile": "suburban-family",
+      "zip": "63017"
     },
     {
-      "exception_count": 54,
+      "city": "Oakville",
+      "close_date": null,
+      "exception_count": 53,
+      "is_open": true,
+      "open_date": "2013-03-10",
+      "region": "St. Louis County South",
       "severity_counts": {
         "critical": 8,
-        "info": 12,
+        "info": 11,
         "warning": 34
       },
       "store_id": 3,
       "store_name": "Knot Shore - Oakville",
+      "street": "Telegraph Rd",
+      "subdivision": "Oakville",
       "total_sales": 65995748.81,
       "total_transactions": 1692467,
-      "trade_area_profile": "suburban-family"
+      "trade_area_profile": "suburban-family",
+      "zip": "63129"
     },
     {
+      "city": "St. Louis",
+      "close_date": null,
       "exception_count": 52,
+      "is_open": true,
+      "open_date": "2007-11-05",
+      "region": "St. Louis City",
       "severity_counts": {
         "critical": 11,
         "info": 11,
@@ -48,61 +77,432 @@
       },
       "store_id": 4,
       "store_name": "Knot Shore - Central West End",
+      "street": "Lindell Blvd",
+      "subdivision": "Central West End",
       "total_sales": 53088837.88,
       "total_transactions": 1848849,
-      "trade_area_profile": "urban-dense"
+      "trade_area_profile": "urban-dense",
+      "zip": "63108"
     },
     {
-      "exception_count": 40,
+      "city": "St. Louis",
+      "close_date": null,
+      "exception_count": 41,
+      "is_open": true,
+      "open_date": "2010-06-18",
+      "region": "St. Louis City",
       "severity_counts": {
         "critical": 5,
-        "info": 12,
+        "info": 13,
         "warning": 23
       },
       "store_id": 5,
       "store_name": "Knot Shore - Soulard",
+      "street": "S 7th St",
+      "subdivision": "Soulard",
       "total_sales": 45254306.07,
       "total_transactions": 1578809,
-      "trade_area_profile": "urban-dense"
+      "trade_area_profile": "urban-dense",
+      "zip": "63104"
     },
     {
-      "exception_count": 61,
+      "city": "St. Louis",
+      "close_date": null,
+      "exception_count": 63,
+      "is_open": true,
+      "open_date": "2012-09-28",
+      "region": "St. Louis City",
       "severity_counts": {
         "critical": 10,
-        "info": 17,
+        "info": 19,
         "warning": 34
       },
       "store_id": 6,
       "store_name": "Knot Shore - Tower Grove",
+      "street": "S Grand Blvd",
+      "subdivision": "Tower Grove",
       "total_sales": 48378425.72,
       "total_transactions": 1684486,
-      "trade_area_profile": "urban-dense"
+      "trade_area_profile": "urban-dense",
+      "zip": "63110"
     },
     {
-      "exception_count": 86,
+      "city": "Jennings",
+      "close_date": null,
+      "exception_count": 85,
+      "is_open": true,
+      "open_date": "2015-02-14",
+      "region": "St. Louis County North",
       "severity_counts": {
         "critical": 11,
         "info": 29,
-        "warning": 46
+        "warning": 45
       },
       "store_id": 7,
       "store_name": "Knot Shore - North County",
+      "street": "W Florissant Ave",
+      "subdivision": "Jennings",
       "total_sales": 43735520.16,
       "total_transactions": 1332224,
-      "trade_area_profile": "value-market"
+      "trade_area_profile": "value-market",
+      "zip": "63136"
     },
     {
-      "exception_count": 78,
+      "city": "St. Louis",
+      "close_date": null,
+      "exception_count": 80,
+      "is_open": true,
+      "open_date": "2016-07-01",
+      "region": "St. Louis City",
       "severity_counts": {
         "critical": 8,
-        "info": 31,
+        "info": 33,
         "warning": 39
       },
       "store_id": 8,
       "store_name": "Knot Shore - South City",
+      "street": "Gravois Ave",
+      "subdivision": "Dutchtown",
       "total_sales": 41323258.44,
       "total_transactions": 1261620,
-      "trade_area_profile": "value-market"
+      "trade_area_profile": "value-market",
+      "zip": "63116"
+    },
+    {
+      "city": "St. Louis",
+      "close_date": null,
+      "exception_count": 68,
+      "is_open": true,
+      "open_date": "2008-09-15",
+      "region": "St. Louis City",
+      "severity_counts": {
+        "critical": 14,
+        "info": 10,
+        "warning": 44
+      },
+      "store_id": 9,
+      "store_name": "Knot Shore - St. Louis Hills",
+      "street": "Chippewa St",
+      "subdivision": "St. Louis Hills",
+      "total_sales": 71312325.9,
+      "total_transactions": 1830165,
+      "trade_area_profile": "suburban-family",
+      "zip": "63109"
+    },
+    {
+      "city": "Ballwin",
+      "close_date": null,
+      "exception_count": 51,
+      "is_open": true,
+      "open_date": "2010-03-22",
+      "region": "St. Louis County West",
+      "severity_counts": {
+        "critical": 7,
+        "info": 9,
+        "warning": 35
+      },
+      "store_id": 10,
+      "store_name": "Knot Shore - Ballwin",
+      "street": "Manchester Rd",
+      "subdivision": "Claymont",
+      "total_sales": 78993097.46,
+      "total_transactions": 2027011,
+      "trade_area_profile": "suburban-family",
+      "zip": "63011"
+    },
+    {
+      "city": "Maplewood",
+      "close_date": null,
+      "exception_count": 52,
+      "is_open": true,
+      "open_date": "2012-10-08",
+      "region": "St. Louis County South",
+      "severity_counts": {
+        "critical": 6,
+        "info": 15,
+        "warning": 31
+      },
+      "store_id": 11,
+      "store_name": "Knot Shore - Maplewood",
+      "street": "Sutton Blvd",
+      "subdivision": "Maplewood",
+      "total_sales": 47570801.72,
+      "total_transactions": 1657944,
+      "trade_area_profile": "urban-dense",
+      "zip": "63143"
+    },
+    {
+      "city": "Florissant",
+      "close_date": null,
+      "exception_count": 44,
+      "is_open": true,
+      "open_date": "2014-04-07",
+      "region": "St. Louis County North",
+      "severity_counts": {
+        "critical": 4,
+        "info": 8,
+        "warning": 32
+      },
+      "store_id": 12,
+      "store_name": "Knot Shore - Florissant",
+      "street": "N Lindbergh Blvd",
+      "subdivision": "Florissant Valley",
+      "total_sales": 67437089.85,
+      "total_transactions": 1729890,
+      "trade_area_profile": "suburban-family",
+      "zip": "63031"
+    },
+    {
+      "city": "St. Peters",
+      "close_date": null,
+      "exception_count": 60,
+      "is_open": true,
+      "open_date": "2016-08-29",
+      "region": "St. Charles County",
+      "severity_counts": {
+        "critical": 10,
+        "info": 8,
+        "warning": 42
+      },
+      "store_id": 13,
+      "store_name": "Knot Shore - St. Peters",
+      "street": "Mid Rivers Mall Dr",
+      "subdivision": "Mid Rivers",
+      "total_sales": 82241628.21,
+      "total_transactions": 2113119,
+      "trade_area_profile": "suburban-family",
+      "zip": "63376"
+    },
+    {
+      "city": "Ferguson",
+      "close_date": null,
+      "exception_count": 72,
+      "is_open": true,
+      "open_date": "2017-05-15",
+      "region": "St. Louis County North",
+      "severity_counts": {
+        "critical": 5,
+        "info": 16,
+        "warning": 51
+      },
+      "store_id": 14,
+      "store_name": "Knot Shore - Ferguson",
+      "street": "S Florissant Rd",
+      "subdivision": "Downtown Ferguson",
+      "total_sales": 42158222.8,
+      "total_transactions": 1286426,
+      "trade_area_profile": "value-market",
+      "zip": "63135"
+    },
+    {
+      "city": "Arnold",
+      "close_date": null,
+      "exception_count": 53,
+      "is_open": true,
+      "open_date": "2018-03-12",
+      "region": "Jefferson County",
+      "severity_counts": {
+        "critical": 5,
+        "info": 10,
+        "warning": 38
+      },
+      "store_id": 15,
+      "store_name": "Knot Shore - Arnold",
+      "street": "Jeffco Blvd",
+      "subdivision": "Arnold",
+      "total_sales": 72879844.69,
+      "total_transactions": 1870223,
+      "trade_area_profile": "suburban-family",
+      "zip": "63010"
+    },
+    {
+      "city": "University City",
+      "close_date": null,
+      "exception_count": 45,
+      "is_open": true,
+      "open_date": "2019-09-23",
+      "region": "St. Louis County North",
+      "severity_counts": {
+        "critical": 3,
+        "info": 13,
+        "warning": 29
+      },
+      "store_id": 16,
+      "store_name": "Knot Shore - University City",
+      "street": "Delmar Blvd",
+      "subdivision": "The Loop",
+      "total_sales": 50701379.69,
+      "total_transactions": 1765699,
+      "trade_area_profile": "urban-dense",
+      "zip": "63130"
+    },
+    {
+      "city": "Lemay",
+      "close_date": null,
+      "exception_count": 61,
+      "is_open": true,
+      "open_date": "2020-06-08",
+      "region": "St. Louis County South",
+      "severity_counts": {
+        "critical": 5,
+        "info": 28,
+        "warning": 28
+      },
+      "store_id": 17,
+      "store_name": "Knot Shore - Lemay",
+      "street": "Lemay Ferry Rd",
+      "subdivision": "Lemay",
+      "total_sales": 42991348.6,
+      "total_transactions": 1310279,
+      "trade_area_profile": "value-market",
+      "zip": "63125"
+    },
+    {
+      "city": "St. Charles",
+      "close_date": null,
+      "exception_count": 72,
+      "is_open": true,
+      "open_date": "2021-04-19",
+      "region": "St. Charles County",
+      "severity_counts": {
+        "critical": 8,
+        "info": 18,
+        "warning": 46
+      },
+      "store_id": 18,
+      "store_name": "Knot Shore - St. Charles Harvester",
+      "street": "Harvester Rd",
+      "subdivision": "Harvester",
+      "total_sales": 80571050.77,
+      "total_transactions": 2065419,
+      "trade_area_profile": "suburban-family",
+      "zip": "63304"
+    },
+    {
+      "city": "Clayton",
+      "close_date": null,
+      "exception_count": 50,
+      "is_open": true,
+      "open_date": "2022-10-17",
+      "region": "St. Louis County West",
+      "severity_counts": {
+        "critical": 8,
+        "info": 10,
+        "warning": 32
+      },
+      "store_id": 19,
+      "store_name": "Knot Shore - Clayton",
+      "street": "Forsyth Blvd",
+      "subdivision": "Clayton Central Business District",
+      "total_sales": 52339590.25,
+      "total_transactions": 1822719,
+      "trade_area_profile": "urban-dense",
+      "zip": "63105"
+    },
+    {
+      "city": "St. Louis",
+      "close_date": null,
+      "exception_count": 74,
+      "is_open": true,
+      "open_date": "2023-05-01",
+      "region": "St. Louis City",
+      "severity_counts": {
+        "critical": 4,
+        "info": 29,
+        "warning": 41
+      },
+      "store_id": 20,
+      "store_name": "Knot Shore - Carondelet",
+      "street": "Loughborough Ave",
+      "subdivision": "Carondelet",
+      "total_sales": 41372549.91,
+      "total_transactions": 1260912,
+      "trade_area_profile": "value-market",
+      "zip": "63111"
+    },
+    {
+      "city": "O'Fallon",
+      "close_date": null,
+      "exception_count": 54,
+      "is_open": true,
+      "open_date": "2024-04-22",
+      "region": "St. Charles County",
+      "severity_counts": {
+        "critical": 4,
+        "info": 16,
+        "warning": 34
+      },
+      "store_id": 21,
+      "store_name": "Knot Shore - O'Fallon",
+      "street": "Hwy K",
+      "subdivision": "Winghaven",
+      "total_sales": 65725019.58,
+      "total_transactions": 1682351,
+      "trade_area_profile": "suburban-family",
+      "zip": "63368"
+    },
+    {
+      "city": "St. Louis",
+      "close_date": null,
+      "exception_count": 29,
+      "is_open": true,
+      "open_date": "2024-10-07",
+      "region": "St. Louis City",
+      "severity_counts": {
+        "critical": 2,
+        "info": 7,
+        "warning": 20
+      },
+      "store_id": 22,
+      "store_name": "Knot Shore - Downtown West",
+      "street": "Washington Ave",
+      "subdivision": "Downtown West",
+      "total_sales": 28889392.37,
+      "total_transactions": 997789,
+      "trade_area_profile": "urban-dense",
+      "zip": "63101"
+    },
+    {
+      "city": "Wentzville",
+      "close_date": null,
+      "exception_count": 24,
+      "is_open": true,
+      "open_date": "2025-03-24",
+      "region": "St. Charles County",
+      "severity_counts": {
+        "critical": 4,
+        "info": 6,
+        "warning": 14
+      },
+      "store_id": 23,
+      "store_name": "Knot Shore - Wentzville",
+      "street": "Wentzville Pkwy",
+      "subdivision": "Heartland",
+      "total_sales": 28830980.58,
+      "total_transactions": 728997,
+      "trade_area_profile": "suburban-family",
+      "zip": "63385"
+    },
+    {
+      "city": "St. Louis",
+      "close_date": null,
+      "exception_count": 4,
+      "is_open": true,
+      "open_date": "2025-09-15",
+      "region": "St. Louis City",
+      "severity_counts": {
+        "critical": 0,
+        "info": 1,
+        "warning": 3
+      },
+      "store_id": 24,
+      "store_name": "Knot Shore - Baden",
+      "street": "N Broadway",
+      "subdivision": "Baden",
+      "total_sales": 6525962.4,
+      "total_transactions": 195825,
+      "trade_area_profile": "value-market",
+      "zip": "63147"
     }
   ],
   "window": {

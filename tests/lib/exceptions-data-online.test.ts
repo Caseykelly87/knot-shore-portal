@@ -57,13 +57,13 @@ describe("fetchExceptionsData in online mode", () => {
     expect(data.storeNamesById).toEqual({ 1: "Knot Shore - Kirkwood" });
   });
 
-  it("reports the whole fixture, not truncated, offline", async () => {
+  it("reports the newest 1,000 of the snapshot's flags, truncated, offline", async () => {
     vi.stubEnv("API_MODE", "offline");
     const data = await fetchExceptionsData();
-    expect(data.totalFlags).toBe(476);
-    expect(data.rows).toHaveLength(476);
-    expect(data.truncated).toBe(false);
-    expect(data.storeCount).toBe(8);
+    expect(data.totalFlags).toBe(1289);
+    expect(data.rows).toHaveLength(1000);
+    expect(data.truncated).toBe(true);
+    expect(data.storeCount).toBe(24);
     expect(data.windowEnd! <= "2025-12-31").toBe(true);
   });
 

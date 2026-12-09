@@ -14,23 +14,12 @@
     {
       "actual_value": 79779.59,
       "date": "2024-02-12",
-      "distance_from_band": 2610.4100000000035,
-      "expected_high": 172260.0,
-      "expected_low": 82390.0,
+      "distance_from_band": 2280.4100000000035,
+      "expected_high": 172700.0,
+      "expected_low": 82060.0,
       "rule_id": "revenue_band",
       "severity_level": "info",
-      "severity_score": 0.05809302325581403,
-      "store_id": 2
-    },
-    {
-      "actual_value": 2139.0,
-      "date": "2024-02-12",
-      "distance_from_band": 9.062612265845928,
-      "expected_high": 4521.9399538106245,
-      "expected_low": 2148.062612265846,
-      "rule_id": "transactions_band",
-      "severity_level": "info",
-      "severity_score": 0.007635282672143892,
+      "severity_score": 0.05031796116504862,
       "store_id": 2
     },
     {
@@ -69,34 +58,34 @@
     {
       "actual_value": 0.1432,
       "date": "2024-04-03",
-      "distance_from_band": 0.024099999999999983,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.024099999999999996,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "critical",
-      "severity_score": 2.8352941176470567,
+      "severity_score": 2.8023255813953485,
       "store_id": 2
     },
     {
       "actual_value": 80413.13,
       "date": "2024-04-03",
-      "distance_from_band": 1976.8699999999953,
-      "expected_high": 172260.0,
-      "expected_low": 82390.0,
+      "distance_from_band": 1646.8699999999953,
+      "expected_high": 172700.0,
+      "expected_low": 82060.0,
       "rule_id": "revenue_band",
       "severity_level": "info",
-      "severity_score": 0.0439939913207966,
+      "severity_score": 0.03633870255957624,
       "store_id": 2
     },
     {
       "actual_value": 2066.0,
       "date": "2024-04-03",
-      "distance_from_band": 82.06261226584593,
-      "expected_high": 4521.9399538106245,
-      "expected_low": 2148.062612265846,
+      "distance_from_band": 69.67581431136159,
+      "expected_high": 4485.765580918184,
+      "expected_low": 2135.6758143113616,
       "rule_id": "transactions_band",
       "severity_level": "info",
-      "severity_score": 0.06913803913090509,
+      "severity_score": 0.059296300338316885,
       "store_id": 2
     },
     {
@@ -223,12 +212,12 @@
     {
       "actual_value": 0.1218,
       "date": "2024-09-07",
-      "distance_from_band": 0.002699999999999994,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.002700000000000008,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.31764705882352867,
+      "severity_score": 0.31395348837209397,
       "store_id": 2
     },
     {
@@ -256,12 +245,12 @@
     {
       "actual_value": 0.1308,
       "date": "2024-10-19",
-      "distance_from_band": 0.011699999999999988,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.011700000000000002,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "warning",
-      "severity_score": 1.3764705882352926,
+      "severity_score": 1.36046511627907,
       "store_id": 2
     },
     {
@@ -289,12 +278,12 @@
     {
       "actual_value": 0.1242,
       "date": "2025-01-08",
-      "distance_from_band": 0.005099999999999993,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.005100000000000007,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.5999999999999992,
+      "severity_score": 0.5930232558139543,
       "store_id": 2
     },
     {
@@ -344,12 +333,12 @@
     {
       "actual_value": 0.1205,
       "date": "2025-03-27",
-      "distance_from_band": 0.0013999999999999846,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.0013999999999999985,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.16470588235293934,
+      "severity_score": 0.16279069767441842,
       "store_id": 2
     },
     {
@@ -377,12 +366,12 @@
     {
       "actual_value": 1.3473518565935687,
       "date": "2025-04-02",
-      "distance_from_band": 0.1023518565935686,
-      "expected_high": 1.245,
-      "expected_low": 0.876,
+      "distance_from_band": 0.0873518565935687,
+      "expected_high": 1.26,
+      "expected_low": 0.869,
       "rule_id": "yoy_comp",
       "severity_level": "info",
-      "severity_score": 0.5547526102632443,
+      "severity_score": 0.4468125656960036,
       "store_id": 2
     },
     {
@@ -410,12 +399,12 @@
     {
       "actual_value": 0.1275,
       "date": "2025-04-12",
-      "distance_from_band": 0.00839999999999999,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.008400000000000005,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.9882352941176459,
+      "severity_score": 0.9767441860465121,
       "store_id": 2
     },
     {
@@ -454,12 +443,12 @@
     {
       "actual_value": 0.1199,
       "date": "2025-05-16",
-      "distance_from_band": 0.0007999999999999952,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.000800000000000009,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.09411764705882296,
+      "severity_score": 0.09302325581395454,
       "store_id": 2
     },
     {
@@ -504,17 +493,6 @@
       "rule_id": "department_coverage",
       "severity_level": "warning",
       "severity_score": 1.0,
-      "store_id": 2
-    },
-    {
-      "actual_value": 41.753724115960495,
-      "date": "2025-06-20",
-      "distance_from_band": 0.05582411596049752,
-      "expected_high": 41.6979,
-      "expected_low": 36.2421,
-      "rule_id": "avg_ticket_band",
-      "severity_level": "info",
-      "severity_score": 0.02046413576762254,
       "store_id": 2
     },
     {
@@ -575,12 +553,12 @@
     {
       "actual_value": 0.1192,
       "date": "2025-09-07",
-      "distance_from_band": 9.999999999998899e-05,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.00010000000000000286,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.011764705882351645,
+      "severity_score": 0.011627906976744519,
       "store_id": 2
     },
     {
@@ -630,12 +608,12 @@
     {
       "actual_value": 1.2786112557932998,
       "date": "2025-10-18",
-      "distance_from_band": 0.03361125579329971,
-      "expected_high": 1.245,
-      "expected_low": 0.876,
+      "distance_from_band": 0.018611255793299808,
+      "expected_high": 1.26,
+      "expected_low": 0.869,
       "rule_id": "yoy_comp",
       "severity_level": "info",
-      "severity_score": 0.18217482814796584,
+      "severity_score": 0.09519823935191717,
       "store_id": 2
     },
     {
@@ -685,12 +663,12 @@
     {
       "actual_value": 0.1373,
       "date": "2025-12-04",
-      "distance_from_band": 0.018199999999999994,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.018200000000000008,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "critical",
-      "severity_score": 2.1411764705882343,
+      "severity_score": 2.116279069767443,
       "store_id": 2
     }
   ],
@@ -754,17 +732,22 @@
       "revenue_share": 0.080071
     }
   ],
-  "exception_count": 63,
+  "exception_count": 61,
   "prior_year": 2024,
   "store": {
-    "address": "18180 Chesterfield Airport Rd",
+    "address": "Chesterfield Airport Rd",
     "base_daily_revenue": 110000.0,
     "city": "Chesterfield",
+    "close_date": null,
     "county_fips": "29189",
+    "is_open": true,
     "open_date": "2011-08-22",
+    "region": "St. Louis County West",
     "sqft": 52000,
     "store_id": 2,
     "store_name": "Knot Shore - Chesterfield",
+    "street": "Chesterfield Airport Rd",
+    "subdivision": "Chesterfield Valley",
     "trade_area_profile": "suburban-family",
     "zip": "63017"
   },

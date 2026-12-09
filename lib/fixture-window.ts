@@ -9,7 +9,7 @@
  */
 
 export const FIXTURE_WINDOW_HEADER = "X-Fixture-Window";
-export const ROW_FIXTURE_WINDOW_DAYS = 90;
+export const ROW_FIXTURE_WINDOW_DAYS = 28;
 
 const DAY_MS = 86_400_000;
 

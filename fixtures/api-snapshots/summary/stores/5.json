@@ -25,12 +25,12 @@
     {
       "actual_value": 68118.54,
       "date": "2024-03-02",
-      "distance_from_band": 12743.249999999993,
-      "expected_high": 55375.29,
-      "expected_low": 55375.29,
+      "distance_from_band": 12743.249999999978,
+      "expected_high": 55375.290000000015,
+      "expected_low": 55375.290000000015,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.765167830905361,
+      "severity_score": 2.765167830905365,
       "store_id": 5
     },
     {
@@ -162,7 +162,7 @@
       "expected_low": 62405.01607142857,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.9003403780058488,
+      "severity_score": 2.9003403780058483,
       "store_id": 5
     },
     {
@@ -185,6 +185,17 @@
       "rule_id": "labor_pct_band",
       "severity_level": "info",
       "severity_score": 0.09890109890109715,
+      "store_id": 5
+    },
+    {
+      "actual_value": 26.617657555049355,
+      "date": "2024-12-20",
+      "distance_from_band": 0.11054244495064225,
+      "expected_high": 30.7518,
+      "expected_low": 26.728199999999998,
+      "rule_id": "avg_ticket_band",
+      "severity_level": "info",
+      "severity_score": 0.054947034969004,
       "store_id": 5
     },
     {
@@ -228,7 +239,7 @@
       "expected_low": 59727.340000000004,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.493548892067725,
+      "severity_score": 2.4935488920677202,
       "store_id": 5
     },
     {
@@ -437,7 +448,7 @@
       "expected_low": 66391.87607142857,
       "rule_id": "revenue_zscore_28d",
       "severity_level": "info",
-      "severity_score": 2.485190479197414,
+      "severity_score": 2.485190479197382,
       "store_id": 5
     }
   ],
@@ -501,17 +512,22 @@
       "revenue_share": 0.09064
     }
   ],
-  "exception_count": 40,
+  "exception_count": 41,
   "prior_year": 2024,
   "store": {
-    "address": "1701 S 7th St",
+    "address": "S 7th St",
     "base_daily_revenue": 58000.0,
     "city": "St. Louis",
+    "close_date": null,
     "county_fips": "29510",
+    "is_open": true,
     "open_date": "2010-06-18",
+    "region": "St. Louis City",
     "sqft": 25000,
     "store_id": 5,
     "store_name": "Knot Shore - Soulard",
+    "street": "S 7th St",
+    "subdivision": "Soulard",
     "trade_area_profile": "urban-dense",
     "zip": "63104"
   },

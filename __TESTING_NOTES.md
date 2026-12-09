@@ -78,7 +78,7 @@ cover the offline answers of the three paginated routes: the API's envelope,
 `limit` capped at 200, `offset`, the date, store, department, severity and
 rule filters, and the 422 and 400 responses.
 `tests/api/offline-row-window.test.ts` covers the two routes whose fixture is
-trimmed to the last 90 days: the window ends on the snapshot manifest's last
+trimmed to the last 28 days: the window ends on the snapshot manifest's last
 date and has every day in it, `total` counts the trimmed rows, a range
 before the window is an empty 200, and `X-Fixture-Window` is set offline and
 on the online fallback and absent on a live answer.

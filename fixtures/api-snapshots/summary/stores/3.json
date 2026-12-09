@@ -3,12 +3,12 @@
     {
       "actual_value": 35.93223913043478,
       "date": "2024-01-04",
-      "distance_from_band": 0.3098608695652203,
-      "expected_high": 41.6979,
-      "expected_low": 36.2421,
+      "distance_from_band": 0.2894708695652213,
+      "expected_high": 41.75829,
+      "expected_low": 36.22171,
       "rule_id": "avg_ticket_band",
       "severity_level": "info",
-      "severity_score": 0.11358952658280007,
+      "severity_score": 0.10456667096482712,
       "store_id": 3
     },
     {
@@ -36,34 +36,34 @@
     {
       "actual_value": 61634.57,
       "date": "2024-02-12",
-      "distance_from_band": 2030.4300000000003,
-      "expected_high": 133110.0,
-      "expected_low": 63665.0,
+      "distance_from_band": 1775.4300000000003,
+      "expected_high": 133450.0,
+      "expected_low": 63410.0,
       "rule_id": "revenue_band",
       "severity_level": "info",
-      "severity_score": 0.058475916192670466,
+      "severity_score": 0.05069760137064536,
       "store_id": 3
     },
     {
       "actual_value": 1620.0,
       "date": "2024-02-12",
-      "distance_from_band": 39.86656402360791,
-      "expected_high": 3494.226327944573,
-      "expected_low": 1659.866564023608,
+      "distance_from_band": 30.294947422416044,
+      "expected_high": 3466.273403436779,
+      "expected_low": 1650.294947422416,
       "rule_id": "transactions_band",
       "severity_level": "info",
-      "severity_score": 0.04346646149541862,
+      "severity_score": 0.033364875361909505,
       "store_id": 3
     },
     {
       "actual_value": 1621.0,
       "date": "2024-02-13",
-      "distance_from_band": 38.86656402360791,
-      "expected_high": 3494.226327944573,
-      "expected_low": 1659.866564023608,
+      "distance_from_band": 29.294947422416044,
+      "expected_high": 3466.273403436779,
+      "expected_low": 1650.294947422416,
       "rule_id": "transactions_band",
       "severity_level": "info",
-      "severity_score": 0.04237616283136322,
+      "severity_score": 0.03226354071040185,
       "store_id": 3
     },
     {
@@ -102,12 +102,12 @@
     {
       "actual_value": 0.1268,
       "date": "2024-03-30",
-      "distance_from_band": 0.007699999999999985,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.0076999999999999985,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.9058823529411746,
+      "severity_score": 0.8953488372093021,
       "store_id": 3
     },
     {
@@ -146,12 +146,12 @@
     {
       "actual_value": 0.1223,
       "date": "2024-06-16",
-      "distance_from_band": 0.0031999999999999945,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.0032000000000000084,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.37647058823529345,
+      "severity_score": 0.37209302325581495,
       "store_id": 3
     },
     {
@@ -410,12 +410,12 @@
     {
       "actual_value": 0.127,
       "date": "2025-03-28",
-      "distance_from_band": 0.00789999999999999,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.007900000000000004,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.9294117647058812,
+      "severity_score": 0.9186046511627912,
       "store_id": 3
     },
     {
@@ -454,12 +454,12 @@
     {
       "actual_value": 0.1245,
       "date": "2025-05-01",
-      "distance_from_band": 0.005399999999999988,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.005400000000000002,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.6352941176470573,
+      "severity_score": 0.6279069767441863,
       "store_id": 3
     },
     {
@@ -509,23 +509,12 @@
     {
       "actual_value": 0.1208,
       "date": "2025-09-02",
-      "distance_from_band": 0.0016999999999999932,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.001700000000000007,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.19999999999999918,
-      "store_id": 3
-    },
-    {
-      "actual_value": 41.72807952286282,
-      "date": "2025-09-06",
-      "distance_from_band": 0.03017952286282366,
-      "expected_high": 41.6979,
-      "expected_low": 36.2421,
-      "rule_id": "avg_ticket_band",
-      "severity_level": "info",
-      "severity_score": 0.011063280495188116,
+      "severity_score": 0.19767441860465199,
       "store_id": 3
     },
     {
@@ -586,12 +575,12 @@
     {
       "actual_value": 0.1254,
       "date": "2025-12-23",
-      "distance_from_band": 0.0063,
-      "expected_high": 0.11910000000000001,
-      "expected_low": 0.1021,
+      "distance_from_band": 0.006300000000000014,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
       "rule_id": "labor_pct_band",
       "severity_level": "info",
-      "severity_score": 0.7411764705882352,
+      "severity_score": 0.7325581395348854,
       "store_id": 3
     }
   ],
@@ -655,17 +644,22 @@
       "revenue_share": 0.080064
     }
   ],
-  "exception_count": 54,
+  "exception_count": 53,
   "prior_year": 2024,
   "store": {
-    "address": "5740 Telegraph Rd",
+    "address": "Telegraph Rd",
     "base_daily_revenue": 85000.0,
     "city": "Oakville",
+    "close_date": null,
     "county_fips": "29189",
+    "is_open": true,
     "open_date": "2013-03-10",
+    "region": "St. Louis County South",
     "sqft": 42000,
     "store_id": 3,
     "store_name": "Knot Shore - Oakville",
+    "street": "Telegraph Rd",
+    "subdivision": "Oakville",
     "trade_area_profile": "suburban-family",
     "zip": "63129"
   },

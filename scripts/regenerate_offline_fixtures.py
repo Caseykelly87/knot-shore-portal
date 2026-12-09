@@ -96,7 +96,7 @@ PAGE_SIZE = 200
 # (department-metrics is about 12 MB). Both trimmed fixtures keep this many
 # calendar days, ending on the newest row's date. Keep in step with
 # ROW_FIXTURE_WINDOW_DAYS in lib/fixture-window.ts.
-ROW_WINDOW_DAYS = 90
+ROW_WINDOW_DAYS = 28
 # No fixture the portal loads may be larger than this.
 MAX_FIXTURE_BYTES = 1_000_000
 
@@ -151,9 +151,9 @@ def capture_single(client: TestClient, path: str):
 
 
 def write_json(filename: str, body, compact: bool = False) -> int:
-    """Write one fixture. `compact` drops the indentation: 7,193 department
-    rows indented are 1.4 MB, over the limit, and the same rows compact are
-    under it. Only the trimmed row fixtures are written that way."""
+    """Write one fixture. `compact` drops the indentation: the trimmed
+    department rows indented are well over the limit, and the same rows
+    compact are under it. Only the trimmed row fixtures are written that way."""
     out_path = FIXTURES_DIR / filename
     if compact:
         text = json.dumps(body, separators=(",", ":")) + "\n"
