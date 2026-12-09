@@ -7,6 +7,26 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- Offline mode shows the live knot-shore chain: the summary snapshots are the
+  API's export of its frozen window (manifest SHA-256 `7cb54a07...2b8f`, 24
+  stores open by 2025-12-31), and the store and department ids, the build's
+  warm list and the row fixtures are regenerated from them. The OpenAPI copy
+  and generated types follow the API's chain-aware release (`street`,
+  `subdivision`, `region`, `close_date`, `is_open`, `store_days`, `chain_id`).
+- The offline row fixtures hold the last 28 days of the frozen window
+  (2025-12-04 to 2025-12-31: 672 store-day rows and 6,718 department rows),
+  because 90 days of the chain's department rows are 2.9 MB. The capture
+  scripts ask the API for the department rows of that window only, since the
+  API refuses an offset past 100,000.
+- The daily job's warm list takes its drilldown ids from the API's
+  `/summary/stores` and `/summary/departments` at run time (README), so a store
+  that opened after the build is warmed and checked. `PAGES_TO_WARM` remains
+  the build's prerender list.
+- The dashboard, about pages, README and testing notes no longer state a store
+  count; the about index and simulator page describe the chain as data, with
+  the counts and openings read from the snapshot. The container smoke test
+  reads the expected store count from the fixture.
+
 - The about pages describe the current architecture. Operations, API,
   Architecture, ETL, the about index and the decisions entries on scheduling,
   caching and the two modes no longer say the grocery data is SQLite or parquet
@@ -141,6 +161,24 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- The store list is a table: store, street, area, city, region, profile,
+  opening date, sales, transactions and exceptions, sortable by every column
+  but street and area and filtered by region, city and profile. Filters and
+  sort are kept in the URL (`/stores?region=...&profile=...&sort=...&dir=...`),
+  as on the exceptions page. Column headers are buttons with `aria-sort` and
+  the filters are native selects. The server-rendered HTML holds the table
+  with the default sort.
+- The store page header shows the street (never a house number), the
+  subdivision or neighbourhood, the city and the region from the API.
+- A store that opens after the build renders on its first request
+  (`dynamicParams = true`, stated on both drilldowns). When the API fails and
+  the snapshots have no copy of a store, its page says the store has no
+  offline copy instead of answering 404.
+- `lib/profiles.ts`, the one source of profile labels and colours, with a
+  label and neutral colours for a profile the data adds later.
+- `tests/app/store-count-copy.test.ts` fails when a page, about text or README
+  writes a store count ("eight stores", "an 8-store chain").
+
 - Tests for `lib/use-exceptions-filters.ts` (reading and writing the URL) and
   `app/api/metrics/route.ts` (per-request output, shared registry). The
   deployment-state test also rejects the stale SQLite, parquet, pandas and
@@ -198,6 +236,10 @@ All notable changes to this project are recorded here. The format follows
   which existed for loaders that called the portal's own routes.
 
 ### Fixed
+
+- The flags-per-100-store-days figure on the exceptions page divides by the
+  API's `store_days`, not days times stores, which counted days before a store
+  opened.
 
 - An empty `from`, `to` or `rule` parameter on `/exceptions` no longer counts as
   an active filter.

@@ -14,10 +14,11 @@ export default defineConfig({
       // components are covered by render tests but not measured here.
       include: ["lib/**/*.ts", "app/api/**/*.ts"],
       reporter: ["text-summary", "text"],
-      // At least half a point under the figures measured when they were
-      // set (about 95.6% of statements and lines, 90.2% of branches and
-      // 98.7% of functions), and no higher than the 90% the Python repos
-      // hold. A drop below fails the run.
+      // The gate the Python repos hold (90%; 89.6% for branches, half a
+      // point under the 90.2% measured when it was set). The suite measures
+      // well above it (98.95% of statements and lines, 91.46% of branches,
+      // 100% of functions on the chain-aware release); the gate catches a
+      // large drop, not a small one. A drop below fails the run.
       thresholds: { lines: 90, statements: 90, branches: 89.6, functions: 90 },
     },
   },
