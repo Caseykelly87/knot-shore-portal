@@ -60,7 +60,3 @@ function labelFromId(id: string): string {
 export function profileStyle(profile: string): ProfileStyle {
   return STYLES[profile] ?? { ...DEFAULT_STYLE, label: labelFromId(profile) };
 }
-
-export function profileLabel(profile: string): string {
-  return profileStyle(profile).label;
-}

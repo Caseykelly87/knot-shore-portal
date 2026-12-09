@@ -39,7 +39,7 @@ export function summarizeChain(
 
 /** "<n> stores open by <end>: <m> trading on <start>, then <a> opened in <year> and <b> in <year>." */
 export function describeChain(s: ChainSummary): string {
-  const head = `${s.total} stores open by ${s.end}: ${s.atStart} trading on ${s.start}`;
+  const head = `${s.total} ${s.total === 1 ? "store" : "stores"} open by ${s.end}: ${s.atStart} trading on ${s.start}`;
   if (s.openings.length === 0) return `${head}.`;
   const parts = s.openings.map((o, i) => (i === 0 ? `${o.count} opened in ${o.year}` : `${o.count} in ${o.year}`));
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;

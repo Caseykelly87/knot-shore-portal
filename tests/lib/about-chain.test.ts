@@ -36,6 +36,15 @@ describe("describeChain", () => {
     );
   });
 
+  it("names a single opening year, and stops after the first day when there are none", () => {
+    expect(describeChain(summarizeChain([store("2010-01-01"), store("2024-04-22")], window))).toBe(
+      "2 stores open by 2025-12-31: 1 trading on 2024-01-01, then 1 opened in 2024.",
+    );
+    expect(describeChain(summarizeChain([store("2010-01-01")], window))).toBe(
+      "1 store open by 2025-12-31: 1 trading on 2024-01-01.",
+    );
+  });
+
   it("reads the offline copy's chain from the snapshots", () => {
     expect(SNAPSHOT_CHAIN.total).toBe(stores.stores.length);
     expect(SNAPSHOT_CHAIN.atStart + SNAPSHOT_CHAIN.openings.reduce((n, o) => n + o.count, 0)).toBe(
