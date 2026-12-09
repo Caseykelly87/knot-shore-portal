@@ -12,6 +12,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { profileStyle } from "@/lib/profiles";
 
 interface DepartmentByStoreChartProps {
   data: Array<{
@@ -22,17 +23,7 @@ interface DepartmentByStoreChartProps {
   }>;
 }
 
-const TRADE_AREA_COLORS: Record<string, string> = {
-  "suburban-family": "var(--brand-kelp-green)",
-  "urban-dense": "var(--brand-sea-glass)",
-  "value-market": "var(--severity-warning)",
-};
 
-const TRADE_AREA_LABELS: Record<string, string> = {
-  "suburban-family": "Suburban / Family",
-  "urban-dense": "Urban / Dense",
-  "value-market": "Value Market",
-};
 
 function formatTickValue(value: number): string {
   if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
@@ -106,7 +97,7 @@ export function DepartmentByStoreChart({ data }: DepartmentByStoreChartProps) {
                   <Cell
                     key={entry.storeId}
                     fill={
-                      TRADE_AREA_COLORS[entry.tradeAreaProfile] ?? "var(--brand-deep-navy)"
+                      profileStyle(entry.tradeAreaProfile).chartColor
                     }
                   />
                 ))}
@@ -122,10 +113,10 @@ export function DepartmentByStoreChart({ data }: DepartmentByStoreChartProps) {
                 className="inline-block h-2 w-3 rounded-sm"
                 style={{
                   backgroundColor:
-                    TRADE_AREA_COLORS[profile] ?? "var(--brand-deep-navy)",
+                    profileStyle(profile).chartColor,
                 }}
               />
-              <span>{TRADE_AREA_LABELS[profile] ?? profile}</span>
+              <span>{profileStyle(profile).label}</span>
             </div>
           ))}
         </div>

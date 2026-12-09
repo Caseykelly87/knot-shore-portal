@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { profileStyle } from "@/lib/profiles";
 
 interface StoreHeaderProps {
   storeName: string;
@@ -10,20 +11,7 @@ interface StoreHeaderProps {
   openDate: string;
 }
 
-const TRADE_AREA_LABELS: Record<string, string> = {
-  "suburban-family": "Suburban / Family",
-  "urban-dense": "Urban / Dense",
-  "value-market": "Value Market",
-};
 
-const TRADE_AREA_BADGE_STYLES: Record<string, string> = {
-  "suburban-family":
-    "bg-brand-kelp-green/10 text-brand-kelp-green border-brand-kelp-green/30",
-  "urban-dense":
-    "bg-brand-sea-glass/15 text-brand-deep-navy border-brand-sea-glass/40",
-  "value-market":
-    "bg-severity-warning/15 text-severity-warning-strong border-severity-warning/40",
-};
 
 const MONTHS = [
   "January",
@@ -54,9 +42,7 @@ export function StoreHeader({
   sqft,
   openDate,
 }: StoreHeaderProps) {
-  const tradeLabel = TRADE_AREA_LABELS[tradeAreaProfile] ?? tradeAreaProfile;
-  const tradeBadge =
-    TRADE_AREA_BADGE_STYLES[tradeAreaProfile] ?? "bg-muted text-muted-foreground border-border";
+  const { label: tradeLabel, badge: tradeBadge } = profileStyle(tradeAreaProfile);
 
   return (
     <Card>

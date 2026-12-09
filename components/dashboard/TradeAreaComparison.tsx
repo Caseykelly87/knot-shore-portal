@@ -1,32 +1,15 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency, formatCount } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import { profileStyle } from "@/lib/profiles";
 import type { TradeAreaSummary } from "@/lib/dashboard-data";
 
 interface TradeAreaComparisonProps {
   summaries: TradeAreaSummary[];
 }
 
-const TRADE_AREA_LABELS: Record<string, string> = {
-  "suburban-family": "Suburban / Family",
-  "urban-dense": "Urban / Dense",
-  "value-market": "Value Market",
-};
 
-const TRADE_AREA_BORDERS: Record<string, string> = {
-  "suburban-family": "border-l-brand-kelp-green",
-  "urban-dense": "border-l-brand-sea-glass",
-  "value-market": "border-l-severity-warning",
-};
 
-const TRADE_AREA_BADGE_STYLES: Record<string, string> = {
-  "suburban-family":
-    "bg-brand-kelp-green/10 text-brand-kelp-green border-brand-kelp-green/30",
-  "urban-dense":
-    "bg-brand-sea-glass/15 text-brand-deep-navy border-brand-sea-glass/40",
-  "value-market":
-    "bg-severity-warning/15 text-severity-warning-strong border-severity-warning/40",
-};
 
 export function TradeAreaComparison({ summaries }: TradeAreaComparisonProps) {
   return (
@@ -37,12 +20,7 @@ export function TradeAreaComparison({ summaries }: TradeAreaComparisonProps) {
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {summaries.map((s) => {
-            const label = TRADE_AREA_LABELS[s.tradeArea] ?? s.tradeArea;
-            const borderAccent =
-              TRADE_AREA_BORDERS[s.tradeArea] ?? "border-l-brand-deep-navy";
-            const badge =
-              TRADE_AREA_BADGE_STYLES[s.tradeArea] ??
-              "bg-muted text-muted-foreground border-border";
+            const { label, border: borderAccent, badge } = profileStyle(s.tradeArea);
             return (
               <div
                 key={s.tradeArea}
