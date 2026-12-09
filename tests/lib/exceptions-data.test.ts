@@ -343,17 +343,19 @@ describe("applyFilters", () => {
 });
 
 describe("flagRate", () => {
-  it("counts store-days from the first flag to the last, both days included", () => {
-    expect(flagRate(5, 2, "2024-01-01", "2024-01-10")).toEqual({ days: 10, storeDays: 20, per100: 25 });
+  it("divides the flags by the store-days the API counted", () => {
+    expect(flagRate(5, 20)).toEqual({ storeDays: 20, per100: 25 });
   });
 
-  it("counts a leap day", () => {
-    expect(flagRate(1, 1, "2024-02-28", "2024-03-01")?.days).toBe(3);
+  it("does not multiply days by stores: a store that opened late counts only its open days", () => {
+    // Two stores over ten days, one of them open for the last four only:
+    // 14 store-days, not 20.
+    expect(flagRate(7, 14)?.per100).toBe(50);
   });
 
-  it("has nothing to measure without flags, stores or a window", () => {
-    expect(flagRate(0, 0, null, null)).toBeNull();
-    expect(flagRate(3, 0, "2024-01-01", "2024-01-02")).toBeNull();
-    expect(flagRate(3, 2, null, "2024-01-02")).toBeNull();
+  it("has nothing to measure without flags or store-days", () => {
+    expect(flagRate(0, 20)).toBeNull();
+    expect(flagRate(3, 0)).toBeNull();
+    expect(flagRate(3, null)).toBeNull();
   });
 });

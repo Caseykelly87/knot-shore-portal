@@ -28,6 +28,7 @@ describe("fetchExceptionsData in online mode", () => {
     expect(data.totalFlags).toBe(1500);
     expect(data.truncated).toBe(true);
     expect(data.storeCount).toBe(2);
+    expect(data.storeDays).toBe(4);
     expect(data.windowStart).toBe("2026-03-30");
     expect(data.windowEnd).toBe("2026-03-31");
     expect(data.freshness.source).toBe("database");
@@ -64,6 +65,7 @@ describe("fetchExceptionsData in online mode", () => {
     expect(data.rows).toHaveLength(1000);
     expect(data.truncated).toBe(true);
     expect(data.storeCount).toBe(24);
+    expect(data.storeDays).toBe(16081);
     expect(data.windowEnd! <= "2025-12-31").toBe(true);
   });
 
