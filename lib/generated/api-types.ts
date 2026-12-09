@@ -787,10 +787,15 @@ export interface components {
             /** Transactions */
             transactions: number;
         };
-        /** DepartmentPeriods */
+        /**
+         * DepartmentPeriods
+         * @description The department across the chain. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth.
+         */
         DepartmentPeriods: {
+            /** @description The three months before recent, all stores trading then. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. */
             pop: components["schemas"]["DepartmentPeriodKpis"] | null;
             recent: components["schemas"]["DepartmentPeriodKpis"];
+            /** @description The same months a year earlier, all stores trading then. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. */
             yoy: components["schemas"]["DepartmentPeriodKpis"] | null;
         };
         /** DepartmentStoreEntry */
@@ -1617,10 +1622,15 @@ export interface components {
             /** Total Transactions */
             total_transactions: number;
         };
-        /** StorePeriods */
+        /**
+         * StorePeriods
+         * @description Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. store_days says how many store-days each period holds.
+         */
         StorePeriods: {
+            /** @description The three months before recent, all stores trading then. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. */
             pop: components["schemas"]["StorePeriodKpis"] | null;
             recent: components["schemas"]["StorePeriodKpis"];
+            /** @description The same months a year earlier, all stores trading then. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. */
             yoy: components["schemas"]["StorePeriodKpis"] | null;
         };
         /** StoreRevenueRank */
