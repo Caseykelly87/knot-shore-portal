@@ -3,7 +3,8 @@
  * listing page.
  *
  * fetchStoresIndexData() returns a per-store summary over the full
- * available window, matching the convention of the dashboard's KPI
+ * available window, with each store's place (street, area, city,
+ * region) and opening date, matching the convention of the dashboard's KPI
  * aggregates. The API's /summary/stores computes the figures;
  * shapeStoresSummary() maps them, online from the API and offline from
  * its snapshot (lib/api-snapshots.ts).
@@ -20,6 +21,13 @@ export interface StoresIndexEntry {
   storeId: number;
   storeName: string;
   tradeAreaProfile: string;
+  /** Street name only; the API never sends a house number. */
+  street: string | null;
+  /** Subdivision or neighbourhood. */
+  subdivision: string | null;
+  city: string | null;
+  region: string | null;
+  openDate: string;
   totalSales: number;
   totalTransactions: number;
   exceptionCount: number;
@@ -38,6 +46,11 @@ export function shapeStoresSummary(summary: SummaryBody<StoresSummaryPayload>): 
       storeId: s.store_id,
       storeName: s.store_name,
       tradeAreaProfile: s.trade_area_profile,
+      street: s.street ?? null,
+      subdivision: s.subdivision ?? null,
+      city: s.city ?? null,
+      region: s.region ?? null,
+      openDate: s.open_date,
       totalSales: s.total_sales,
       totalTransactions: s.total_transactions,
       exceptionCount: s.exception_count,

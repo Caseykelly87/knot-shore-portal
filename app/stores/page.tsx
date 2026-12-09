@@ -1,6 +1,9 @@
+import { Suspense } from "react";
 import { fetchStoresIndexData } from "@/lib/stores-index-data";
-import { StoresIndexClient } from "@/components/stores/StoresIndexClient";
+import { StoresIndexClient, StoresIndexView } from "@/components/stores/StoresIndexClient";
 import { DataFreshness } from "@/components/DataFreshness";
+import { DEFAULT_STORES_FILTERS } from "@/lib/stores-filters";
+import { formatCount } from "@/lib/formatters";
 
 // Rendered again at least hourly from the cached API results (no API
 // call), so the stale badge follows the date between pipeline runs.
@@ -16,18 +19,24 @@ export default async function StoresIndexPage() {
           Stores
         </h1>
         <p className="text-muted-foreground">
-          Knot Shore Grocery: {entries.length} store locations
+          Knot Shore Grocery: {formatCount(entries.length)} open stores
         </p>
         <DataFreshness freshness={freshness} />
       </header>
 
       <p className="text-sm text-muted-foreground max-w-3xl">
-        Eight locations of the fictional Knot Shore Grocery chain. Each store operates
-        within one of three trade-area profiles. Sales totals and exception counts
-        cover the full available window.
+        The fictional Knot Shore Grocery chain on the Missouri side of the St. Louis area. The
+        list holds every store open by the last date of the data; a store appears on its
+        opening day. Each store has a trade-area profile, and sales totals and exception counts
+        cover the full available window. Filter by region, city or profile, and sort by any
+        column; the choice is kept in the address, so a filtered list can be shared.
       </p>
 
-      <StoresIndexClient entries={entries} />
+      {/* The fallback is the same table with the default sort, so the list
+          is in the server-rendered HTML before the browser reads the URL. */}
+      <Suspense fallback={<StoresIndexView entries={entries} filters={DEFAULT_STORES_FILTERS} />}>
+        <StoresIndexClient entries={entries} />
+      </Suspense>
     </div>
   );
 }
