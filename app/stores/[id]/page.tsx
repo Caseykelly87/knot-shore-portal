@@ -49,9 +49,11 @@ export default async function StorePage({ params }: StorePageProps) {
     <div className="mx-auto max-w-7xl px-6 py-8 space-y-8">
       <StoreHeader
         storeName={data.storeName}
-        address={data.address}
+        street={data.street}
+        subdivision={data.subdivision}
         city={data.city}
         zip={data.zip}
+        region={data.region}
         tradeAreaProfile={data.tradeAreaProfile}
         sqft={data.sqft}
         openDate={data.openDate}

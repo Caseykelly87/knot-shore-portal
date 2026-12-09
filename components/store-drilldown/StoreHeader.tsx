@@ -3,9 +3,11 @@ import { profileStyle } from "@/lib/profiles";
 
 interface StoreHeaderProps {
   storeName: string;
-  address: string | null;
+  street: string | null;
+  subdivision: string | null;
   city: string | null;
   zip: string | null;
+  region: string | null;
   tradeAreaProfile: string;
   sqft: number;
   openDate: string;
@@ -33,16 +35,27 @@ function formatOpenDate(dateStr: string): string {
   return `${MONTHS[month - 1]} ${day}, ${year}`;
 }
 
+/** "S 7th St · Soulard, St. Louis, MO 63104"; an area named like its city is not repeated. */
+function placeLine(street: string | null, subdivision: string | null, city: string | null, zip: string | null): string {
+  const area = subdivision && subdivision !== city ? subdivision : null;
+  const town = [area, city].filter(Boolean).join(", ");
+  const locality = [town, zip ? `MO ${zip}` : null].filter(Boolean).join(", ");
+  return [street, locality].filter(Boolean).join(" · ");
+}
+
 export function StoreHeader({
   storeName,
-  address,
+  street,
+  subdivision,
   city,
   zip,
+  region,
   tradeAreaProfile,
   sqft,
   openDate,
 }: StoreHeaderProps) {
   const { label: tradeLabel, badge: tradeBadge } = profileStyle(tradeAreaProfile);
+  const place = placeLine(street, subdivision, city, zip);
 
   return (
     <Card>
@@ -52,9 +65,11 @@ export function StoreHeader({
             <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">
               {storeName}
             </h1>
-            <p className="text-muted-foreground">
-              {address} · {city}, MO {zip}
-            </p>
+            {place ? (
+              <p className="text-muted-foreground" data-testid="store-place">
+                {place}
+              </p>
+            ) : null}
           </div>
           <div
             className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium ${tradeBadge}`}
@@ -66,6 +81,11 @@ export function StoreHeader({
           <div>
             <span className="font-medium tabular-nums text-brand-deep-navy">{sqft.toLocaleString()}</span> sq ft
           </div>
+          {region ? (
+            <div data-testid="store-region">
+              <span className="font-medium text-brand-deep-navy">{region}</span>
+            </div>
+          ) : null}
           <div>
             Opened <span className="font-medium text-brand-deep-navy">{formatOpenDate(openDate)}</span>
           </div>

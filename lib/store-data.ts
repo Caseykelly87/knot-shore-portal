@@ -43,9 +43,13 @@ export function periodLabelFor(year: number, first: string | null, last: string 
 export interface StoreView {
   storeId: number;
   storeName: string;
-  address: string | null;
+  /** Street name only, never a house number. */
+  street: string | null;
+  /** Subdivision or neighbourhood. */
+  subdivision: string | null;
   city: string | null;
   zip: string | null;
+  region: string | null;
   tradeAreaProfile: string;
   sqft: number;
   openDate: string;
@@ -124,9 +128,13 @@ export function shapeStoreSummary(summary: SummaryBody<StoreSummaryPayload>): St
   return {
     storeId: store.store_id,
     storeName: store.store_name,
-    address: store.address,
+    // An API on a database the ETL has not migrated yet sends the earlier
+    // street line in address and null in street.
+    street: store.street ?? store.address ?? null,
+    subdivision: store.subdivision ?? null,
     city: store.city,
     zip: store.zip,
+    region: store.region ?? null,
     tradeAreaProfile: store.trade_area_profile,
     sqft: store.sqft,
     openDate: store.open_date,
