@@ -276,7 +276,7 @@ export const DECISIONS: DecisionCategory[] = [
         cost:
           "Both triggers are best effort, so a day can load late, and a late run that succeeds alerts no one. A failed or cancelled run opens or updates a \"" +
           FAILED_RUN_ISSUE_TITLE +
-          "\" issue in the platform repo, which GitHub emails to watchers; a dispatch Cloud Scheduler fails to deliver raises a Cloud Monitoring email alert the owner sets up with a script. The dispatch token's expiry and GitHub's 60-day schedule disable cannot raise an alert, so the runbook keeps dated reminders for them. No per-task retries.",
+          "\" issue in the platform repo, which GitHub emails to watchers; a dispatch Cloud Scheduler fails to deliver raises a Cloud Monitoring email alert the owner sets up with a script. That alert also catches an expired dispatch token or a workflow GitHub disabled after 60 days without a commit, since either makes the dispatch fail; the runbook keeps dated reminders so both can be handled before it fires. No per-task retries.",
         revisitWhen:
           "If there are several jobs with dependencies between them, or a failed load has to page someone.",
       },

@@ -74,6 +74,16 @@ describe("the copy against the facts", () => {
     expect(findings(noAlert)).toEqual([]);
   });
 
+  it("does not say an expired token or a disabled schedule goes unalerted: the failed dispatch alerts", () => {
+    const unalerted =
+      /[^.]*\b(?:cannot|can't|can ?not|does not|doesn't|never) (?:raise an )?alert[^.]*\b(?:token|60[- ]day|disabl)[^.]*|[^.]*\b(?:token|60[- ]day|disabl)[^.]*\b(?:cannot|can't|can ?not|does not|doesn't|never) (?:raise an )?alert[^.]*/i;
+    // The pattern's reach, on the wording that was wrong before.
+    expect(unalerted.test("Two failures cannot alert because nothing runs to notice them: the dispatch token's expiry")).toBe(true);
+    expect(unalerted.test("The dispatch token's expiry and GitHub's 60-day schedule disable cannot raise an alert")).toBe(true);
+    expect(unalerted.test("The same alert catches an expired dispatch token")).toBe(false);
+    expect(findings(unalerted)).toEqual([]);
+  });
+
   it("counts the ETL's migrations as the ETL has them", () => {
     const count = new RegExp(String.raw`\b(${NUMBER}) Alembic migrations\b`, "i");
     expect(findings(count, (m) => ![String(ETL_MIGRATIONS.length), countWord(ETL_MIGRATIONS.length)].includes(m[1].toLowerCase()))).toEqual([]);

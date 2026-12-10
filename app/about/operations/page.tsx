@@ -110,9 +110,10 @@ const SECTIONS: OperationsSection[] = [
             Cloud Scheduler fails to deliver raises a Cloud Monitoring alert by email, which
             the owner sets up with the platform&apos;s{" "}
             <code className="bg-muted px-1 rounded">scripts/setup_scheduler_alert.sh</code>.
-            Two failures cannot alert because nothing runs to notice them: the dispatch
-            token&apos;s expiry and GitHub disabling the schedule after 60 days without a
-            commit. The runbook keeps dated reminders for both.
+            The same alert catches an expired dispatch token and a workflow GitHub has
+            disabled after 60 days without a commit, because either makes the dispatch fail;
+            the runbook keeps dated reminders for both so they can be handled before the
+            alert fires.
           </p>
         ),
       },
