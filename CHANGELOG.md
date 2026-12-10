@@ -20,6 +20,11 @@ All notable changes to this project are recorded here. The format follows
   holds the newest 1,000 of the window's 1,289 flags.
 - The OpenAPI copy and generated types follow the API's exceptions filters
   (`severity`, `rule_id`, `store_id`).
+- The operations page, the architecture page and the scheduling decision
+  state the platform's alerts: a failed daily run opens or updates a GitHub
+  issue, a failed scheduler dispatch raises a Cloud Monitoring email alert, and
+  the runbook keeps dated reminders for the token expiry and GitHub's 60-day
+  schedule disable. The backup schedule is named (11:23 UTC).
 - The about pages and README state the migrations (five), the dispatch time
   (10:07 UTC, GitHub's schedule as a backup), the chains the ETL's and the
   API's parquet copies hold, the three Python repos, the platform's runbook and

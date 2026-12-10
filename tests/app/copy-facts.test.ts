@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from "fs";
 import { join } from "path";
 import {
   API_BUNDLED_CHAIN,
+  BACKUP_SCHEDULE_UTC,
   DAILY_DISPATCH_UTC,
   ETL_CANONICAL_CHAIN,
   ETL_MIGRATIONS,
@@ -63,8 +64,14 @@ describe("the copy against the facts", () => {
     expect(findings(STORE_COUNT)).toEqual([]);
   });
 
-  it("gives the daily job's schedule as Cloud Scheduler's dispatch time and no other", () => {
-    expect(findings(/\b\d{1,2}:\d{2} UTC\b/, (m) => m[0] !== DAILY_DISPATCH_UTC)).toEqual([]);
+  it("gives the daily job's schedule as the dispatch and backup times and no other", () => {
+    const times: string[] = [DAILY_DISPATCH_UTC, BACKUP_SCHEDULE_UTC];
+    expect(findings(/\b\d{1,2}:\d{2} UTC\b/, (m) => !times.includes(m[0]))).toEqual([]);
+  });
+
+  it("does not say a failed daily run notifies no one: it opens an issue", () => {
+    const noAlert = /nothing (?:is wired to notify|notifies) anyone|no alert is wired|has no alert on failure/i;
+    expect(findings(noAlert)).toEqual([]);
   });
 
   it("counts the ETL's migrations as the ETL has them", () => {

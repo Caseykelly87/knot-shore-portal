@@ -20,12 +20,21 @@ export const ETL_MIGRATIONS = [
 ] as const;
 
 /**
- * The time Cloud Scheduler dispatches the daily job. GitHub's own
- * schedule is the backup and the copy gives it no time: the platform
- * owns it and has changed it before.
- * Check: `scripts/setup_cloud_scheduler.sh` in the platform repo.
+ * The time Cloud Scheduler dispatches the daily job, and the one GitHub
+ * schedule kept as its backup.
+ * Check: `scripts/setup_cloud_scheduler.sh` and the `cron` line in
+ * `.github/workflows/daily-pipeline.yml` in the platform repo.
  */
 export const DAILY_DISPATCH_UTC = "10:07 UTC";
+export const BACKUP_SCHEDULE_UTC = "11:23 UTC";
+
+/**
+ * The platform's alerts: a failed daily run, a failed scheduler
+ * dispatch, and the runbook's dated reminders.
+ * Check: the `alert` job in `daily-pipeline.yml`,
+ * `scripts/setup_scheduler_alert.sh` and the runbook's Alerts section.
+ */
+export const FAILED_RUN_ISSUE_TITLE = "Daily pipeline failed";
 
 /**
  * The chains the two parquet copies hold. They are different chains, so

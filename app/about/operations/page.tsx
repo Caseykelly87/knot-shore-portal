@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { countWord, listOf } from "@/lib/formatters";
-import { DAILY_DISPATCH_UTC, ETL_MIGRATIONS, PYTHON_SERVICE_REPOS } from "@/lib/about/platform-facts";
+import {
+  BACKUP_SCHEDULE_UTC,
+  DAILY_DISPATCH_UTC,
+  ETL_MIGRATIONS,
+  FAILED_RUN_ISSUE_TITLE,
+  PYTHON_SERVICE_REPOS,
+} from "@/lib/about/platform-facts";
 
 export const metadata = {
   title: "Operations: Knot Shore Portal",
@@ -80,8 +86,8 @@ const SECTIONS: OperationsSection[] = [
         The daily job runs without anyone starting it. Google Cloud Scheduler dispatches the
         platform repo&apos;s GitHub Actions workflow at {DAILY_DISPATCH_UTC} and the run records its
         trigger as <code className="bg-muted px-1 rounded">cloud-scheduler</code>; GitHub&apos;s
-        own schedule later in the day is the backup and usually finds nothing left to
-        load. The job loads each missing date with COPY, runs detection, builds the dbt marts
+        own schedule at {BACKUP_SCHEDULE_UTC} is the backup; when it finds nothing left to load
+        and the data is already on target, it skips the dbt build and the page refresh. The job loads each missing date with COPY, runs detection, builds the dbt marts
         while holding a database lock so two builds cannot overlap, then revalidates and warms
         the portal&apos;s cached pages. The macro refresh runs alongside and cannot stop the
         grocery load. Both triggers are best effort, because GitHub may start a scheduled
@@ -95,11 +101,18 @@ const SECTIONS: OperationsSection[] = [
           <p>
             One workflow with ordered steps is enough for one daily load. An orchestrator
             (Airflow, Prefect, Dagster) would add per-task retries, backfill by task and a run
-            history UI, at the cost of a service to host. What is missing today is an alert: a
-            failed run shows in the Actions tab and as a status in the{" "}
+            history UI, at the cost of a service to host. A failed or cancelled run opens an
+            issue titled &ldquo;{FAILED_RUN_ISSUE_TITLE}&rdquo; in the platform repo, or comments on
+            the one already open, and GitHub emails the repo&apos;s watchers; the run also shows
+            in the Actions tab and in the{" "}
             <code className="bg-muted px-1 rounded">recent_runs</code> list that{" "}
-            <code className="bg-muted px-1 rounded">/health</code> returns, and nothing is
-            wired to notify anyone.
+            <code className="bg-muted px-1 rounded">/health</code> returns. A dispatch that
+            Cloud Scheduler fails to deliver raises a Cloud Monitoring alert by email, which
+            the owner sets up with the platform&apos;s{" "}
+            <code className="bg-muted px-1 rounded">scripts/setup_scheduler_alert.sh</code>.
+            Two failures cannot alert because nothing runs to notice them: the dispatch
+            token&apos;s expiry and GitHub disabling the schedule after 60 days without a
+            commit. The runbook keeps dated reminders for both.
           </p>
         ),
       },
@@ -346,8 +359,9 @@ const SECTIONS: OperationsSection[] = [
             runbook (<code className="bg-muted px-1 rounded">docs/runbook.md</code>) covers the
             daily trigger, releases, switching and rolling back the live chain, re-running and
             backfilling days, what to check when a run fails or a page is built from the
-            fixtures, and restoring the database. What it does not have yet is one entry per
-            alert, because the alerts themselves are the missing piece above.
+            fixtures, and restoring the database, and an Alerts section that says what each
+            alert means, what to do when it fires, and the dates of the token and schedule
+            reminders. The signals listed above that do not alert yet have no entry.
           </p>
         ),
       },

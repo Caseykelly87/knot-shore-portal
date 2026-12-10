@@ -13,7 +13,7 @@
  * Decisions are grouped into categories for navigability.
  */
 
-import { DAILY_DISPATCH_UTC } from "@/lib/about/platform-facts";
+import { BACKUP_SCHEDULE_UTC, DAILY_DISPATCH_UTC, FAILED_RUN_ISSUE_TITLE } from "@/lib/about/platform-facts";
 
 export interface DecisionEntry {
   title: string;
@@ -270,10 +270,13 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Scheduling by Cloud Scheduler and GitHub Actions, no orchestrator",
         decision:
-          "The daily job is one GitHub Actions workflow in the platform repo. Google Cloud Scheduler dispatches it at " + DAILY_DISPATCH_UTC + " and the run records its trigger; GitHub's own schedule later in the day is the backup. The macro pipeline (`python -m src.main` in the ETL) is incremental, safe to rerun, and runs inside the job without blocking the grocery load. There is [no orchestrator](/about/operations#an-orchestrator-and-an-alert-on-failure).",
+          "The daily job is one GitHub Actions workflow in the platform repo. Google Cloud Scheduler dispatches it at " + DAILY_DISPATCH_UTC + " and the run records its trigger; GitHub's own schedule at " + BACKUP_SCHEDULE_UTC + " is the backup, and skips the dbt build and the page refresh when there is nothing to load and the data is on target. The macro pipeline (`python -m src.main` in the ETL) is incremental, safe to rerun, and runs inside the job without blocking the grocery load. There is [no orchestrator](/about/operations#an-orchestrator-and-an-alert-on-failure).",
         rationale:
           "One load a day with ordered steps does not need Airflow or Prefect, which would add a service to host and keep running on a free tier. Two independent triggers cover the case where one is late or fails, and a run lock in the database stops two runs from building at once.",
-        cost: "Both triggers are best effort, so a day can load late. A failed run is visible in the Actions tab and in `/health`, but no alert is wired to either. No per-task retries.",
+        cost:
+          "Both triggers are best effort, so a day can load late, and a late run that succeeds alerts no one. A failed or cancelled run opens or updates a \"" +
+          FAILED_RUN_ISSUE_TITLE +
+          "\" issue in the platform repo, which GitHub emails to watchers; a dispatch Cloud Scheduler fails to deliver raises a Cloud Monitoring email alert the owner sets up with a script. The dispatch token's expiry and GitHub's 60-day schedule disable cannot raise an alert, so the runbook keeps dated reminders for them. No per-task retries.",
         revisitWhen:
           "If there are several jobs with dependencies between them, or a failed load has to page someone.",
       },
