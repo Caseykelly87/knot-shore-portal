@@ -13,6 +13,8 @@
  * Decisions are grouped into categories for navigability.
  */
 
+import { DAILY_DISPATCH_UTC } from "@/lib/about/platform-facts";
+
 export interface DecisionEntry {
   title: string;
   decision: string;
@@ -268,7 +270,7 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Scheduling by Cloud Scheduler and GitHub Actions, no orchestrator",
         decision:
-          "The daily job is one GitHub Actions workflow in the platform repo. Google Cloud Scheduler dispatches it at 10:07 UTC and the run records its trigger; GitHub's own schedule (11:23 and 15:47 UTC) is the backup. The macro pipeline (`python -m src.main` in the ETL) is incremental, safe to rerun, and runs inside the job without blocking the grocery load. There is [no orchestrator](/about/operations#an-orchestrator-and-an-alert-on-failure).",
+          "The daily job is one GitHub Actions workflow in the platform repo. Google Cloud Scheduler dispatches it at " + DAILY_DISPATCH_UTC + " and the run records its trigger; GitHub's own schedule later in the day is the backup. The macro pipeline (`python -m src.main` in the ETL) is incremental, safe to rerun, and runs inside the job without blocking the grocery load. There is [no orchestrator](/about/operations#an-orchestrator-and-an-alert-on-failure).",
         rationale:
           "One load a day with ordered steps does not need Airflow or Prefect, which would add a service to host and keep running on a free tier. Two independent triggers cover the case where one is late or fails, and a run lock in the database stops two runs from building at once.",
         cost: "Both triggers are best effort, so a day can load late. A failed run is visible in the Actions tab and in `/health`, but no alert is wired to either. No per-task retries.",

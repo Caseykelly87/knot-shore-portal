@@ -1,5 +1,12 @@
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 import Link from "next/link";
+import { countWord } from "@/lib/formatters";
+import {
+  API_BUNDLED_CHAIN,
+  DAILY_DISPATCH_UTC,
+  ETL_CANONICAL_CHAIN,
+  ETL_MIGRATIONS,
+} from "@/lib/about/platform-facts";
 
 export const metadata = {
   title: "Architecture: Knot Shore Portal",
@@ -172,12 +179,15 @@ export default function ArchitecturePage() {
         />
         <p>
           The grocery rows are in Postgres, loaded by the ETL and read by the API. The
-          canonical files are the frozen 2024 to 2025 reference and exist in two places as the
-          same bytes: the ETL&apos;s{" "}
-          <code className={code}>data/processed/canonical/</code> and the API&apos;s{" "}
-          <code className={code}>app/fixtures/</code>. The API pins their SHA-256 values in a
-          test, the API serves them only if the database is unreachable, and the orchestration
-          repo checks the two copies match. The portal does not hold
+          canonical files are the frozen 2024 to 2025 reference, and there are two of them,
+          for two chains: the ETL&apos;s{" "}
+          <code className={code}>data/processed/canonical/</code> holds the{" "}
+          <code className={code}>{ETL_CANONICAL_CHAIN}</code> chain, its regression baseline,
+          and the API&apos;s <code className={code}>app/fixtures/</code> holds{" "}
+          <code className={code}>{API_BUNDLED_CHAIN}</code>, the chain the site shows. The API
+          pins its files&apos; SHA-256 values in a test and serves them only if the database is
+          unreachable, and the orchestration repo rebuilds each chain from the sim and checks
+          it against its own committed copy. The portal does not hold
           parquet: its <code className={code}>fixtures/api-snapshots/</code> are the API&apos;s{" "}
           <code className={code}>/summary/*</code> responses, written with a manifest of
           SHA-256s by the API&apos;s own export script, and they are all its pages read
@@ -261,8 +271,8 @@ export default function ArchitecturePage() {
                 window, the ETL writes the canonical files, the API serves them and the portal
                 shows them, all on <code className={code}>localhost</code>. It also holds the
                 daily job that loads the hosted database, and the cross-repo checks, including
-                the one that the ETL canonical and the API&apos;s bundled copy are the same
-                bytes.
+                the one that rebuilds each chain&apos;s canonical files from the sim and compares
+                them with the committed copy in the ETL or the API.
               </>
             }
           />
@@ -327,14 +337,14 @@ export default function ArchitecturePage() {
             rows to Postgres with COPY in one transaction per date. It then builds the dbt
             marts while holding a database lock, so two builds cannot overlap, and refreshes
             and warms the portal&apos;s cached pages. Google Cloud Scheduler dispatches the
-            workflow at 10:07 UTC and the run records that trigger; GitHub&apos;s own schedule
-            (11:23 and 15:47 UTC) is the backup. Both are best effort. A macro data refresh
+            workflow at {DAILY_DISPATCH_UTC} and the run records that trigger; GitHub&apos;s own
+            schedule later in the day is the backup. Both are best effort. A macro data refresh
             (FRED, BLS, USDA ERS) runs alongside and cannot stop the grocery load. A repository
             variable switches the workflow on, so a copy of the repo without it does nothing.
           </li>
           <li>
             <strong>Postgres</strong> (Neon, version 16) holds the landing tables, the run log
-            and the dbt marts; the ETL owns the schema through four Alembic migrations. The
+            and the dbt marts; the ETL owns the schema through {countWord(ETL_MIGRATIONS.length)} Alembic migrations. The
             marts have enforced contracts, and three of them (store-day, department-day and
             the exception list) are incremental.
           </li>
