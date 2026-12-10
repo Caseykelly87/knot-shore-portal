@@ -60,7 +60,7 @@ Descriptions are built from `lib/rule-catalog.ts`, which holds each rule's label
 
 ## Quick start
 
-Node 22 (see `engines` in `package.json`) and pnpm 9, the version CI and the Dockerfile use.
+Node 22 (`engines` in `package.json`) and pnpm 9.15.9 (`packageManager`), the version CI and the Dockerfile use. With Corepack enabled (`corepack enable`), running `pnpm` in the repo uses that version.
 
 ```bash
 git clone https://github.com/Caseykelly87/knot-shore-portal.git
