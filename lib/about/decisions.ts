@@ -302,7 +302,7 @@ export const DECISIONS: DecisionCategory[] = [
         rationale:
           "200 rows is large enough that a filtered query often fits one page (a single store-year is 365 rows, two pages; the typical store-day has 10 departments). When pagination IS needed, 200 rows is small enough to keep response payloads under 100KB. The cap is enforced via Pydantic validation; queries with limit > 200 return 422.",
         cost:
-          "Capture scripts and bulk readers must paginate. The anomaly fixture (476 rows) is captured across 3 pages of 200. The portal's pages read the summary endpoints instead, so they never page; `/summary/exceptions` returns up to 1,000 flags in one response by design, because the page filters the whole set in the browser.",
+          "Capture scripts and bulk readers must paginate. The anomaly fixture (1,289 rows) is captured across 7 pages of 200. The portal's pages read the summary endpoints instead; `/summary/exceptions` takes up to 1,000 flags per request, and the exceptions page asks it for 50 at a time.",
         revisitWhen:
           "If a future endpoint needs to return more than 200 rows in a single response and pagination is a meaningful UX cost.",
       },
@@ -363,37 +363,35 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "A triage view needs to support shareable filtered links, browser back/forward navigation through filter changes, and surviving page refresh without losing the filter. React state alone solves none of these without additional plumbing.",
         decision:
-          "The `/exceptions` page's filter state lives in URL query params, accessed via `useSearchParams`. Filter updates dispatch via `router.push`. The `useExceptionsFilters` hook reads `useSearchParams` and dispatches updates; no internal state; the URL is the model. Shareable URLs work (paste a `/exceptions?severity=warning` link to a colleague). Browser back/forward navigation restores prior filter state. Refresh preserves filters.",
+          "The `/exceptions` page's filters and page number live in URL query params, and the URL is the model. The server page reads them (`lib/exceptions-query.ts` turns them into the API query and back into links); filter controls move the URL with `router.push` through the `useExceptionsFilters` hook, which has no state of its own; the pager is plain links. Shareable URLs work (paste a `/exceptions?severity=warning&page=2` link to a colleague). Browser back/forward navigation restores the prior view. Refresh preserves it.",
         rejected:
           "React state with manual URL serialization: would have needed both-way sync logic. A state library like Jotai or Zustand: overkill for one page's filter state. Search params with a `useState` mirror: creates two sources of truth.",
         cost:
-          "More code than `useState`: the hook (`use-exceptions-filters.ts`) is about 80 lines against 20 for local state. The page needs a `<Suspense>` wrapper because `useSearchParams` is client-only. Every filter change re-renders the page, which is cheap because the filter logic is pure and the dataset is 476 rows. The URL gets long with many filters.",
+          "Every filter change is a server render and, for a view not yet cached, an API request. Values the API would reject have to be dropped before they are sent, or a hand-edited URL would turn into an upstream failure. The URL gets long with many filters.",
         revisitWhen:
           "When filter state becomes complex enough that URLs become hostile: 15+ params with serialized objects. At that point a state library plus a URL-sync layer makes sense.",
         honestNote:
-          "This is a pattern I'd seen described but hadn't used at scale. It worked the first time and was less code than I expected. The biggest surprise was how clean the test surface is: filter logic is pure, so all the unit tests live in `exceptions-data.test.ts` and never touch React.",
+          "This is a pattern I'd seen described but hadn't used at scale. It worked the first time and was less code than I expected. The biggest surprise was how clean the test surface is: the URL-to-query mapping is pure, so its tests live in `exceptions-query.test.ts` and never touch React.",
       },
       {
-        title: "Client-side filtering after one fetch",
+        title: "Server-side filters and paging for exceptions",
         problem:
-          "Filter changes should feel instant. Round-tripping every filter change to the server makes the UI feel sluggish even on fast connections.",
+          "The exceptions table is a triage view over every flag in the window. The API caps one answer at 1,000 flags, and the live chain had more than that on its first day, so a page that fetched one answer and filtered it in the browser could not reach the older flags, and sent every row it had in the HTML.",
         decision:
-          "The `/exceptions` page loads every flag when it is rendered (476 in the fixtures; online, one request to `/summary/exceptions`, which returns at most the newest 1,000 and says when there are more), then filters client-side with `applyFilters`. At this size re-filtering on every change is imperceptible.",
+          "The page asks `/summary/exceptions` for one page of 50 flags with the severity, rule, store and date filters as query parameters. Each view's answer is cached under the data tag, so the pipeline's revalidation clears it with the rest. The API's severity counts and its rule and store values cover the whole window, so the filter controls keep every option. Offline, and when the API fails, `queryExceptionsSnapshot` answers the same query from the API's snapshot in the same shape and order.",
         rejected:
-          "Server-side filtering with debounced fetches: would handle larger datasets but adds latency and complexity for a small table. Hybrid (paginate on server, filter on client within the page): wastes work on both sides.",
+          "Client-side filtering after one fetch: what the page did before, wrong once the flags outgrow one answer. Fetching every page on the server and filtering there: as many requests as pages, on every render. Hybrid (paginate on server, filter on client within the page): the filters would silently cover one page.",
         cost:
-          "Won't scale to millions of rows. At ~10,000 rows the client-side filter remains snappy; at ~100,000 it would slow noticeably; at 1M+ it would freeze the browser.",
+          "A filter change is a server render instead of an instant re-filter, and the first visit to a view can wait for the API. The table keeps the API's order instead of sorting by column, because a sort would order one page. Counts by rule or by month are not in the API's answer, so the page no longer shows them. The offline snapshot is one API answer, so offline the filters cover its newest 1,000 flags; the page says so.",
         revisitWhen:
-          "When the dataset grows past tens of thousands of rows. Then server-side filtering with cursor-based pagination becomes necessary.",
-        honestNote:
-          "Acknowledged simplification. The right answer at production scale is almost always server-side filtering, but at this scale it's wrong: it adds latency for no benefit. The decision is explicit that the choice won't scale, but at current scale it's the better choice.",
+          "When the counts by rule or month are wanted back (they need facets in the API's answer), or when offset paging gets slow on a much larger flag table (then keyset paging on date, store and rule).",
       },
       {
         title: "Module split for next/headers boundary",
         decision:
           "Data layer files with server-only imports are split from files containing pure types and utilities (importable from client components).",
         rationale:
-          "Next.js refuses to bundle modules importing next/headers into client components, and other server-only imports (next/cache, the whole fixture set) do not belong in a browser bundle either. A client component importing applyFilters from a module that also exports fetchExceptionsData would pull the loader in. The split is mandatory for any data layer with both a server loader and client-importable utilities.",
+          "Next.js refuses to bundle modules importing next/headers into client components, and other server-only imports (next/cache, the whole fixture set) do not belong in a browser bundle either. A client component importing the exceptions row type from a module that also exports fetchExceptionsPage would pull the loader in. The split is mandatory for any data layer with both a server loader and client-importable utilities.",
         cost: "Two files instead of one. Naming convention: -server.ts suffix for the server-only file.",
         revisitWhen: "Never. This is a Next.js architecture invariant.",
       },
@@ -406,7 +404,7 @@ export const DECISIONS: DecisionCategory[] = [
         rejected:
           "SWR or React Query on the client: would have added a dependency and shifted fetching to client-side, defeating App Router's main feature. Pure server components for the charts: recharts requires a browser environment. Storing fetched data in a context: overkill for single-page data flow.",
         cost:
-          "Two files for the exceptions data layer: `lib/exceptions-data.ts` (isomorphic; types, filter logic, shape function) and `lib/exceptions-data-server.ts` (server-only; the loader, which imports `next/cache` through the API client and the whole fixture set). Client components can import from the first; the second is server-only. This split is forced by server-only modules such as `next/headers` and `next/cache` being unavailable in client bundles. Every chart file starts with \"use client\"; components that do nothing interactive (KPI cards) stay server-side.",
+          "Two files for the exceptions data layer: `lib/exceptions-data.ts` (isomorphic; the row type, the row mapping and the offline query) and `lib/exceptions-data-server.ts` (server-only; the loader, which imports `next/cache` through the API client and the whole fixture set). Client components can import from the first; the second is server-only. This split is forced by server-only modules such as `next/headers` and `next/cache` being unavailable in client bundles. Every chart file starts with \"use client\"; components that do nothing interactive (KPI cards) stay server-side.",
         revisitWhen:
           "When data needs to be fetched dynamically client-side, such as polling or real-time updates. At that point the server-component pattern becomes the wrong shape and a state library would help.",
         honestNote:

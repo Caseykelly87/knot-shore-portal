@@ -254,11 +254,13 @@ export default function PortalPage() {
       <section className="space-y-4" id="state">
         <h2 className="text-2xl font-semibold tracking-tight">URL-synced state</h2>
         <p>
-          The exceptions page&apos;s filter state lives in URL query parameters, not in
-          component state. The mechanism is a custom hook (
-          <code className="bg-muted px-1 rounded">lib/use-exceptions-filters.ts</code>) that
-          reads from <code className="bg-muted px-1 rounded">useSearchParams</code> on every
-          render and writes via <code className="bg-muted px-1 rounded">router.push</code>.
+          The exceptions page&apos;s filters and page number live in URL query parameters, not
+          in component state. The server page reads them (
+          <code className="bg-muted px-1 rounded">lib/exceptions-query.ts</code> turns them into
+          the API query and back into links); the filter controls move the URL through a small
+          hook (<code className="bg-muted px-1 rounded">lib/use-exceptions-filters.ts</code>)
+          that calls <code className="bg-muted px-1 rounded">router.push</code>, and the pager is
+          plain links.
         </p>
         <p>
           The benefits: shareable URLs (a link with{" "}
@@ -268,12 +270,9 @@ export default function PortalPage() {
           difference between a quick demo and serious frontend work.
         </p>
         <p>
-          The cost: more code than <code className="bg-muted px-1 rounded">useState</code>{" "}
-          would require, and the consuming page must be wrapped in{" "}
-          <code className="bg-muted px-1 rounded">&lt;Suspense&gt;</code> because{" "}
-          <code className="bg-muted px-1 rounded">useSearchParams</code> is a client-only API
-          in Next.js 14&apos;s App Router. The trade is worth it for the URL-as-state
-          behavior. See{" "}
+          The cost: every filter change is a server render, and a value the API would reject
+          has to be dropped before it is sent, or a hand-edited URL would become an upstream
+          failure. The trade is worth it for the URL-as-state behavior. See{" "}
           <Link
             href="/about/decisions#url-synced-filter-state"
             className="underline hover:text-foreground"
@@ -283,19 +282,18 @@ export default function PortalPage() {
           for the rejected alternatives.
         </p>
         <p>
-          Filter application itself runs client-side after one fetch. The exceptions page
-          loads its flags in one request to the API&apos;s exceptions summary when it is
-          rendered. The API returns at most the newest 1,000 and says when there are more (the
-          fixtures hold the newest 1,000 of 1,289), and the page shows a notice that the
-          counts and filters cover only those. The page then re-filters in memory on every filter
-          change. At this dataset size the re-filter is imperceptible; at a million
-          rows it would freeze the browser. The decision is explicit that the choice
-          won&apos;t scale, and that&apos;s the right call at current scale. See{" "}
+          The filtering itself happens in the API. The page asks the API&apos;s exceptions
+          summary for one page of 50 flags with the view&apos;s filters, and each view&apos;s
+          answer is cached under the data tag. The API&apos;s severity counts and its lists of
+          rules and stores cover the whole window, so the filter controls keep every option
+          while the rows narrow. Offline, the same query is answered from the API&apos;s
+          snapshot in the same shape; the snapshot is one answer, so it holds the newest flags
+          only, and the page says how many. See{" "}
           <Link
-            href="/about/decisions#client-side-filtering-after-one-fetch"
+            href="/about/decisions#server-side-filters-and-paging-for-exceptions"
             className="underline hover:text-foreground"
           >
-            Client-side filtering after one fetch
+            Server-side filters and paging for exceptions
           </Link>
           .
         </p>

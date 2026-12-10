@@ -62,12 +62,14 @@ loads each one, and answers not found for an id the snapshots lack.
 the snapshots, and that the literal warm list equals the list derived from
 the ids.
 
-**The contract test** (`tests/contract/api-portal-contract.test.ts`) builds
-the exceptions table from the snapshot and pins it on the frozen window:
-the newest 1,000 of 1,289 flags (117 critical, 632 warning, 251 info in
-those 1,000) across all nine rules and every store, in severity order. It also checks the detection report
-describes the same dataset as the flags. `exceptions-data.test.ts` covers
-the table's sorting and filters with small inline inputs.
+**The contract test** (`tests/contract/api-portal-contract.test.ts`) answers
+the exceptions page's queries from the snapshot on the frozen window: the
+newest 1,000 of 1,289 flags (117 critical, 632 warning, 251 info in those
+1,000) across all nine rules and every store, in the API's order. It also
+checks the detection report describes the same dataset as the flags.
+`exceptions-data.test.ts` covers the offline query (filters, window counts,
+paging) with small inline inputs, and `exceptions-query.test.ts` the
+mapping from the URL to the API query.
 
 **Route handlers:** `tests/api/proxy-route.test.ts` covers all seven
 `/api/*` routes built from `makeProxyRoute`: offline fixture, online
