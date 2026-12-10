@@ -7,6 +7,31 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- `/exceptions` is filtered and paged by the API. The filters (severity,
+  rule, store, dates) and the page number are in the URL; the server asks
+  `/summary/exceptions` for one page of 50 flags with them and caches each
+  view's answer under the data tag. Every flag in the window can be reached;
+  before, the page held the newest 1,000 and filtered those in the browser.
+  The summary strip shows the API's severity counts for the window, the
+  matching count and the rules as links; the counts by rule and by month are
+  gone, because the API's answer does not carry them. Severity is one level at
+  a time, and the table keeps the API's newest-first order. Offline and on
+  fallback the same view is answered from the snapshot, and a notice says it
+  holds the newest 1,000 of the window's 1,289 flags.
+- The OpenAPI copy and generated types follow the API's exceptions filters
+  (`severity`, `rule_id`, `store_id`).
+- The operations page, the architecture page and the scheduling decision
+  state the platform's alerts: a failed daily run opens or updates a GitHub
+  issue, a failed scheduler dispatch raises a Cloud Monitoring email alert, and
+  the runbook keeps dated reminders for the token expiry and GitHub's 60-day
+  schedule disable. The backup schedule is named (11:23 UTC).
+- The about pages and README state the migrations (five), the dispatch time
+  (10:07 UTC, GitHub's schedule as a backup), the chains the ETL's and the
+  API's parquet copies hold, the three Python repos, the platform's runbook and
+  the per-store trading dates as the repos have them. The cross-repo facts are
+  kept once in `lib/about/platform-facts.ts`.
+- `package.json` pins pnpm 9.15.9 in `packageManager`.
+
 - Offline mode shows the live knot-shore chain: the summary snapshots are the
   API's export of its frozen window (manifest SHA-256 `7cb54a07...2b8f`, 24
   stores open by 2025-12-31), and the store and department ids, the build's
@@ -161,6 +186,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- `tests/app/copy-facts.test.ts`: one check per fact that has gone stale in
+  the copy (store counts, the schedule, the migrations, the two parquet copies,
+  offline-only wording, tool names), read from data or from
+  `lib/about/platform-facts.ts`.
+- Tests of the dashboard deltas and the store list at the edges of the data
+  (no comparison period, no labor values, no window, missing place fields).
+
 - The store list is a table: store, street, area, city, region, profile,
   opening date, sales, transactions and exceptions, sortable by every column
   but street and area and filtered by region, city and profile. Filters and
@@ -223,6 +255,11 @@ All notable changes to this project are recorded here. The format follows
   API.
 
 ### Removed
+
+- The per-file copy scans (`store-count-copy.test.ts`,
+  `about-deployment-state.test.ts`, 106 tests), replaced by the fact checks
+  above; the export-type checks in the logger and metrics tests; the
+  one-sentence ETL page test.
 
 - The offline shapers and the arithmetic they needed: `shapeDashboardData`,
   `shapeStoresIndexData`, `shapeStoreData`, `shapeDepartmentsIndexData`,

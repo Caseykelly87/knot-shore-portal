@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import manifest from "@/fixtures/api-snapshots/manifest.json";
-import { countWord, formatMonthRange } from "@/lib/formatters";
+import { countWord, formatMonthRange, listOf } from "@/lib/formatters";
 
 describe("formatMonthRange", () => {
   it("labels the canonical window from the snapshots' own first and last dates", () => {
@@ -33,5 +33,14 @@ describe("formatIsoDate", () => {
     const { formatIsoDate } = await import("@/lib/formatters");
     expect(formatIsoDate("2025-12-31")).toBe("Dec 31, 2025");
     expect(formatIsoDate("2026-01-01")).toBe("Jan 1, 2026");
+  });
+});
+
+describe("listOf", () => {
+  it("joins items as prose, with \"and\" before the last", () => {
+    expect(listOf([])).toBe("");
+    expect(listOf(["ETL"])).toBe("ETL");
+    expect(listOf(["ETL", "API"])).toBe("ETL and API");
+    expect(listOf(["simulator", "ETL", "API"])).toBe("simulator, ETL and API");
   });
 });

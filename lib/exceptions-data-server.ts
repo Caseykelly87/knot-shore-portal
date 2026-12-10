@@ -1,89 +1,128 @@
 /**
- * Server-only fetcher for the /exceptions page.
+ * Server loader for the /exceptions page: one page of flags for the view
+ * in the URL.
  *
- * The API's /summary/exceptions returns every flag with its store name
- * in one response (the newest 1000 when there are more, with the full
- * count and truncated: true; an answer without the truncated field is
- * read as complete). shapeExceptionsSummary() maps it, online from the
- * API (cached) and offline from its snapshot, through
- * shapeExceptionsData; filtering then happens client-side.
+ * Online, the API's /summary/exceptions filters and pages the flags; the
+ * request carries the view (lib/exceptions-query.ts), so each view is
+ * cached once under the data tag and cleared with the rest after a
+ * pipeline run. /summary/stores, which the /stores page caches under the
+ * same tag, names the stores in the filter. Offline, and when the API
+ * fails, the same view is answered from the API's snapshots
+ * (queryExceptionsSnapshot), so both paths give one shape.
  *
- * Split from lib/exceptions-data.ts so client components can import
- * shapeExceptionsData, applyFilters, and the type definitions without
- * pulling in server-only modules.
+ * The browser receives one page of rows. Nothing here filters rows for
+ * the client.
  */
 
+import { queryExceptionsSnapshot, toExceptionRow, type ExceptionRow, type ExceptionsBody } from "@/lib/exceptions-data";
 import {
-  shapeExceptionsData,
-  type ExceptionsData,
-  type AnomaliesEnvelope,
-  type DimStoreRaw,
-} from "@/lib/exceptions-data";
+  EXCEPTIONS_PAGE_SIZE,
+  MAX_EXCEPTIONS_PAGE,
+  exceptionsApiPath,
+  type ExceptionsQuery,
+} from "@/lib/exceptions-query";
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
-import { validateExceptionsSummary } from "@/lib/summary-validate";
+import { validateExceptionsSummary, validateStoresSummary } from "@/lib/summary-validate";
 import { summaryFreshness, type PageFreshness } from "@/lib/data-source-state";
-import { loadExceptionsSnapshot } from "@/lib/api-snapshots";
-import type { ExceptionsSummaryPayload, SummaryBody } from "@/lib/api-types";
+import { loadExceptionsSnapshot, loadStoresSnapshot } from "@/lib/api-snapshots";
+import type { ExceptionsSummaryPayload, StoresSummaryPayload, SummaryBody } from "@/lib/api-types";
 
-export interface ExceptionsPageData extends ExceptionsData {
-  /** Flags in the data; more than rows.length when truncated. */
-  totalFlags: number;
-  /** True when the API returned only the newest flags. */
-  truncated: boolean;
-  /** Stores with at least one flag, over every flag, not only the rows returned. */
-  storeCount: number;
-  /** Store rows in the window (every store from the day it opened), as the API counts them; null when it does not say. */
+/** The whole date window, whatever the severity, rule or store filter. */
+export interface ExceptionsWindow {
+  severityCounts: { info: number; warning: number; critical: number };
+  /** Every flag in the window. */
+  total: number;
+  /** Store rows in the window (each store from the day it opened); null when unknown. */
   storeDays: number | null;
-  /** First and last date among the flags. */
-  windowStart: string | null;
-  windowEnd: string | null;
+  start: string | null;
+  end: string | null;
+}
+
+export interface ExceptionsPageData {
+  query: ExceptionsQuery;
+  /** This page's rows, newest first. */
+  rows: ExceptionRow[];
+  /** Flags that match the filters. */
+  total: number;
+  pageSize: number;
+  /** Pages of matching flags the API can serve; 0 when nothing matches. */
+  pageCount: number;
+  window: ExceptionsWindow;
+  /** Values for the rule filter: the window's rules, plus the URL's rule if the window has none of it. */
+  ruleOptions: string[];
+  /** Values for the store filter, with names. */
+  storeOptions: Array<{ id: number; name: string }>;
+  /** Set when the answer came from a snapshot that holds only the newest flags of its window. */
+  offlineCopy: { held: number; of: number } | null;
   freshness: PageFreshness;
 }
 
-/** Maps the API's /summary/exceptions response, or its snapshot, onto the page's data. */
-export function shapeExceptionsSummary(
-  summary: SummaryBody<ExceptionsSummaryPayload>,
-): Omit<ExceptionsPageData, "freshness"> {
-  const names = new Map<number, string>();
-  // A flag for a store missing from the dimension has no name; the
-  // shaper then shows it as "Store <id>".
-  for (const item of summary.items) {
-    if (item.store_name) names.set(item.store_id, item.store_name);
-  }
-  const dimStores: DimStoreRaw[] = Array.from(names, ([store_id, store_name]) => ({
-    store_id,
-    store_name,
-  }));
-  const envelope: AnomaliesEnvelope = {
-    total: summary.total,
-    limit: summary.items.length,
-    offset: 0,
-    items: summary.items,
-  };
-  const shaped = shapeExceptionsData(envelope, dimStores);
+type StoreNames = Map<number, string>;
+
+function storeNamesFrom(stores: SummaryBody<StoresSummaryPayload>, page: ExceptionsBody): StoreNames {
+  const names: StoreNames = new Map();
+  for (const s of stores.stores) if (s.store_name) names.set(s.store_id, s.store_name);
+  for (const i of page.items) if (i.store_name && !names.has(i.store_id)) names.set(i.store_id, i.store_name);
+  return names;
+}
+
+/** Maps one exceptions answer, live or from the snapshot, onto the page. */
+export function shapeExceptionsPage(
+  body: ExceptionsBody,
+  query: ExceptionsQuery,
+  names: StoreNames,
+): Omit<ExceptionsPageData, "offlineCopy" | "freshness"> {
+  const counts = body.severity_counts;
+  const ruleOptions = [...body.rule_ids];
+  if (query.ruleId && !ruleOptions.includes(query.ruleId)) ruleOptions.push(query.ruleId);
+  const storeIds = [...body.store_ids];
+  if (query.storeId !== undefined && !storeIds.includes(query.storeId)) storeIds.push(query.storeId);
+  storeIds.sort((a, b) => a - b);
+
   return {
-    ...shaped,
-    totalFlags: summary.total,
-    truncated: summary.truncated === true,
-    storeCount: Array.isArray(summary.store_ids) ? summary.store_ids.length : shaped.uniqueStores.length,
-    storeDays: typeof summary.store_days === "number" ? summary.store_days : null,
-    windowStart: summary.window?.start ?? null,
-    windowEnd: summary.window?.end ?? null,
+    query,
+    rows: body.items.map(toExceptionRow),
+    total: body.total,
+    pageSize: EXCEPTIONS_PAGE_SIZE,
+    pageCount: Math.min(Math.ceil(body.total / EXCEPTIONS_PAGE_SIZE), MAX_EXCEPTIONS_PAGE),
+    window: {
+      severityCounts: { info: counts.info, warning: counts.warning, critical: counts.critical },
+      total: counts.info + counts.warning + counts.critical,
+      storeDays: typeof body.store_days === "number" ? body.store_days : null,
+      start: body.window?.start ?? null,
+      end: body.window?.end ?? null,
+    },
+    ruleOptions,
+    storeOptions: storeIds.map((id) => ({ id, name: names.get(id) ?? `Store ${id}` })),
   };
 }
 
-export async function fetchExceptionsData(): Promise<ExceptionsPageData> {
+export async function fetchExceptionsPage(query: ExceptionsQuery): Promise<ExceptionsPageData> {
   return loadPageData("exceptions", {
     online: async (budget) => {
-      const summary = await fetchUpstreamJson<ExceptionsSummaryPayload>("/summary/exceptions", budget, {
-        validate: validateExceptionsSummary,
-      });
-      return { ...shapeExceptionsSummary(summary), freshness: summaryFreshness(summary) };
+      const [summary, stores] = await Promise.all([
+        fetchUpstreamJson<ExceptionsSummaryPayload>(exceptionsApiPath(query), budget, {
+          validate: validateExceptionsSummary,
+        }),
+        fetchUpstreamJson<StoresSummaryPayload>("/summary/stores", budget, {
+          validate: validateStoresSummary,
+        }),
+      ]);
+      return {
+        ...shapeExceptionsPage(summary, query, storeNamesFrom(stores, summary)),
+        offlineCopy: null,
+        freshness: summaryFreshness(summary),
+      };
     },
-    offline: async (freshness) => ({
-      ...shapeExceptionsSummary(await loadExceptionsSnapshot()),
-      freshness,
-    }),
+    offline: async (freshness) => {
+      const [snapshot, stores] = await Promise.all([loadExceptionsSnapshot(), loadStoresSnapshot()]);
+      const body = queryExceptionsSnapshot(snapshot, query);
+      return {
+        ...shapeExceptionsPage(body, query, storeNamesFrom(stores, body)),
+        offlineCopy: snapshot.total > snapshot.items.length ? { held: snapshot.items.length, of: snapshot.total } : null,
+        freshness,
+      };
+    },
   });
 }

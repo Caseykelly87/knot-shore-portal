@@ -4,13 +4,13 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { ExceptionRow } from "@/lib/exceptions-data";
-import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { ruleLabel } from "@/lib/rule-catalog";
 
 interface ExceptionTableProps {
   rows: ExceptionRow[];
   onRowSelect: (row: ExceptionRow) => void;
+  /** What to show when there are no rows. */
+  empty?: React.ReactNode;
 }
 
 const SEVERITY_DOT_STYLES: Record<string, string> = {
@@ -19,15 +19,6 @@ const SEVERITY_DOT_STYLES: Record<string, string> = {
   info: "bg-severity-info",
 };
 
-const SEVERITY_ORDER: Record<string, number> = {
-  critical: 0,
-  warning: 1,
-  info: 2,
-};
-
-type SortField = "date" | "store" | "severity" | "rule";
-type SortDir = "asc" | "desc";
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function formatDate(dateStr: string): string {
@@ -35,45 +26,17 @@ function formatDate(dateStr: string): string {
   return `${MONTHS[month - 1]} ${day}, ${year}`;
 }
 
-export function ExceptionTable({ rows, onRowSelect }: ExceptionTableProps) {
-  const [sortField, setSortField] = useState<SortField>("severity");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
-
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortDir(sortDir === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortDir("asc");
-    }
-  };
-
-  const sortedRows = [...rows].sort((a, b) => {
-    let cmp = 0;
-    switch (sortField) {
-      case "date":
-        cmp = a.date.localeCompare(b.date);
-        break;
-      case "store":
-        cmp = a.storeName.localeCompare(b.storeName);
-        if (cmp === 0) cmp = a.storeId - b.storeId;
-        break;
-      case "severity":
-        cmp = (SEVERITY_ORDER[a.severity] ?? 99) - (SEVERITY_ORDER[b.severity] ?? 99);
-        if (cmp === 0) cmp = b.date.localeCompare(a.date);
-        break;
-      case "rule":
-        cmp = a.ruleId.localeCompare(b.ruleId);
-        break;
-    }
-    return sortDir === "asc" ? cmp : -cmp;
-  });
-
+/**
+ * One page of flags in the API's order: newest first, then store, then
+ * rule. The server pages and filters, so the table does not re-sort: a
+ * sort here would order one page, not the flags.
+ */
+export function ExceptionTable({ rows, onRowSelect, empty }: ExceptionTableProps) {
   if (rows.length === 0) {
     return (
       <Card>
-        <CardContent className="py-12 text-center text-muted-foreground">
-          No exceptions match the current filters.
+        <CardContent className="py-12 text-center text-muted-foreground" data-testid="exceptions-empty">
+          {empty ?? "No exceptions match the current filters."}
         </CardContent>
       </Card>
     );
@@ -86,23 +49,15 @@ export function ExceptionTable({ rows, onRowSelect }: ExceptionTableProps) {
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-card border-b border-border">
               <tr>
-                <SortableHeader field="severity" current={sortField} dir={sortDir} onClick={handleSort} className="w-32">
-                  Severity
-                </SortableHeader>
-                <SortableHeader field="date" current={sortField} dir={sortDir} onClick={handleSort} className="w-32">
-                  Date
-                </SortableHeader>
-                <SortableHeader field="store" current={sortField} dir={sortDir} onClick={handleSort}>
-                  Store
-                </SortableHeader>
-                <SortableHeader field="rule" current={sortField} dir={sortDir} onClick={handleSort} className="w-44">
-                  Rule
-                </SortableHeader>
+                <th className="text-left px-4 py-3 font-medium w-32">Severity</th>
+                <th className="text-left px-4 py-3 font-medium w-32" aria-sort="descending">Date</th>
+                <th className="text-left px-4 py-3 font-medium">Store</th>
+                <th className="text-left px-4 py-3 font-medium w-44">Rule</th>
                 <th className="text-left px-4 py-3 font-medium">Description</th>
               </tr>
             </thead>
             <tbody>
-              {sortedRows.map((row, i) => (
+              {rows.map((row, i) => (
                 <tr
                   key={`${row.date}-${row.storeId}-${row.ruleId}-${i}`}
                   onClick={() => onRowSelect(row)}
@@ -154,32 +109,5 @@ export function ExceptionTable({ rows, onRowSelect }: ExceptionTableProps) {
         </div>
       </CardContent>
     </Card>
-  );
-}
-
-interface SortableHeaderProps {
-  field: SortField;
-  current: SortField;
-  dir: SortDir;
-  onClick: (field: SortField) => void;
-  className?: string;
-  children: React.ReactNode;
-}
-
-function SortableHeader({ field, current, dir, onClick, className, children }: SortableHeaderProps) {
-  const isActive = current === field;
-  return (
-    <th className={cn("text-left px-4 py-3 font-medium", className)}>
-      <button
-        onClick={() => onClick(field)}
-        className={cn(
-          "inline-flex items-center gap-1 hover:text-foreground transition-colors",
-          isActive ? "text-foreground" : "text-muted-foreground",
-        )}
-      >
-        {children}
-        {isActive && (dir === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-      </button>
-    </th>
   );
 }

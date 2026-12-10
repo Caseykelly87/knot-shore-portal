@@ -130,7 +130,7 @@ export default function EtlPage() {
           <li>each daily CSV, found by an independent search, has as many data lines as rows were loaded from it;</li>
           <li>every row&apos;s date matches its <code className={code}>daily/YYYY/MM/DD</code> folder;</li>
           <li>a store-day appears once in the store summaries;</li>
-          <li>every store in dim_stores has a row on every date from the earliest to the latest in the tree;</li>
+          <li>every store in dim_stores has a row on every date it trades: from its open date, and before its close date when it has one, and on no other date;</li>
           <li>the store-days in the department files equal those in the store summaries;</li>
           <li>store sales and transactions, and department transactions and units, are present and not negative.</li>
         </ul>

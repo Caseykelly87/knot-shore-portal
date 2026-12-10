@@ -16,8 +16,8 @@ export default defineConfig({
       reporter: ["text-summary", "text"],
       // The gate the Python repos hold (90%; 89.6% for branches, half a
       // point under the 90.2% measured when it was set). The suite measures
-      // well above it (98.95% of statements and lines, 91.46% of branches,
-      // 100% of functions on the chain-aware release); the gate catches a
+      // well above it (99.27% of statements and lines, 94.73% of branches,
+      // 100% of functions with server-side exceptions paging); the gate catches a
       // large drop, not a small one. A drop below fails the run.
       thresholds: { lines: 90, statements: 90, branches: 89.6, functions: 90 },
     },

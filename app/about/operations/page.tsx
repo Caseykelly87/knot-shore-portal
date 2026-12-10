@@ -1,4 +1,12 @@
 import Link from "next/link";
+import { countWord, listOf } from "@/lib/formatters";
+import {
+  BACKUP_SCHEDULE_UTC,
+  DAILY_DISPATCH_UTC,
+  ETL_MIGRATIONS,
+  FAILED_RUN_ISSUE_TITLE,
+  PYTHON_SERVICE_REPOS,
+} from "@/lib/about/platform-facts";
 
 export const metadata = {
   title: "Operations: Knot Shore Portal",
@@ -30,9 +38,9 @@ const SECTIONS: OperationsSection[] = [
     intro: (
       <p>
         The grocery data and the macro series both live in Postgres 16 on Neon&apos;s free
-        tier. The ETL owns the schema through four Alembic migrations (0001 to 0004): the
-        macro warehouse, the grocery landing tables and the run log, a date index on the
-        department table, and the run log&apos;s trigger column. dbt builds the marts the API
+        tier. The ETL owns the schema through {countWord(ETL_MIGRATIONS.length)} Alembic
+        migrations ({ETL_MIGRATIONS[0].id} to {ETL_MIGRATIONS[ETL_MIGRATIONS.length - 1].id}):{" "}
+        {listOf(ETL_MIGRATIONS.map((m) => m.adds))}. dbt builds the marts the API
         serves from those tables. What a free tier does not give is what a production
         database would need.
       </p>
@@ -62,7 +70,7 @@ const SECTIONS: OperationsSection[] = [
             so a daily build touches new dates. The parquet files that remain in git, the
             ETL&apos;s canonical and the API&apos;s bundled copy, are the frozen 2024 to 2025
             reference and the files the API serves only when the database is unreachable;
-            they are under 1MB together. The first limit I would meet is the free tier&apos;s
+            they are about 2.9MB together, most of it the API&apos;s larger chain. The first limit I would meet is the free tier&apos;s
             storage, well before query speed. After that: partitioning the landing tables by
             date, a retention rule for old run-log rows, and a separate analytical store
             only if a mart build stops fitting in the job&apos;s time limit.
@@ -76,10 +84,10 @@ const SECTIONS: OperationsSection[] = [
     intro: (
       <p>
         The daily job runs without anyone starting it. Google Cloud Scheduler dispatches the
-        platform repo&apos;s GitHub Actions workflow at 10:07 UTC and the run records its
+        platform repo&apos;s GitHub Actions workflow at {DAILY_DISPATCH_UTC} and the run records its
         trigger as <code className="bg-muted px-1 rounded">cloud-scheduler</code>; GitHub&apos;s
-        own schedule (11:23 and 15:47 UTC) is the backup and usually finds nothing left to
-        load. The job loads each missing date with COPY, runs detection, builds the dbt marts
+        own schedule at {BACKUP_SCHEDULE_UTC} is the backup; when it finds nothing left to load
+        and the data is already on target, it skips the dbt build and the page refresh. The job loads each missing date with COPY, runs detection, builds the dbt marts
         while holding a database lock so two builds cannot overlap, then revalidates and warms
         the portal&apos;s cached pages. The macro refresh runs alongside and cannot stop the
         grocery load. Both triggers are best effort, because GitHub may start a scheduled
@@ -93,11 +101,19 @@ const SECTIONS: OperationsSection[] = [
           <p>
             One workflow with ordered steps is enough for one daily load. An orchestrator
             (Airflow, Prefect, Dagster) would add per-task retries, backfill by task and a run
-            history UI, at the cost of a service to host. What is missing today is an alert: a
-            failed run shows in the Actions tab and as a status in the{" "}
+            history UI, at the cost of a service to host. A failed or cancelled run opens an
+            issue titled &ldquo;{FAILED_RUN_ISSUE_TITLE}&rdquo; in the platform repo, or comments on
+            the one already open, and GitHub emails the repo&apos;s watchers; the run also shows
+            in the Actions tab and in the{" "}
             <code className="bg-muted px-1 rounded">recent_runs</code> list that{" "}
-            <code className="bg-muted px-1 rounded">/health</code> returns, and nothing is
-            wired to notify anyone.
+            <code className="bg-muted px-1 rounded">/health</code> returns. A dispatch that
+            Cloud Scheduler fails to deliver raises a Cloud Monitoring alert by email, which
+            the owner sets up with the platform&apos;s{" "}
+            <code className="bg-muted px-1 rounded">scripts/setup_scheduler_alert.sh</code>.
+            The same alert catches an expired dispatch token and a workflow GitHub has
+            disabled after 60 days without a commit, because either makes the dispatch fail;
+            the runbook keeps dated reminders for both so they can be handled before the
+            alert fires.
           </p>
         ),
       },
@@ -187,7 +203,8 @@ const SECTIONS: OperationsSection[] = [
           <p>
             A summary is one statement against a table the build has already
             aggregated, and its result is cached per pipeline run, so a repeated request
-            costs no query. The cache is per process, and Cloud Run runs at most one
+            costs one small query: the check of the newest run that tells the cache whether its
+            copy is still current. The cache is per process, and Cloud Run runs at most one
             instance here, so nothing is shared. Past that, the next step is a shared cache
             such as Redis, or a CDN in front of the API for the summary paths; the data
             changes once a day, so a day-scale cache keyed on the data-through date would
@@ -276,7 +293,8 @@ const SECTIONS: OperationsSection[] = [
         heading: "Log aggregation",
         body: (
           <p>
-            Both Python repos and the portal already emit structured JSON logs; production
+            The {listOf([...PYTHON_SERVICE_REPOS])} repos and the portal already emit structured
+            JSON logs; production
             needs somewhere for those lines to be queryable. Loki paired with the same Grafana
             that scrapes the metrics is the lowest-friction path; Datadog or an existing ELK
             stack are equally fine choices, and the structured shape of the log lines is the
@@ -338,9 +356,13 @@ const SECTIONS: OperationsSection[] = [
         heading: "Runbooks",
         body: (
           <p>
-            When alerts fire, someone has to know what to do. The most valuable production
-            artifact that doesn&apos;t exist in the repo right now is a runbook covering
-            the top five alerts and their resolution paths.
+            When alerts fire, someone has to know what to do. The platform repo&apos;s
+            runbook (<code className="bg-muted px-1 rounded">docs/runbook.md</code>) covers the
+            daily trigger, releases, switching and rolling back the live chain, re-running and
+            backfilling days, what to check when a run fails or a page is built from the
+            fixtures, and restoring the database, and an Alerts section that says what each
+            alert means, what to do when it fires, and the dates of the token and schedule
+            reminders. The signals listed above that do not alert yet have no entry.
           </p>
         ),
       },

@@ -9,7 +9,7 @@
  * the portal may be deployed against either.
  */
 
-import type { components } from "@/lib/generated/api-types";
+import type { components, operations } from "@/lib/generated/api-types";
 
 type Schemas = components["schemas"];
 
@@ -37,3 +37,8 @@ export type ExceptionsSummaryPayload = Received<Schemas["ExceptionsOut"]>;
  * the part the page's figures come from, and what a snapshot file holds.
  */
 export type SummaryBody<T> = Omit<T, "freshness" | "served_from">;
+
+/** Query parameters of GET /summary/exceptions. */
+export type ExceptionsQueryParams = NonNullable<
+  operations["get_exceptions_summary_exceptions_get"]["parameters"]["query"]
+>;

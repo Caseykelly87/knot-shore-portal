@@ -4,7 +4,7 @@
  * The store count and the openings are read from the /summary/stores
  * snapshot (the knot-shore chain's frozen window), never written into
  * the copy: the live chain opens stores over time, and a literal count
- * goes stale on the next opening (tests/app/store-count-copy.test.ts).
+ * goes stale on the next opening (tests/app/copy-facts.test.ts).
  */
 
 import snapshot from "@/fixtures/api-snapshots/summary/stores.json";

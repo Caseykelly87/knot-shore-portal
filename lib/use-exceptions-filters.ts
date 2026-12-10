@@ -1,82 +1,36 @@
 "use client";
 
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { useCallback, useMemo } from "react";
-import type { ExceptionsFilters } from "@/lib/exceptions-data";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useTransition } from "react";
+import { exceptionsHref, hasFilters, type ExceptionsQuery } from "@/lib/exceptions-query";
 
 /**
- * URL-synced filter state for the exceptions page.
+ * Filter changes for the exceptions page.
  *
- * Reads filter values from the URL on every render (no internal state).
- * Filter updates dispatch via router.push, which updates the URL and
- * triggers a re-render with the new filter values. Empty values are
- * omitted from the URL.
+ * The view lives in the URL and the server reads it; the hook only moves
+ * the URL. It takes the view the server rendered, so it never reads the
+ * search string itself. A filter change goes back to the first page,
+ * because the old page number may be past the end of the new results.
+ * pending is true while the server renders the new view.
  */
-export function useExceptionsFilters() {
-  const searchParams = useSearchParams();
+export function useExceptionsFilters(query: ExceptionsQuery) {
   const router = useRouter();
   const pathname = usePathname();
+  const [pending, startTransition] = useTransition();
 
-  const filters: ExceptionsFilters = useMemo(() => {
-    const dateFrom = searchParams.get("from") || undefined;
-    const dateTo = searchParams.get("to") || undefined;
-    const severitiesParam = searchParams.get("severity") ?? "";
-    const severities = severitiesParam ? severitiesParam.split(",") : undefined;
-    const storeIdParam = searchParams.get("store") ?? "";
-    const storeIdParsed = storeIdParam ? parseInt(storeIdParam, 10) : undefined;
-    const ruleId = searchParams.get("rule") || undefined;
-
-    return {
-      dateFrom,
-      dateTo,
-      severities: severities && severities.length > 0 ? severities : undefined,
-      storeId: storeIdParsed !== undefined && !isNaN(storeIdParsed) ? storeIdParsed : undefined,
-      ruleId,
-    };
-  }, [searchParams]);
-
-  const updateFilters = useCallback(
-    (updates: Partial<ExceptionsFilters>) => {
-      const params = new URLSearchParams(searchParams.toString());
-
-      const apply = (key: string, value: string | undefined) => {
-        if (value === undefined || value === "") {
-          params.delete(key);
-        } else {
-          params.set(key, value);
-        }
-      };
-
-      if ("dateFrom" in updates) apply("from", updates.dateFrom);
-      if ("dateTo" in updates) apply("to", updates.dateTo);
-      if ("severities" in updates) {
-        apply(
-          "severity",
-          updates.severities && updates.severities.length > 0 ? updates.severities.join(",") : undefined,
-        );
-      }
-      if ("storeId" in updates) {
-        apply("store", updates.storeId !== undefined ? String(updates.storeId) : undefined);
-      }
-      if ("ruleId" in updates) apply("rule", updates.ruleId);
-
-      const queryString = params.toString();
-      const url = queryString ? `${pathname}?${queryString}` : pathname;
-      router.push(url, { scroll: false });
+  const go = useCallback(
+    (next: ExceptionsQuery) => {
+      startTransition(() => router.push(exceptionsHref(next, pathname), { scroll: false }));
     },
-    [searchParams, pathname, router],
+    [router, pathname],
   );
 
-  const clearFilters = useCallback(() => {
-    router.push(pathname, { scroll: false });
-  }, [pathname, router]);
+  const updateFilters = useCallback(
+    (updates: Partial<Omit<ExceptionsQuery, "page">>) => go({ ...query, ...updates, page: 1 }),
+    [go, query],
+  );
 
-  const hasActiveFilters =
-    filters.dateFrom !== undefined ||
-    filters.dateTo !== undefined ||
-    (filters.severities !== undefined && filters.severities.length > 0) ||
-    filters.storeId !== undefined ||
-    filters.ruleId !== undefined;
+  const clearFilters = useCallback(() => go({ page: 1 }), [go]);
 
-  return { filters, updateFilters, clearFilters, hasActiveFilters };
+  return { updateFilters, clearFilters, hasActiveFilters: hasFilters(query), pending };
 }

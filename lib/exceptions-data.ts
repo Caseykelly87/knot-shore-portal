@@ -1,18 +1,20 @@
 /**
- * Exceptions data shape transformer and client-side filter logic
- * for the /exceptions page.
+ * Exceptions rows and the offline answer to an exceptions query.
  *
- * This module is pure (no server-only imports). The server-only
- * fetchExceptionsData lives in lib/exceptions-data-server.ts so that
- * client components can import shapeExceptionsData, applyFilters, and
- * the type definitions without pulling in server-only modules.
+ * The API filters and pages the flags (lib/exceptions-query.ts holds the
+ * view). Offline, and when the API fails, queryExceptionsSnapshot()
+ * answers the same query from the API's own snapshot, in the same shape
+ * and order as the API, so the page renders one kind of answer either
+ * way.
  *
- * Filtering happens client-side via applyFilters; the dataset is a few
- * hundred rows, small enough that re-filtering on every keystroke is
- * imperceptible.
+ * This module is pure (no server-only imports), so client components can
+ * import the row type and flagRate. The server loader is in
+ * lib/exceptions-data-server.ts.
  */
 
 import { describeAnomaly } from "@/lib/anomaly-format";
+import type { ExceptionsSummaryPayload, SummaryBody } from "@/lib/api-types";
+import { EXCEPTIONS_PAGE_SIZE, type ExceptionsQuery } from "@/lib/exceptions-query";
 
 export interface ExceptionRow {
   date: string;
@@ -28,65 +30,16 @@ export interface ExceptionRow {
   description: string;
 }
 
-export interface ExceptionsData {
-  rows: ExceptionRow[];
-  uniqueSeverities: string[];
-  uniqueRules: string[];
-  uniqueStores: number[];
-  storeNamesById: Record<number, string>;
-}
+/** A /summary/exceptions answer without its envelope, or its snapshot. */
+export type ExceptionsBody = SummaryBody<ExceptionsSummaryPayload>;
+type ExceptionItem = ExceptionsBody["items"][number];
 
-export interface ExceptionsFilters {
-  dateFrom?: string;
-  dateTo?: string;
-  severities?: string[];
-  storeId?: number;
-  ruleId?: string;
-}
-
-export interface AnomalyFlagRaw {
-  date: string;
-  store_id: number;
-  rule_id: string;
-  actual_value: number;
-  expected_low: number;
-  expected_high: number;
-  distance_from_band: number;
-  severity_score: number;
-  severity_level: string;
-}
-
-export interface AnomaliesEnvelope {
-  total: number;
-  limit: number;
-  offset: number;
-  items: AnomalyFlagRaw[];
-}
-
-export interface DimStoreRaw {
-  store_id: number;
-  store_name: string;
-}
-
-const SEVERITY_ORDER: Record<string, number> = {
-  critical: 0,
-  warning: 1,
-  info: 2,
-};
-
-export function shapeExceptionsData(
-  anomalies: AnomaliesEnvelope,
-  dimStores: DimStoreRaw[],
-): ExceptionsData {
-  const storeNamesById: Record<number, string> = {};
-  for (const s of dimStores) {
-    storeNamesById[s.store_id] = s.store_name;
-  }
-
-  const rows: ExceptionRow[] = anomalies.items.map((item) => ({
+export function toExceptionRow(item: ExceptionItem): ExceptionRow {
+  return {
     date: item.date,
     storeId: item.store_id,
-    storeName: storeNamesById[item.store_id] ?? `Store ${item.store_id}`,
+    // A flag for a store missing from the dimension has no name.
+    storeName: item.store_name ?? `Store ${item.store_id}`,
     ruleId: item.rule_id,
     severity: item.severity_level,
     actualValue: item.actual_value,
@@ -95,36 +48,69 @@ export function shapeExceptionsData(
     distanceFromBand: item.distance_from_band,
     severityScore: item.severity_score,
     description: describeAnomaly(item),
-  }));
-
-  rows.sort((a, b) => {
-    const sevDiff = (SEVERITY_ORDER[a.severity] ?? 99) - (SEVERITY_ORDER[b.severity] ?? 99);
-    if (sevDiff !== 0) return sevDiff;
-    return b.date.localeCompare(a.date);
-  });
-
-  return {
-    rows,
-    uniqueSeverities: Array.from(new Set(rows.map((r) => r.severity))).sort(),
-    uniqueRules: Array.from(new Set(rows.map((r) => r.ruleId))).sort(),
-    uniqueStores: Array.from(new Set(rows.map((r) => r.storeId))).sort((a, b) => a - b),
-    storeNamesById,
   };
 }
 
-export function applyFilters(rows: ExceptionRow[], filters: ExceptionsFilters): ExceptionRow[] {
-  return rows.filter((row) => {
-    // ISO 8601 dates sort lexically the same way they sort chronologically,
-    // so string comparison is the correct operator here — no Date parse needed.
-    if (filters.dateFrom && row.date < filters.dateFrom) return false;
-    if (filters.dateTo && row.date > filters.dateTo) return false;
-    if (filters.severities && filters.severities.length > 0 && !filters.severities.includes(row.severity)) {
-      return false;
+/** The API's order: newest first, then store, then rule. */
+function newestFirst(a: ExceptionItem, b: ExceptionItem): number {
+  return b.date.localeCompare(a.date) || a.store_id - b.store_id || a.rule_id.localeCompare(b.rule_id);
+}
+
+/** Counts and filter values over a set of flags, as the API computes them for its window. */
+function facetsOf(items: ExceptionItem[]): Pick<ExceptionsBody, "severity_counts" | "rule_ids" | "store_ids" | "window"> {
+  const severity_counts = { info: 0, warning: 0, critical: 0 };
+  for (const i of items) {
+    if (i.severity_level === "info" || i.severity_level === "warning" || i.severity_level === "critical") {
+      severity_counts[i.severity_level] += 1;
     }
-    if (filters.storeId !== undefined && row.storeId !== filters.storeId) return false;
-    if (filters.ruleId && row.ruleId !== filters.ruleId) return false;
-    return true;
-  });
+  }
+  const dates = items.map((i) => i.date).sort();
+  return {
+    severity_counts,
+    rule_ids: Array.from(new Set(items.map((i) => i.rule_id))).sort(),
+    store_ids: Array.from(new Set(items.map((i) => i.store_id))).sort((a, b) => a - b),
+    window: dates.length ? { start: dates[0], end: dates[dates.length - 1] } : null,
+  };
+}
+
+/**
+ * Answers an exceptions query from a snapshot the way the API answers it.
+ *
+ * Severity, rule and store narrow the rows, the total and the page; the
+ * severity counts, rule and store values, store-days and window still
+ * describe the whole window, so the filter controls keep every option.
+ * A date range is the window: the counts and values are taken over the
+ * snapshot's flags in that range, and the store-days are null, because
+ * the snapshot has no store rows to count over an arbitrary range.
+ *
+ * The snapshot is one API answer, so it holds at most the API's page cap
+ * of the newest flags; the caller says so on the page.
+ */
+export function queryExceptionsSnapshot(snapshot: ExceptionsBody, query: ExceptionsQuery): ExceptionsBody {
+  const inRange = snapshot.items.filter(
+    (i) => (!query.dateFrom || i.date >= query.dateFrom) && (!query.dateTo || i.date <= query.dateTo),
+  );
+  const matching = inRange
+    .filter(
+      (i) =>
+        (!query.severity || i.severity_level === query.severity) &&
+        (!query.ruleId || i.rule_id === query.ruleId) &&
+        (query.storeId === undefined || i.store_id === query.storeId),
+    )
+    .sort(newestFirst);
+
+  const offset = (query.page - 1) * EXCEPTIONS_PAGE_SIZE;
+  const items = matching.slice(offset, offset + EXCEPTIONS_PAGE_SIZE);
+  const ranged = query.dateFrom !== undefined || query.dateTo !== undefined;
+
+  return {
+    ...snapshot,
+    ...(ranged ? { ...facetsOf(inRange), store_days: null } : {}),
+    total: matching.length,
+    returned: items.length,
+    truncated: offset + items.length < matching.length,
+    items,
+  };
 }
 
 export interface FlagRate {

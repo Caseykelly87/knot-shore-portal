@@ -61,7 +61,7 @@ export const validateDepartmentSummary = summary(
 );
 
 export const validateExceptionsSummary = (raw: unknown): void => {
-  summary("/summary/exceptions", ["items"], ["severity_counts"])(raw);
+  summary("/summary/exceptions", ["items", "rule_ids", "store_ids"], ["severity_counts"])(raw);
   if (typeof (raw as Body).total !== "number") {
     throw new UpstreamError("/summary/exceptions: total is not a number");
   }
