@@ -16,6 +16,8 @@
  * Pure: imported by the server loader and by client components.
  */
 
+import type { ExceptionsQueryParams } from "@/lib/api-types";
+
 export const SEVERITIES = ["critical", "warning", "info"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
@@ -102,15 +104,20 @@ export function parseExceptionsQuery(params: SearchParamsInput): ExceptionsQuery
 
 /** The API request for this view. Keys in a fixed order, so one view is one cache entry. */
 export function exceptionsApiPath(query: ExceptionsQuery): string {
-  const params = new URLSearchParams({
-    limit: String(EXCEPTIONS_PAGE_SIZE),
-    offset: String((query.page - 1) * EXCEPTIONS_PAGE_SIZE),
-  });
-  if (query.dateFrom) params.set("start_date", query.dateFrom);
-  if (query.dateTo) params.set("end_date", query.dateTo);
-  if (query.severity) params.set("severity", query.severity);
-  if (query.ruleId) params.set("rule_id", query.ruleId);
-  if (query.storeId !== undefined) params.set("store_id", String(query.storeId));
+  // Typed against the API's parameters, so a renamed parameter fails the type check.
+  const api: ExceptionsQueryParams = {
+    limit: EXCEPTIONS_PAGE_SIZE,
+    offset: (query.page - 1) * EXCEPTIONS_PAGE_SIZE,
+    start_date: query.dateFrom,
+    end_date: query.dateTo,
+    severity: query.severity,
+    rule_id: query.ruleId,
+    store_id: query.storeId,
+  };
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(api)) {
+    if (value !== undefined && value !== null) params.set(key, String(value));
+  }
   return `/summary/exceptions?${params.toString()}`;
 }
 

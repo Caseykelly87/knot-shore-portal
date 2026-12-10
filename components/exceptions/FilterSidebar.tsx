@@ -10,16 +10,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useExceptionsFilters } from "@/lib/use-exceptions-filters";
 import { cn } from "@/lib/utils";
 import { ruleLabel } from "@/lib/rule-catalog";
+import { formatCount } from "@/lib/formatters";
+import { SEVERITIES, hasFilters, type ExceptionsQuery } from "@/lib/exceptions-query";
 
 interface FilterSidebarProps {
-  uniqueSeverities: string[];
-  uniqueRules: string[];
+  query: ExceptionsQuery;
+  ruleOptions: string[];
   storeOptions: Array<{ id: number; name: string }>;
-  totalRowCount: number;
-  filteredRowCount: number;
+  /** Flags that match the filters. */
+  matching: number;
+  /** Flags in the window. */
+  windowTotal: number;
+  onChange: (updates: Partial<Omit<ExceptionsQuery, "page">>) => void;
+  onClear: () => void;
 }
 
 const SEVERITY_BADGE_STYLES: Record<string, string> = {
@@ -30,22 +35,21 @@ const SEVERITY_BADGE_STYLES: Record<string, string> = {
   info: "bg-severity-info/15 text-severity-info-strong hover:bg-severity-info/25 border-severity-info/40",
 };
 
+/**
+ * The filter controls. Each change moves the URL (through onChange); the
+ * server renders the matching flags. Severity is one level at a time,
+ * as the API filters it: choosing the active level again clears it.
+ */
 export function FilterSidebar({
-  uniqueSeverities,
-  uniqueRules,
+  query,
+  ruleOptions,
   storeOptions,
-  totalRowCount,
-  filteredRowCount,
+  matching,
+  windowTotal,
+  onChange,
+  onClear,
 }: FilterSidebarProps) {
-  const { filters, updateFilters, clearFilters, hasActiveFilters } = useExceptionsFilters();
-
-  const toggleSeverity = (severity: string) => {
-    const current = filters.severities ?? [];
-    const next = current.includes(severity)
-      ? current.filter((s) => s !== severity)
-      : [...current, severity];
-    updateFilters({ severities: next });
-  };
+  const hasActiveFilters = hasFilters(query);
 
   return (
     <Card>
@@ -53,13 +57,15 @@ export function FilterSidebar({
         <div className="flex items-center justify-between">
           <CardTitle className="text-base">Filters</CardTitle>
           {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters} className="h-auto p-1 text-xs">
+            <Button variant="ghost" size="sm" onClick={onClear} className="h-auto p-1 text-xs">
               Clear
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          {filteredRowCount.toLocaleString()} of {totalRowCount.toLocaleString()} exceptions
+        <p className="text-xs text-muted-foreground" data-testid="exceptions-matching">
+          {hasActiveFilters
+            ? `${formatCount(matching)} of ${formatCount(windowTotal)} exceptions`
+            : `${formatCount(windowTotal)} exceptions`}
         </p>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -68,14 +74,16 @@ export function FilterSidebar({
           <div className="space-y-2">
             <Input
               type="date"
-              value={filters.dateFrom ?? ""}
-              onChange={(e) => updateFilters({ dateFrom: e.target.value || undefined })}
+              aria-label="From date"
+              value={query.dateFrom ?? ""}
+              onChange={(e) => onChange({ dateFrom: e.target.value || undefined })}
               className="text-xs"
             />
             <Input
               type="date"
-              value={filters.dateTo ?? ""}
-              onChange={(e) => updateFilters({ dateTo: e.target.value || undefined })}
+              aria-label="To date"
+              value={query.dateTo ?? ""}
+              onChange={(e) => onChange({ dateTo: e.target.value || undefined })}
               className="text-xs"
             />
           </div>
@@ -84,12 +92,14 @@ export function FilterSidebar({
         <div className="space-y-2">
           <label className="text-sm font-medium">Severity</label>
           <div className="flex flex-wrap gap-2">
-            {uniqueSeverities.map((severity) => {
-              const isActive = filters.severities?.includes(severity) ?? false;
+            {SEVERITIES.map((severity) => {
+              const isActive = query.severity === severity;
               return (
                 <button
                   key={severity}
-                  onClick={() => toggleSeverity(severity)}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => onChange({ severity: isActive ? undefined : severity })}
                   className={cn(
                     "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize transition-colors",
                     SEVERITY_BADGE_STYLES[severity] ?? "bg-muted text-muted-foreground border-border",
@@ -106,12 +116,12 @@ export function FilterSidebar({
         <div className="space-y-2">
           <label className="text-sm font-medium">Store</label>
           <Select
-            value={filters.storeId !== undefined ? String(filters.storeId) : "all"}
+            value={query.storeId !== undefined ? String(query.storeId) : "all"}
             onValueChange={(value) => {
               if (value === null || value === "all") {
-                updateFilters({ storeId: undefined });
+                onChange({ storeId: undefined });
               } else {
-                updateFilters({ storeId: parseInt(value, 10) });
+                onChange({ storeId: parseInt(value, 10) });
               }
             }}
           >
@@ -132,12 +142,12 @@ export function FilterSidebar({
         <div className="space-y-2">
           <label className="text-sm font-medium">Rule</label>
           <Select
-            value={filters.ruleId ?? "all"}
+            value={query.ruleId ?? "all"}
             onValueChange={(value) => {
               if (value === null || value === "all") {
-                updateFilters({ ruleId: undefined });
+                onChange({ ruleId: undefined });
               } else {
-                updateFilters({ ruleId: value });
+                onChange({ ruleId: value });
               }
             }}
           >
@@ -146,7 +156,7 @@ export function FilterSidebar({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All rules</SelectItem>
-              {uniqueRules.map((rule) => (
+              {ruleOptions.map((rule) => (
                 <SelectItem key={rule} value={rule}>
                   {ruleLabel(rule)}
                 </SelectItem>

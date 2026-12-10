@@ -6,8 +6,9 @@ import {
   loadAnomaliesFixture,
   loadDetectionQualityFixture,
 } from "@/lib/fixture-loader";
-import { applyFilters } from "@/lib/exceptions-data";
-import { shapeExceptionsSummary } from "@/lib/exceptions-data-server";
+import { queryExceptionsSnapshot } from "@/lib/exceptions-data";
+import { EXCEPTIONS_PAGE_SIZE } from "@/lib/exceptions-query";
+import { RULE_CATALOG } from "@/lib/rule-catalog";
 import type { ExceptionsSummaryPayload } from "@/lib/api-types";
 import { STORE_IDS } from "@/lib/generated/chain-ids";
 
@@ -22,53 +23,34 @@ function readSnapshot<T>(relative: string): T {
  *
  * The page figures are the API's own (the snapshot responses offline),
  * so these do not check arithmetic. They pin what the portal itself does
- * with an answer on the known canonical data: the exceptions table's
- * order and filters, and the detection-quality fixture describing the
+ * with an answer on the known canonical data: the exceptions page's
+ * order and filters answered offline, and the detection-quality fixture describing the
  * same run as the row fixtures the /api/* routes serve.
  */
 describe("API -> portal contract", () => {
   describe("exceptions surface", () => {
-    it("shapes the canonical exceptions table from the API snapshot", () => {
-      const data = shapeExceptionsSummary(
-        readSnapshot<ExceptionsSummaryPayload>("summary/exceptions.json"),
-      );
+    it("answers the page's queries from the API snapshot in the API's order", () => {
+      const snapshot = readSnapshot<ExceptionsSummaryPayload>("summary/exceptions.json");
 
-      // The API returns the newest 1,000 of the window's 1,289 flags and
-      // says so.
-      expect(data.totalFlags).toBe(1289);
-      expect(data.truncated).toBe(true);
-      expect(data.rows).toHaveLength(1000);
+      // The snapshot is the API's default answer: the newest 1,000 of the
+      // window's 1,289 flags, with counts and filter values over all of them.
+      expect(snapshot.total).toBe(1289);
+      expect(snapshot.items).toHaveLength(1000);
+      const counts = snapshot.severity_counts;
+      expect(counts.info + counts.warning + counts.critical).toBe(1289);
+      expect(snapshot.rule_ids).toEqual(Object.keys(RULE_CATALOG).sort());
+      expect(snapshot.store_ids).toEqual([...STORE_IDS]);
 
-      // All nine rules fire, across every store and all three severity
-      // levels.
-      expect(data.uniqueSeverities).toEqual(["critical", "info", "warning"]);
-      expect(data.uniqueRules).toEqual([
-        "avg_ticket_band",
-        "department_coverage",
-        "department_reconciliation",
-        "gross_margin_band",
-        "labor_pct_band",
-        "revenue_band",
-        "revenue_zscore_28d",
-        "transactions_band",
-        "yoy_comp",
-      ]);
-      expect(data.uniqueStores).toEqual([...STORE_IDS]);
+      // Answering the default query from it gives back the API's own first
+      // page: same rows, same order.
+      const first = queryExceptionsSnapshot(snapshot, { page: 1 });
+      expect(first.items).toEqual(snapshot.items.slice(0, EXCEPTIONS_PAGE_SIZE));
 
-      // Rows sort by severity: every critical precedes every warning,
-      // every warning precedes every info.
-      const order = { critical: 0, warning: 1, info: 2 } as Record<string, number>;
-      for (let i = 1; i < data.rows.length; i++) {
-        expect(order[data.rows[i].severity]).toBeGreaterThanOrEqual(
-          order[data.rows[i - 1].severity],
-        );
-      }
-
-      // The severity filters split the 1,000 rows held, counted from the
+      // The severity filter splits the 1,000 rows held, counted from the
       // snapshot's items with a separate script.
-      expect(applyFilters(data.rows, { severities: ["critical"] })).toHaveLength(117);
-      expect(applyFilters(data.rows, { severities: ["warning"] })).toHaveLength(632);
-      expect(applyFilters(data.rows, { severities: ["info"] })).toHaveLength(251);
+      const total = (severity: "critical" | "warning" | "info") =>
+        queryExceptionsSnapshot(snapshot, { page: 1, severity }).total;
+      expect([total("critical"), total("warning"), total("info")]).toEqual([117, 632, 251]);
     });
   });
 

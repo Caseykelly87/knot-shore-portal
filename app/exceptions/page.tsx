@@ -1,20 +1,25 @@
-import { Suspense } from "react";
-import { fetchExceptionsData } from "@/lib/exceptions-data-server";
+import { fetchExceptionsPage } from "@/lib/exceptions-data-server";
+import { parseExceptionsQuery } from "@/lib/exceptions-query";
 import { ExceptionsContent } from "@/components/exceptions/ExceptionsContent";
 import { ExceptionsContext } from "@/components/exceptions/ExceptionsContext";
 import { formatCount, formatIsoDate } from "@/lib/formatters";
 import { DataFreshness } from "@/components/DataFreshness";
 
-// Rendered again at least hourly from the cached API results (no API
-// call), so the stale badge follows the date between pipeline runs.
+// The view (filters and page) is in the URL, so the page renders per
+// request; each view's API answer is cached under the data tag and
+// cleared with the rest after a pipeline run. The hourly ceiling matches
+// the other data pages for the stale badge.
 export const revalidate = 3600;
 
-export default async function ExceptionsPage() {
-  const data = await fetchExceptionsData();
+interface ExceptionsPageProps {
+  searchParams?: Record<string, string | string[] | undefined>;
+}
+
+export default async function ExceptionsPage({ searchParams = {} }: ExceptionsPageProps) {
+  const data = await fetchExceptionsPage(parseExceptionsQuery(searchParams));
+  const { window } = data;
   const span =
-    data.windowStart && data.windowEnd
-      ? ` from ${formatIsoDate(data.windowStart)} to ${formatIsoDate(data.windowEnd)}`
-      : "";
+    window.start && window.end ? ` from ${formatIsoDate(window.start)} to ${formatIsoDate(window.end)}` : "";
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 space-y-6">
@@ -23,34 +28,33 @@ export default async function ExceptionsPage() {
           Exceptions
         </h1>
         <p className="text-muted-foreground">
-          Operational triage view across all stores. {formatCount(data.totalFlags)} exceptions
+          Operational triage view across all stores. {formatCount(window.total)} exceptions
           flagged{span}.
         </p>
         <DataFreshness freshness={data.freshness} />
       </header>
 
       <ExceptionsContext
-        totalFlags={data.totalFlags}
-        storeDays={data.storeDays}
-        windowStart={data.windowStart}
-        windowEnd={data.windowEnd}
+        totalFlags={window.total}
+        storeDays={window.storeDays}
+        windowStart={window.start}
+        windowEnd={window.end}
       />
 
-      {data.truncated ? (
+      {data.offlineCopy ? (
         <p
           role="status"
-          data-testid="exceptions-truncated"
+          data-testid="exceptions-offline-copy"
           className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
         >
-          This table holds the newest {formatCount(data.rows.length)} of{" "}
-          {formatCount(data.totalFlags)} flags. The counts and filters below cover those{" "}
-          {formatCount(data.rows.length)} only.
+          The offline copy holds the newest {formatCount(data.offlineCopy.held)} of{" "}
+          {formatCount(data.offlineCopy.of)} flags. The table, filters and pages below cover those{" "}
+          {formatCount(data.offlineCopy.held)}; the severity counts cover all{" "}
+          {formatCount(data.offlineCopy.of)}.
         </p>
       ) : null}
 
-      <Suspense>
-        <ExceptionsContent data={data} />
-      </Suspense>
+      <ExceptionsContent data={data} />
     </div>
   );
 }

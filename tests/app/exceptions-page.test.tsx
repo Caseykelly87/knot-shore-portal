@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
 
-const { fetchExceptionsData } = vi.hoisted(() => ({ fetchExceptionsData: vi.fn() }));
-vi.mock("@/lib/exceptions-data-server", () => ({ fetchExceptionsData }));
+const { fetchExceptionsPage } = vi.hoisted(() => ({ fetchExceptionsPage: vi.fn() }));
+vi.mock("@/lib/exceptions-data-server", () => ({ fetchExceptionsPage }));
 vi.mock("@/components/exceptions/ExceptionsContent", () => ({ ExceptionsContent: () => null }));
 
 import ExceptionsPage from "@/app/exceptions/page";
@@ -25,33 +25,57 @@ function row(date: string, storeId: number): ExceptionRow {
   };
 }
 
-function pageData(over: Partial<ExceptionsPageData> = {}): ExceptionsPageData {
-  const rows = [row("2024-01-10", 2), row("2024-01-01", 1)];
+function pageData(over: Partial<ExceptionsPageData> = {}, window: Partial<ExceptionsPageData["window"]> = {}): ExceptionsPageData {
   return {
-    rows,
-    uniqueSeverities: ["critical"],
-    uniqueRules: ["gross_margin_band"],
-    uniqueStores: [1, 2],
-    storeNamesById: { 1: "Store 1", 2: "Store 2" },
-    totalFlags: 5,
-    truncated: false,
-    storeCount: 2,
-    storeDays: 20,
-    windowStart: "2024-01-01",
-    windowEnd: "2024-01-10",
+    query: { page: 1 },
+    rows: [row("2024-01-10", 2), row("2024-01-01", 1)],
+    total: 5,
+    pageSize: 50,
+    pageCount: 1,
+    window: {
+      severityCounts: { info: 1, warning: 1, critical: 3 },
+      total: 5,
+      storeDays: 20,
+      start: "2024-01-01",
+      end: "2024-01-10",
+      ...window,
+    },
+    ruleOptions: ["gross_margin_band"],
+    storeOptions: [
+      { id: 1, name: "Store 1" },
+      { id: 2, name: "Store 2" },
+    ],
+    offlineCopy: null,
     freshness: { source: "database", dataThrough: "2024-01-10", stale: false, portalReason: null },
     ...over,
   };
 }
 
-async function renderPage(data: ExceptionsPageData) {
-  fetchExceptionsData.mockResolvedValue(data);
-  render(await ExceptionsPage());
+async function renderPage(data: ExceptionsPageData, searchParams: Record<string, string> = {}) {
+  fetchExceptionsPage.mockResolvedValue(data);
+  render(await ExceptionsPage({ searchParams }));
 }
 
 afterEach(() => {
   cleanup();
-  fetchExceptionsData.mockReset();
+  fetchExceptionsPage.mockReset();
+});
+
+describe("/exceptions reads its view from the URL", () => {
+  it("asks the loader for the filters and page in the search params", async () => {
+    await renderPage(pageData(), { severity: "warning", store: "3", rule: "yoy_comp", page: "2", junk: "x" });
+    expect(fetchExceptionsPage).toHaveBeenCalledWith({ page: 2, severity: "warning", storeId: 3, ruleId: "yoy_comp" });
+  });
+
+  it("asks for the first page of every flag when the URL has no view", async () => {
+    await renderPage(pageData());
+    expect(fetchExceptionsPage).toHaveBeenCalledWith({ page: 1 });
+  });
+
+  it("states the window's count in the heading, whatever the filters", async () => {
+    await renderPage(pageData({ total: 1, query: { page: 1, severity: "info" } }));
+    expect(screen.getByText(/5 exceptions flagged from/)).toBeInTheDocument();
+  });
 });
 
 describe("/exceptions explains what its rows are", () => {
@@ -79,29 +103,29 @@ describe("/exceptions explains what its rows are", () => {
   });
 
   it("leaves the proportion out when the API sent no store-days", async () => {
-    await renderPage(pageData({ storeDays: null }));
+    await renderPage(pageData({}, { storeDays: null }));
     expect(screen.queryByTestId("exceptions-rate")).toBeNull();
   });
 
   it("leaves the proportion out when there are no flags to measure", async () => {
-    await renderPage(pageData({ rows: [], totalFlags: 0, windowStart: null, windowEnd: null, storeCount: 0, storeDays: null }));
+    await renderPage(pageData({ rows: [], total: 0 }, { total: 0, severityCounts: { info: 0, warning: 0, critical: 0 }, start: null, end: null, storeDays: null }));
     expect(screen.queryByTestId("exceptions-rate")).toBeNull();
     expect(screen.getByTestId("exceptions-context")).toBeInTheDocument();
   });
 });
 
-describe("/exceptions when the API returned only part of the flags", () => {
-  it("says the table, counts and filters cover only the newest flags", async () => {
-    await renderPage(pageData({ totalFlags: 1500, truncated: true }));
-    const notice = screen.getByTestId("exceptions-truncated");
+describe("/exceptions from an offline copy that holds only the newest flags", () => {
+  it("says what the table, filters and pages cover and what the counts cover", async () => {
+    await renderPage(pageData({ offlineCopy: { held: 1000, of: 1289 } }));
+    const notice = screen.getByTestId("exceptions-offline-copy");
     expect(notice).toHaveAttribute("role", "status");
     expect(notice).toHaveTextContent(
-      "This table holds the newest 2 of 1,500 flags. The counts and filters below cover those 2 only.",
+      "The offline copy holds the newest 1,000 of 1,289 flags. The table, filters and pages below cover those 1,000; the severity counts cover all 1,289.",
     );
   });
 
-  it("shows no such notice when every flag is on the page", async () => {
+  it("shows no such notice for an API answer, where every flag can be paged to", async () => {
     await renderPage(pageData());
-    expect(screen.queryByTestId("exceptions-truncated")).toBeNull();
+    expect(screen.queryByTestId("exceptions-offline-copy")).toBeNull();
   });
 });

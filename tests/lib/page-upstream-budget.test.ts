@@ -15,12 +15,13 @@ import { fetchStoresIndexData } from "@/lib/stores-index-data";
 import { fetchStoreData } from "@/lib/store-data";
 import { fetchDepartmentsIndexData } from "@/lib/departments-index-data";
 import { fetchDepartmentData } from "@/lib/department-data";
-import { fetchExceptionsData } from "@/lib/exceptions-data-server";
+import { fetchExceptionsPage } from "@/lib/exceptions-data-server";
 import { fetchDetectionQualityPage } from "@/lib/detection-quality-data";
 import { loadDetectionQualityFixture } from "@/lib/fixture-loader";
 import { DATA_CACHE_TAG } from "@/lib/upstream";
 import { PAGE_UPSTREAM_BUDGET_MS } from "@/lib/api-mode";
-import { API_BASE, sampleRoutes, stubApi } from "../support/summary-samples";
+import { API_BASE, exceptionsSummary, sampleRoutes, stubApi } from "../support/summary-samples";
+import { exceptionsApiPath } from "@/lib/exceptions-query";
 
 /**
  * Every page render in online mode stays within 5 upstream requests and,
@@ -37,12 +38,17 @@ const PAGES: Array<[string, () => Promise<unknown>, number]> = [
   ["store drilldown", () => fetchStoreData(2), 2],
   ["departments index", () => fetchDepartmentsIndexData(), 2],
   ["department drilldown", () => fetchDepartmentData(3), 1],
-  ["exceptions", () => fetchExceptionsData(), 1],
+  ["exceptions", () => fetchExceptionsPage({ page: 1 }), 2],
+  ["exceptions, filtered", () => fetchExceptionsPage({ page: 1, severity: "critical" }), 2],
   ["detection quality", () => fetchDetectionQualityPage(), 2],
 ];
 
 function routes(): Record<string, unknown> {
-  return { ...sampleRoutes(), "/insights/detection-quality": loadDetectionQualityFixture() };
+  return {
+    ...sampleRoutes(),
+    [exceptionsApiPath({ page: 1, severity: "critical" })]: exceptionsSummary,
+    "/insights/detection-quality": loadDetectionQualityFixture(),
+  };
 }
 
 beforeEach(() => {
@@ -69,8 +75,9 @@ describe.each(PAGES)("%s page loader", (_name, load, expected) => {
     for (const call of api.calls) {
       expect(call.url.startsWith(`${API_BASE}/`)).toBe(true);
       expect(call.url).not.toContain("/api/");
-      const path = new URL(call.url).pathname;
-      expect(cached.some((c) => c.keys.includes(path) && c.tags?.includes(DATA_CACHE_TAG))).toBe(true);
+      // The query is part of the key: each filtered view is its own entry.
+      const { pathname, search } = new URL(call.url);
+      expect(cached.some((c) => c.keys.includes(pathname + search) && c.tags?.includes(DATA_CACHE_TAG))).toBe(true);
     }
   });
 

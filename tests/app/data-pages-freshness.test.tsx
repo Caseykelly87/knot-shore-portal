@@ -41,7 +41,7 @@ const PAGES: Array<[string, () => Promise<ReactElement>]> = [
   ["store drilldown", () => StorePage({ params: { id: "3" } })],
   ["departments index", () => DepartmentsIndexPage()],
   ["department drilldown", () => DepartmentPage({ params: { id: "3" } })],
-  ["exceptions", () => ExceptionsPage()],
+  ["exceptions", () => ExceptionsPage({ searchParams: {} })],
 ];
 
 afterEach(() => {
@@ -77,7 +77,7 @@ const ONLINE_PAGES: Array<[string, () => Promise<ReactElement>]> = [
   ["store drilldown", () => StorePage({ params: { id: "2" } })],
   ["departments index", () => DepartmentsIndexPage()],
   ["department drilldown", () => DepartmentPage({ params: { id: "3" } })],
-  ["exceptions", () => ExceptionsPage()],
+  ["exceptions", () => ExceptionsPage({ searchParams: {} })],
 ];
 
 function routesServedFrom(servedFrom: string): Record<string, unknown> {
