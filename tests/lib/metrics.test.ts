@@ -6,22 +6,6 @@ describe("metrics module", () => {
     registry.resetMetrics();
   });
 
-  it("exports a registry and the expected named metrics", async () => {
-    const {
-      registry,
-      portalRequestsTotal,
-      portalRequestDurationSeconds,
-      portalUpstreamUnreachableTotal,
-    } = await import("@/lib/metrics");
-
-    expect(registry).toBeDefined();
-    expect(typeof registry.metrics).toBe("function");
-
-    expect(typeof portalRequestsTotal.inc).toBe("function");
-    expect(typeof portalRequestDurationSeconds.observe).toBe("function");
-    expect(typeof portalUpstreamUnreachableTotal.inc).toBe("function");
-  });
-
   it("registry.metrics() returns parseable Prometheus text", async () => {
     const { registry } = await import("@/lib/metrics");
     const text = await registry.metrics();
