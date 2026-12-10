@@ -13,6 +13,7 @@ import type {
   StoresSummaryPayload,
 } from "@/lib/api-types";
 import type { ApiFreshness } from "@/lib/data-source-state";
+import { exceptionsApiPath } from "@/lib/exceptions-query";
 import type { DimStore } from "@/lib/types";
 
 export const API_BASE = "http://api.test";
@@ -192,7 +193,8 @@ export function sampleRoutes(): Record<string, unknown> {
     "/summary/stores/2": storeSummary,
     "/summary/departments": departmentsSummary,
     "/summary/departments/3": departmentSummary,
-    "/summary/exceptions": exceptionsSummary,
+    // The exceptions page's default request: the first page of every flag.
+    [exceptionsApiPath({ page: 1 })]: exceptionsSummary,
     "/dim-stores": dimStores,
     "/freshness": databaseFreshness,
   };
