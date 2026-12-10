@@ -9,7 +9,7 @@
  */
 
 export const FIXTURE_WINDOW_HEADER = "X-Fixture-Window";
-export const ROW_FIXTURE_WINDOW_DAYS = 90;
+export const ROW_FIXTURE_WINDOW_DAYS = 28;
 
 const DAY_MS = 86_400_000;
 
@@ -30,6 +30,14 @@ function toUtcMs(isoDate: string): number {
   return Date.parse(`${isoDate}T00:00:00Z`);
 }
 
+/** The first day of a window of `days` calendar days that ends on `end`, both included. */
+export function windowStart(end: string, days: number): string {
+  if (!Number.isInteger(days) || days < 1) {
+    throw new RangeError("days must be a positive whole number");
+  }
+  return new Date(toUtcMs(end) - (days - 1) * DAY_MS).toISOString().slice(0, 10);
+}
+
 /** Rows dated within `days` calendar days ending on the newest row's date, in their order. */
 export function trimToLastDays<T extends Dated>(rows: readonly T[], days: number): T[] {
   if (!Number.isInteger(days) || days < 1) {
@@ -37,7 +45,7 @@ export function trimToLastDays<T extends Dated>(rows: readonly T[], days: number
   }
   const range = dateRange(rows);
   if (range === null) return [];
-  const first = new Date(toUtcMs(range.end) - (days - 1) * DAY_MS).toISOString().slice(0, 10);
+  const first = windowStart(range.end, days);
   return rows.filter((r) => r.date >= first);
 }
 

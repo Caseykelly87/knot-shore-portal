@@ -128,27 +128,19 @@ export function applyFilters(rows: ExceptionRow[], filters: ExceptionsFilters): 
 }
 
 export interface FlagRate {
-  /** Days from the first flag to the last, both included. */
-  days: number;
   storeDays: number;
   /** Flags per 100 store-days. */
   per100: number;
 }
 
 /**
- * Puts a flag count in proportion: flags per 100 store-days, where the
- * store-days run from the first flag to the last for every store with a
- * flag. Null when there is nothing to measure.
+ * Puts a flag count in proportion: flags per 100 store-days. The
+ * store-days are the API's count of store rows in the window, so a
+ * store counts only from the day it opened; days times stores would
+ * overstate them. Null when there is nothing to measure, including an
+ * API that does not send the count.
  */
-export function flagRate(
-  totalFlags: number,
-  storeCount: number,
-  windowStart: string | null,
-  windowEnd: string | null,
-): FlagRate | null {
-  if (totalFlags <= 0 || storeCount <= 0 || !windowStart || !windowEnd) return null;
-  const days = (Date.parse(`${windowEnd}T00:00:00Z`) - Date.parse(`${windowStart}T00:00:00Z`)) / 86_400_000 + 1;
-  if (!Number.isFinite(days) || days < 1) return null;
-  const storeDays = days * storeCount;
-  return { days, storeDays, per100: (totalFlags / storeDays) * 100 };
+export function flagRate(totalFlags: number, storeDays: number | null | undefined): FlagRate | null {
+  if (totalFlags <= 0 || !storeDays || storeDays <= 0) return null;
+  return { storeDays, per100: (totalFlags / storeDays) * 100 };
 }

@@ -63,9 +63,9 @@ the snapshots, and that the literal warm list equals the list derived from
 the ids.
 
 **The contract test** (`tests/contract/api-portal-contract.test.ts`) builds
-the exceptions table from the snapshot and pins it on the canonical data:
-476 flags (69 critical, 272 warning, 135 info) across all nine rules and
-eight stores, in severity order. It also checks the detection report
+the exceptions table from the snapshot and pins it on the frozen window:
+the newest 1,000 of 1,289 flags (117 critical, 632 warning, 251 info in
+those 1,000) across all nine rules and every store, in severity order. It also checks the detection report
 describes the same dataset as the flags. `exceptions-data.test.ts` covers
 the table's sorting and filters with small inline inputs.
 
@@ -78,7 +78,7 @@ cover the offline answers of the three paginated routes: the API's envelope,
 `limit` capped at 200, `offset`, the date, store, department, severity and
 rule filters, and the 422 and 400 responses.
 `tests/api/offline-row-window.test.ts` covers the two routes whose fixture is
-trimmed to the last 90 days: the window ends on the snapshot manifest's last
+trimmed to the last 28 days: the window ends on the snapshot manifest's last
 date and has every day in it, `total` counts the trimmed rows, a range
 before the window is an empty 200, and `X-Fixture-Window` is set offline and
 on the online fallback and absent on a live answer.

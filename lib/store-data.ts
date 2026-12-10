@@ -9,7 +9,8 @@
  * 404 unless the id is in the dimension and has a summary. An error
  * answer is never cached, so unknown ids cannot fill the cache. Offline,
  * the store's snapshot is mapped the same way; an id without a snapshot
- * is a 404.
+ * is a 404. After an API failure an id without a snapshot is a
+ * NoOfflineCopyError instead: the store may have opened after the build.
  *
  * The API aligns the prior year by month-day, so the prior-year line in
  * the chart sits directly under the current-year line for that calendar
@@ -22,7 +23,7 @@
 
 import { getDepartmentName } from "@/lib/dim-departments";
 import { describeAnomaly } from "@/lib/anomaly-format";
-import { NotFoundError } from "@/lib/errors";
+import { NoOfflineCopyError, NotFoundError } from "@/lib/errors";
 import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateDimStores, validateStoreSummary } from "@/lib/summary-validate";
@@ -43,9 +44,13 @@ export function periodLabelFor(year: number, first: string | null, last: string 
 export interface StoreView {
   storeId: number;
   storeName: string;
-  address: string;
-  city: string;
-  zip: string;
+  /** Street name only, never a house number. */
+  street: string | null;
+  /** Subdivision or neighbourhood. */
+  subdivision: string | null;
+  city: string | null;
+  zip: string | null;
+  region: string | null;
   tradeAreaProfile: string;
   sqft: number;
   openDate: string;
@@ -124,9 +129,13 @@ export function shapeStoreSummary(summary: SummaryBody<StoreSummaryPayload>): St
   return {
     storeId: store.store_id,
     storeName: store.store_name,
-    address: store.address,
+    // An API on a database the ETL has not migrated yet sends the earlier
+    // street line in address and null in street.
+    street: store.street ?? store.address ?? null,
+    subdivision: store.subdivision ?? null,
     city: store.city,
     zip: store.zip,
+    region: store.region ?? null,
     tradeAreaProfile: store.trade_area_profile,
     sqft: store.sqft,
     openDate: store.open_date,
@@ -176,9 +185,17 @@ export async function fetchStoreData(storeId: number): Promise<StoreData> {
       }
       return { ...shapeStoreSummary(summary), freshness: summaryFreshness(summary) };
     },
-    offline: async (freshness) => ({
-      ...shapeStoreSummary(await loadStoreSnapshot(storeId)),
-      freshness,
-    }),
+    offline: async (freshness) => {
+      let snapshot: Awaited<ReturnType<typeof loadStoreSnapshot>>;
+      try {
+        snapshot = await loadStoreSnapshot(storeId);
+      } catch (err) {
+        if (err instanceof NotFoundError && freshness.portalReason === "upstream_failed") {
+          throw new NoOfflineCopyError(`Store ${storeId} has no offline copy and the API failed`);
+        }
+        throw err;
+      }
+      return { ...shapeStoreSummary(snapshot), freshness };
+    },
   });
 }

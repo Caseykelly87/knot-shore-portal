@@ -81,22 +81,28 @@ export interface paths {
         };
         /**
          * List Dim Stores
-         * @description Return all store dimension rows.
+         * @description Return the store dimension rows.
          *
          *     Reference data for the stores in the grocery dataset. The full
-         *     payload is returned as a flat array (no pagination, the dataset
-         *     is tiny). Sorted by ``store_id``.
+         *     payload is returned as a flat array (no pagination). Sorted by
+         *     ``store_id``.
          *
          *     Fields:
          *     - ``store_id``: integer store id
          *     - ``store_name``: display name
-         *     - ``address``, ``city``: location details
-         *     - ``zip``, ``county_fips``: 5-character zero-padded identifier strings
-         *     - ``trade_area_profile``: one of ``suburban-family``, ``urban-dense``,
-         *       ``value-market``
+         *     - ``street`` (street name, no house number), ``subdivision``,
+         *       ``city``, ``region``: location details; null for a chain without
+         *       places
+         *     - ``zip``, ``county_fips``: 5-character zero-padded identifier
+         *       strings, or null
+         *     - ``trade_area_profile``: the store's profile, for example
+         *       ``suburban-family``, ``urban-dense`` or ``value-market``
          *     - ``sqft``: store square footage
-         *     - ``open_date``: ISO date
+         *     - ``open_date``: first day the store trades; ``close_date``: first
+         *       day it no longer trades, null while it trades
          *     - ``base_daily_revenue``: simulation engine baseline parameter
+         *     - ``address``: the street, kept for clients written before
+         *       ``street`` existed
          */
         get: operations["list_dim_stores_dim_stores_get"];
         put?: never;
@@ -152,11 +158,15 @@ export interface paths {
          *     back to the landing tables, "fixture" for the files (marts is then
          *     null). A mart that cannot be read does not change any status.
          *
-         *     recent_runs lists the last seven ops.pipeline_runs rows, newest
-         *     first (run_id, status, macro_status, trigger, started_at,
-         *     finished_at, duration_seconds, rows_store, rows_department,
-         *     rows_flags; times in UTC). trigger is null for a run started
-         *     without one and while the database lacks the column; the list is
+         *     chain_id is the chain the database holds (the chain of its latest
+         *     successful run that names one; null for the files). recent_runs
+         *     lists the last seven ops.pipeline_runs rows, newest first (run_id,
+         *     status, macro_status, trigger, chain_id, started_at, finished_at,
+         *     duration_seconds, rows_store, rows_department, rows_flags; times in
+         *     UTC). trigger is what started the run, as the
+         *     platform records it (cloud-scheduler, github-schedule, manual or
+         *     compose-rehearsal); it is null for a run started without one and
+         *     while the database lacks the column; the list is
          *     empty for the files or when the run log cannot be read.
          *     target_data_through is the date the data should reach now:
          *     yesterday in America/Chicago once 09:00 there has passed, the day
@@ -170,6 +180,10 @@ export interface paths {
          *     tables (status, run_id, finished_at in UTC), or null when there is
          *     none, no database answers, or the run log cannot be read. A failed
          *     refresh does not change any status.
+         *
+         *     In database mode a call costs three statements: the data state, one
+         *     for the grocery half and one for the macro half (more only on a
+         *     database the ETL has not yet migrated or built for this release).
          *
          *     The payload never contains filesystem paths, hosts or credentials.
          */
@@ -638,6 +652,11 @@ export interface components {
             avg_labor_cost_pct: number | null;
             /** Exception Count */
             exception_count: number;
+            /**
+             * Store Days
+             * @description Store-days traded (store rows) in the window or period: the denominator of a flag rate when stores open and close.
+             */
+            store_days: number;
             /** Total Sales */
             total_sales: number;
             /** Total Transactions */
@@ -768,10 +787,15 @@ export interface components {
             /** Transactions */
             transactions: number;
         };
-        /** DepartmentPeriods */
+        /**
+         * DepartmentPeriods
+         * @description The department across the chain. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth.
+         */
         DepartmentPeriods: {
+            /** @description The three months before recent, all stores trading then. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. */
             pop: components["schemas"]["DepartmentPeriodKpis"] | null;
             recent: components["schemas"]["DepartmentPeriodKpis"];
+            /** @description The same months a year earlier, all stores trading then. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. */
             yoy: components["schemas"]["DepartmentPeriodKpis"] | null;
         };
         /** DepartmentStoreEntry */
@@ -799,7 +823,10 @@ export interface components {
             revenue_share: number;
             /** Store Count */
             store_count: number;
-            /** Total Stores */
+            /**
+             * Total Stores
+             * @description Stores with department rows in the data window: the stores that traded.
+             */
             total_stores: number;
             /** Transactions */
             transactions: number;
@@ -914,6 +941,11 @@ export interface components {
              */
             served_from: "mart" | "landing" | "fixture";
             severity_counts: components["schemas"]["SeverityCounts"];
+            /**
+             * Store Days
+             * @description Store-days traded (store rows, every store) from window.start to window.end: the denominator of a flag rate. Null when there is no window.
+             */
+            store_days: number | null;
             /** Store Ids */
             store_ids: number[];
             /** Total */
@@ -986,6 +1018,11 @@ export interface components {
         };
         /** GroceryHealth */
         GroceryHealth: {
+            /**
+             * Chain Id
+             * @description The chain the database holds: the chain of its latest successful run that names one. Null when the files are served, and before any run names a chain.
+             */
+            chain_id: string | null;
             /** Data Through */
             data_through: string | null;
             /** Datasets */
@@ -1242,6 +1279,11 @@ export interface components {
         /** RecentRun */
         RecentRun: {
             /**
+             * Chain Id
+             * @description The chain the run loaded (reference-8, knot-shore, ...). Null for runs without one and while the ETL's database lacks the column.
+             */
+            chain_id: string | null;
+            /**
              * Duration Seconds
              * @description Seconds from start to finish; null while the run has not finished.
              */
@@ -1267,7 +1309,7 @@ export interface components {
             status: string;
             /**
              * Trigger
-             * @description What started the run (for example schedule or cloud-scheduler). Null for runs started without one and while the ETL's database lacks the column.
+             * @description What started the run, as the platform records it: cloud-scheduler, github-schedule, manual or compose-rehearsal. Null for runs started without one and while the ETL's database lacks the column.
              */
             trigger: string | null;
         };
@@ -1415,47 +1457,126 @@ export interface components {
             /** Yoy Trend */
             yoy_trend: components["schemas"]["YoyPoint"][];
         };
-        /** StoreDimensionOut */
+        /**
+         * StoreDimensionOut
+         * @description One store of the chain. The fields up to region are the ETL's
+         *     store dimension columns, in its order; address is kept for clients
+         *     written before street existed. Location fields are null for a chain
+         *     without places.
+         */
         StoreDimensionOut: {
-            /** Address */
-            address: string;
+            /**
+             * Address
+             * @description The street, as street gives it. Kept for clients written before street existed; a database the ETL has not migrated to street yet serves its earlier address here and null in street.
+             */
+            address: string | null;
             /** Base Daily Revenue */
             base_daily_revenue: number;
             /** City */
-            city: string;
-            /** County Fips */
-            county_fips: string;
+            city: string | null;
+            /**
+             * Close Date
+             * @description First day the store no longer trades; null while it trades.
+             */
+            close_date: string | null;
+            /**
+             * County Fips
+             * @description 5-character zero-padded string.
+             */
+            county_fips: string | null;
+            /**
+             * Is Open
+             * @description The store trades on the last date of the store data: it has no close_date or closes after that date. A store that opens after that date is not served at all.
+             */
+            is_open: boolean;
             /**
              * Open Date
              * Format: date
+             * @description First day the store trades.
              */
             open_date: string;
+            /**
+             * Region
+             * @description The chain's region for the store.
+             */
+            region: string | null;
             /** Sqft */
             sqft: number;
             /** Store Id */
             store_id: number;
             /** Store Name */
             store_name: string;
+            /**
+             * Street
+             * @description Street name, without a house number.
+             */
+            street: string | null;
+            /**
+             * Subdivision
+             * @description Subdivision or neighbourhood.
+             */
+            subdivision: string | null;
             /** Trade Area Profile */
             trade_area_profile: string;
-            /** Zip */
-            zip: string;
+            /**
+             * Zip
+             * @description 5-character zero-padded string.
+             */
+            zip: string | null;
         };
         /** StoreIndexEntry */
         StoreIndexEntry: {
+            /** City */
+            city: string | null;
+            /**
+             * Close Date
+             * @description First day the store no longer trades; null while it trades.
+             */
+            close_date: string | null;
             /** Exception Count */
             exception_count: number;
+            /**
+             * Is Open
+             * @description The store trades on the window's last date. Stores that open after it are not listed.
+             */
+            is_open: boolean;
+            /**
+             * Open Date
+             * Format: date
+             * @description First day the store trades.
+             */
+            open_date: string;
+            /**
+             * Region
+             * @description The chain's region for the store.
+             */
+            region: string | null;
             severity_counts: components["schemas"]["SeverityCounts"];
             /** Store Id */
             store_id: number;
             /** Store Name */
             store_name: string;
+            /**
+             * Street
+             * @description Street name, without a house number.
+             */
+            street: string | null;
+            /**
+             * Subdivision
+             * @description Subdivision or neighbourhood.
+             */
+            subdivision: string | null;
             /** Total Sales */
             total_sales: number;
             /** Total Transactions */
             total_transactions: number;
             /** Trade Area Profile */
             trade_area_profile: string;
+            /**
+             * Zip
+             * @description 5-character zero-padded string.
+             */
+            zip: string | null;
         };
         /** StoreMetricOut */
         StoreMetricOut: {
@@ -1491,15 +1612,25 @@ export interface components {
              * Format: date
              */
             start: string;
+            /**
+             * Store Days
+             * @description Store-days traded (store rows) in the window or period: the denominator of a flag rate when stores open and close.
+             */
+            store_days: number;
             /** Total Sales */
             total_sales: number;
             /** Total Transactions */
             total_transactions: number;
         };
-        /** StorePeriods */
+        /**
+         * StorePeriods
+         * @description Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. store_days says how many store-days each period holds.
+         */
         StorePeriods: {
+            /** @description The three months before recent, all stores trading then. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. */
             pop: components["schemas"]["StorePeriodKpis"] | null;
             recent: components["schemas"]["StorePeriodKpis"];
+            /** @description The same months a year earlier, all stores trading then. Whole-chain figures over every store that traded in the period, including stores that opened since the period compared with: a change between periods includes openings, not only same-store growth. */
             yoy: components["schemas"]["StorePeriodKpis"] | null;
         };
         /** StoreRevenueRank */
@@ -1545,13 +1676,22 @@ export interface components {
             /** Total Sales */
             total_sales: number;
         };
-        /** TradeAreaSummary */
+        /**
+         * TradeAreaSummary
+         * @description One profile with store data in the window.
+         */
         TradeAreaSummary: {
-            /** Avg Sales Per Store */
+            /**
+             * Avg Sales Per Store
+             * @description Each day's sales divided by the profile's stores that traded that day, summed over the window: sales per store when stores open part-way through.
+             */
             avg_sales_per_store: number;
             /** Exception Count */
             exception_count: number;
-            /** Store Count */
+            /**
+             * Store Count
+             * @description The profile's stores open on the window's last day.
+             */
             store_count: number;
             /** Total Sales */
             total_sales: number;

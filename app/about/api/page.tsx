@@ -354,7 +354,7 @@ export default function ApiPage() {
           <EndpointRow
             method="GET"
             path="/dim-stores"
-            body="Reference data for the 8 stores. Flat array, not paginated."
+            body="Reference data for the stores open by the last date of the data. Flat array, not paginated."
           />
           <EndpointRow
             method="GET"

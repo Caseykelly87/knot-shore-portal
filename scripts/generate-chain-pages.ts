@@ -10,9 +10,11 @@
  * job warms follow the chain in the data, not a count in the code. Run
  * it after refreshing the snapshots.
  *
- * The warm list stays a literal array of quoted paths in
- * lib/warm-pages.ts, because the platform reads it from the source text
- * with sed; tests/lib/warm-pages.test.ts runs the same extraction.
+ * The warm list is the pages the build prerenders. It stays a literal
+ * array of quoted paths in lib/warm-pages.ts, readable from the source
+ * text with sed (tests/lib/warm-pages.test.ts runs that extraction). The
+ * daily job takes its drilldown ids from the API at run time instead
+ * (README, "Warming, required"), because stores open after the build.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -73,18 +75,17 @@ export function warmPagesSource(ids: ChainIds): string {
   const paths = warmPaths(ids).map((p) => `  "${p}",`);
   return [
     "/**",
-    " * The prerendered pages built from API data: the five index and insight",
-    " * pages, then every store and department drilldown. After a successful",
-    " * POST /api/revalidate the daily job must request each of them once and",
-    " * check that its HTML carries data-source=\"database\" and the expected",
-    " * data-through date, so they are rendered while the API is awake and a",
-    " * fallback is caught at once.",
+    " * The pages the build prerenders from API data: the five index and",
+    " * insight pages, then the drilldown of every store and department in the",
+    " * snapshots. The daily job warms the five index pages and a drilldown for",
+    " * every store and department the API lists at run time (README,",
+    " * \"Warming, required\"), which includes stores opened after the build.",
     " *",
     " * Written by scripts/generate-chain-pages.ts from the store and department",
     " * ids in the API snapshots (lib/generated/chain-ids.ts holds the same ids).",
-    " * Do not edit; run `pnpm chain-pages` after refreshing the snapshots. The",
-    " * platform reads this list from the source text (the quoted paths up to",
-    " * the closing bracket), so every path stays a literal string here.",
+    " * Do not edit; run `pnpm chain-pages` after refreshing the snapshots.",
+    " * Every path stays a literal string, so the list can be read from the",
+    " * source text (the quoted paths up to the closing bracket).",
     " */",
     "export const PAGES_TO_WARM = [",
     ...paths,

@@ -18,7 +18,7 @@ import manifest from "@/fixtures/api-snapshots/manifest.json";
  * than silently feeding wrong numbers into every offline-mode shaper.
  */
 describe("fixture loaders", () => {
-  it("loadStoreMetricsFixture serves the last 90 days of the canonical window", () => {
+  it("loadStoreMetricsFixture serves the last days of the canonical window", () => {
     const data = loadStoreMetricsFixture();
     const range = dateRange(data.items)!;
     // One row per store per day of the window. The stores are the chain's
@@ -38,9 +38,9 @@ describe("fixture loaders", () => {
     expect(data.items[0]).toMatchObject({
       date: range.start,
       store_id: STORE_IDS[0],
-      total_sales: 115580.3,
-      transaction_count: 2773,
-      labor_cost_pct: 0.1158,
+      total_sales: 110263.84,
+      transaction_count: 2744,
+      labor_cost_pct: 0.1097,
     });
   });
 
@@ -72,25 +72,24 @@ describe("fixture loaders", () => {
       date: dateRange(stores)!.start,
       store_id: STORE_IDS[0],
       department_id: DEPARTMENT_IDS[0],
-      net_sales: 12862.11,
-      transactions: 306,
-      units_sold: 995,
-      gross_margin_pct: 0.476,
+      net_sales: 10134.87,
+      transactions: 250,
+      units_sold: 780,
+      gross_margin_pct: 0.4776,
     });
   });
 
   it("loadAnomaliesFixture serves the canonical anomaly-flags set", () => {
     const data = loadAnomaliesFixture();
-    // 476 anomaly flags across all nine rules on the two-year window.
-    expect(data.total).toBe(476);
-    expect(data.items).toHaveLength(476);
-    // The earliest flag: store 7 is missing a department on 2024-01-03,
-    // caught by the department_coverage rule.
+    // 1,289 anomaly flags across all nine rules on the two-year window.
+    expect(data.total).toBe(1289);
+    expect(data.items).toHaveLength(1289);
+    // The earliest flag: store 18's departments do not add up to its
+    // store total on 2024-01-01, caught by department_reconciliation.
     expect(data.items[0]).toMatchObject({
-      date: "2024-01-03",
-      store_id: 7,
-      rule_id: "department_coverage",
-      actual_value: 9,
+      date: "2024-01-01",
+      store_id: 18,
+      rule_id: "department_reconciliation",
       severity_level: "warning",
     });
   });
@@ -102,9 +101,9 @@ describe("fixture loaders", () => {
     // recent-period KPI aggregation must reconcile against.
     expect(data.start_date).toBe("2025-01-01");
     expect(data.end_date).toBe("2025-12-31");
-    expect(data.total_sales).toBe(231189103.51);
-    expect(data.total_transactions).toBe(6747417);
-    expect(data.average_labor_cost_pct).toBe(0.120525);
+    expect(data.total_sales).toBe(698278530.44);
+    expect(data.total_transactions).toBe(19837175);
+    expect(data.average_labor_cost_pct).toBe(0.119428);
     expect(data.top_stores_by_revenue[0]).toEqual({
       store_id: 2,
       total_sales: 43165682.57,
@@ -117,9 +116,8 @@ describe("fixture loaders", () => {
     const counts = Object.fromEntries(
       data.exception_count_by_severity.map((e) => [e.severity_level, e.count]),
     );
-    // Calendar 2025 carries 255 of the 476 flags. The criticals are
-    // gross-margin and labor-cost flags far past their bands.
-    expect(counts).toEqual({ info: 79, warning: 138, critical: 38 });
+    // Calendar 2025 carries 664 of the 1,289 flags.
+    expect(counts).toEqual({ info: 171, warning: 412, critical: 81 });
   });
 
   it("loadHealthFixture reports the portal's own offline health", () => {

@@ -36,6 +36,7 @@ function pageData(over: Partial<ExceptionsPageData> = {}): ExceptionsPageData {
     totalFlags: 5,
     truncated: false,
     storeCount: 2,
+    storeDays: 20,
     windowStart: "2024-01-01",
     windowEnd: "2024-01-10",
     freshness: { source: "database", dataThrough: "2024-01-10", stale: false, portalReason: null },
@@ -70,16 +71,20 @@ describe("/exceptions explains what its rows are", () => {
     expect(link).toHaveAttribute("href", "/about/detection-quality");
   });
 
-  it("puts the count in proportion to the store-days it covers", async () => {
-    // 2 stores x 10 days (Jan 1 to Jan 10 inclusive) = 20 store-days.
+  it("puts the count in proportion to the store-days the API counted", async () => {
     await renderPage(pageData());
     expect(screen.getByTestId("exceptions-rate")).toHaveTextContent(
-      "5 flags over 20 store-days (2 stores, 10 days from the first flag to the last): 25 per 100 store-days.",
+      "5 flags over 20 store-days (each store counted from the day it opened, 2024-01-01 to 2024-01-10): 25 per 100 store-days.",
     );
   });
 
+  it("leaves the proportion out when the API sent no store-days", async () => {
+    await renderPage(pageData({ storeDays: null }));
+    expect(screen.queryByTestId("exceptions-rate")).toBeNull();
+  });
+
   it("leaves the proportion out when there are no flags to measure", async () => {
-    await renderPage(pageData({ rows: [], totalFlags: 0, windowStart: null, windowEnd: null, storeCount: 0 }));
+    await renderPage(pageData({ rows: [], totalFlags: 0, windowStart: null, windowEnd: null, storeCount: 0, storeDays: null }));
     expect(screen.queryByTestId("exceptions-rate")).toBeNull();
     expect(screen.getByTestId("exceptions-context")).toBeInTheDocument();
   });

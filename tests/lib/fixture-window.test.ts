@@ -8,6 +8,7 @@ import {
   dateRange,
   fixtureWindowValue,
   trimToLastDays,
+  windowStart,
 } from "@/lib/fixture-window";
 
 const rows = (...dates: string[]) => dates.map((date, i) => ({ date, n: i }));
@@ -22,6 +23,26 @@ describe("dateRange", () => {
 
   it("is null for no rows", () => {
     expect(dateRange([])).toBeNull();
+  });
+});
+
+describe("windowStart", () => {
+  it("is the first day of a window of N calendar days ending on the given day", () => {
+    expect(windowStart("2025-12-31", 1)).toBe("2025-12-31");
+    expect(windowStart("2025-12-31", 28)).toBe("2025-12-04");
+    expect(windowStart("2025-03-01", 2)).toBe("2025-02-28");
+    expect(windowStart("2024-03-01", 2)).toBe("2024-02-29");
+  });
+
+  it("agrees with trimToLastDays, so a capture can ask the API for the window alone", () => {
+    const input = rows("2025-12-03", "2025-12-04", "2025-12-31");
+    const first = windowStart("2025-12-31", 28);
+    expect(trimToLastDays(input, 28)).toEqual(input.filter((r) => r.date >= first));
+  });
+
+  it("rejects a length that is not a positive whole number", () => {
+    expect(() => windowStart("2025-12-31", 0)).toThrow(RangeError);
+    expect(() => windowStart("2025-12-31", 1.5)).toThrow(RangeError);
   });
 });
 

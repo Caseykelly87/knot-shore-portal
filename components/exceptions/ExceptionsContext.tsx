@@ -18,13 +18,14 @@ const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
 interface ExceptionsContextProps {
   totalFlags: number;
-  storeCount: number;
+  storeDays: number | null;
   windowStart: string | null;
   windowEnd: string | null;
 }
 
-export function ExceptionsContext({ totalFlags, storeCount, windowStart, windowEnd }: ExceptionsContextProps) {
-  const rate = flagRate(totalFlags, storeCount, windowStart, windowEnd);
+export function ExceptionsContext({ totalFlags, storeDays, windowStart, windowEnd }: ExceptionsContextProps) {
+  const rate = flagRate(totalFlags, storeDays);
+  const span = windowStart && windowEnd ? `, ${windowStart} to ${windowEnd}` : "";
   return (
     <section
       data-testid="exceptions-context"
@@ -48,9 +49,9 @@ export function ExceptionsContext({ totalFlags, storeCount, windowStart, windowE
       </p>
       {rate ? (
         <p data-testid="exceptions-rate">
-          {formatCount(totalFlags)} flags over {formatCount(rate.storeDays)} store-days (
-          {formatCount(storeCount)} stores, {formatCount(rate.days)} days from the first flag to
-          the last): {oneDecimal.format(rate.per100)} per 100 store-days.
+          {formatCount(totalFlags)} flags over {formatCount(rate.storeDays)} store-days (each store
+          counted from the day it opened{span}): {oneDecimal.format(rate.per100)} per 100
+          store-days.
         </p>
       ) : null}
     </section>

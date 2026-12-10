@@ -31,7 +31,7 @@ export default async function ExceptionsPage() {
 
       <ExceptionsContext
         totalFlags={data.totalFlags}
-        storeCount={data.storeCount}
+        storeDays={data.storeDays}
         windowStart={data.windowStart}
         windowEnd={data.windowEnd}
       />

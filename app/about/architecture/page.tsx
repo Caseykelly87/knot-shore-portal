@@ -64,7 +64,8 @@ export default function ArchitecturePage() {
         <h2 className="text-2xl font-semibold tracking-tight">Overview</h2>
         <p>
           The platform is built for operations leads and regional managers at a small grocery
-          chain of eight stores across suburban, urban and value trade areas. Their questions
+          chain whose stores sit in suburban, urban and value trade areas, and which opens new
+          stores over time. Their questions
           are which stores are ahead of or behind the comparison period, how this period
           compares with the same months last year, which store and department carry the most
           serious exceptions, and which flags matter. Finance and category management use the
@@ -196,7 +197,8 @@ export default function ArchitecturePage() {
             body={
               <>
                 Python CLI that writes daily store summaries, department sales and an anomaly log
-                for 8 stores and 10 departments. Random streams are keyed on seed, date, stage and
+                for each store of a chain file, from its opening date, and 10 departments. Random
+                streams are keyed on seed, date, stage and
                 store, and every file is written with LF line endings, so output is
                 byte-identical across runs and operating systems.
               </>
@@ -424,18 +426,20 @@ export default function ArchitecturePage() {
         <p>
           Integrity canaries, values that only change when the data does: the API&apos;s{" "}
           <code className={code}>/dashboard-summary</code> for calendar 2025 reports{" "}
-          <code className={code}>$231,189,103.51</code> in sales (the dashboard card covers both
-          years, $456,705,957.38); store 1&apos;s drilldown shows{" "}
-          <code className={code}>$37,275,001.50</code> for 2025; and the canonical holds 476
-          flags: <code className={code}>department_reconciliation</code> 140,{" "}
-          <code className={code}>department_coverage</code> 117,{" "}
-          <code className={code}>gross_margin_band</code> 67,{" "}
-          <code className={code}>labor_pct_band</code> 64,{" "}
-          <code className={code}>transactions_band</code> 22,{" "}
-          <code className={code}>revenue_band</code> 19,{" "}
-          <code className={code}>revenue_zscore_28d</code> 19,{" "}
-          <code className={code}>yoy_comp</code> 18 and{" "}
-          <code className={code}>avg_ticket_band</code> 10.
+          <code className={code}>$698,278,530.44</code> in sales (the dashboard card covers both
+          years, $1,317,246,242.16); store 1&apos;s drilldown shows{" "}
+          <code className={code}>$37,275,001.50</code> for 2025, the same as in the reference
+          chain, because adding stores leaves the others&apos; rows unchanged; and the live
+          chain&apos;s frozen window holds 1,289 flags:{" "}
+          <code className={code}>department_reconciliation</code> 426,{" "}
+          <code className={code}>department_coverage</code> 325,{" "}
+          <code className={code}>labor_pct_band</code> 166,{" "}
+          <code className={code}>gross_margin_band</code> 163,{" "}
+          <code className={code}>transactions_band</code> 52,{" "}
+          <code className={code}>revenue_band</code> 46,{" "}
+          <code className={code}>revenue_zscore_28d</code> 40,{" "}
+          <code className={code}>yoy_comp</code> 40 and{" "}
+          <code className={code}>avg_ticket_band</code> 31.
         </p>
       </section>
 

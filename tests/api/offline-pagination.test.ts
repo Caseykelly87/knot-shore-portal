@@ -15,7 +15,7 @@ import {
 // Offline, the paginated /api/* routes answer the way the API does: the
 // same filters, the same envelope, a page size capped at 200. Each
 // assertion is derived from the fixture rather than a hard-coded count.
-// (store-metrics and department-metrics hold the last 90 days of the
+// (store-metrics and department-metrics hold the last 28 days of the
 // window; see offline-row-window.test.ts.)
 
 afterEach(() => {

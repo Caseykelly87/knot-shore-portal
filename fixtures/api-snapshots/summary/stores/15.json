@@ -1,0 +1,2498 @@
+{
+  "anomalies": [
+    {
+      "actual_value": 9.0,
+      "date": "2024-01-04",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 69800.73,
+      "date": "2024-02-12",
+      "distance_from_band": 323.2700000000041,
+      "expected_high": 147580.0,
+      "expected_low": 70124.0,
+      "rule_id": "revenue_band",
+      "severity_level": "info",
+      "severity_score": 0.008347190663086245,
+      "store_id": 15
+    },
+    {
+      "actual_value": 1772.0,
+      "date": "2024-02-12",
+      "distance_from_band": 53.03205950243637,
+      "expected_high": 3833.2905873300842,
+      "expected_low": 1825.0320595024364,
+      "rule_id": "transactions_band",
+      "severity_level": "info",
+      "severity_score": 0.05281397665449144,
+      "store_id": 15
+    },
+    {
+      "actual_value": 36.21116428900138,
+      "date": "2024-02-20",
+      "distance_from_band": 0.01054571099862045,
+      "expected_high": 41.75829,
+      "expected_low": 36.22171,
+      "rule_id": "avg_ticket_band",
+      "severity_level": "info",
+      "severity_score": 0.003809467576959224,
+      "store_id": 15
+    },
+    {
+      "actual_value": 36.214254192409534,
+      "date": "2024-02-28",
+      "distance_from_band": 0.0074558075904676,
+      "expected_high": 41.75829,
+      "expected_low": 36.22171,
+      "rule_id": "avg_ticket_band",
+      "severity_level": "info",
+      "severity_score": 0.002693289933665765,
+      "store_id": 15
+    },
+    {
+      "actual_value": 82235.98,
+      "date": "2024-02-28",
+      "distance_from_band": 174.47999999999593,
+      "expected_high": 82061.5,
+      "expected_low": 82061.5,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 9.0,
+      "date": "2024-03-05",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 0.1219,
+      "date": "2024-03-05",
+      "distance_from_band": 0.002799999999999997,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
+      "rule_id": "labor_pct_band",
+      "severity_level": "info",
+      "severity_score": 0.32558139534883684,
+      "store_id": 15
+    },
+    {
+      "actual_value": 86539.56,
+      "date": "2024-03-13",
+      "distance_from_band": 191.5399999999936,
+      "expected_high": 86348.02,
+      "expected_low": 86348.02,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 11.0,
+      "date": "2024-04-07",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 128198.69,
+      "date": "2024-04-07",
+      "distance_from_band": 13269.839999999997,
+      "expected_high": 114928.85,
+      "expected_low": 114928.85,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 9.0,
+      "date": "2024-04-15",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 9.0,
+      "date": "2024-05-31",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 94120.12,
+      "date": "2024-06-27",
+      "distance_from_band": 129.91999999999825,
+      "expected_high": 93990.2,
+      "expected_low": 93990.2,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 0.95,
+      "date": "2024-07-30",
+      "distance_from_band": 0.4019999999999999,
+      "expected_high": 0.548,
+      "expected_low": 0.262,
+      "rule_id": "gross_margin_band",
+      "severity_level": "critical",
+      "severity_score": 2.811188811188811,
+      "store_id": 15
+    },
+    {
+      "actual_value": 9.0,
+      "date": "2024-08-05",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 0.1216,
+      "date": "2024-08-05",
+      "distance_from_band": 0.0025000000000000022,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
+      "rule_id": "labor_pct_band",
+      "severity_level": "info",
+      "severity_score": 0.2906976744186049,
+      "store_id": 15
+    },
+    {
+      "actual_value": 11.0,
+      "date": "2024-08-20",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 91814.25,
+      "date": "2024-08-20",
+      "distance_from_band": 6568.139999999999,
+      "expected_high": 85246.11,
+      "expected_low": 85246.11,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 11.0,
+      "date": "2024-08-21",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 99478.99,
+      "date": "2024-08-21",
+      "distance_from_band": 7308.25,
+      "expected_high": 92170.74,
+      "expected_low": 92170.74,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 0.95,
+      "date": "2024-10-13",
+      "distance_from_band": 0.4019999999999999,
+      "expected_high": 0.548,
+      "expected_low": 0.262,
+      "rule_id": "gross_margin_band",
+      "severity_level": "critical",
+      "severity_score": 2.811188811188811,
+      "store_id": 15
+    },
+    {
+      "actual_value": 93432.76000000001,
+      "date": "2024-10-30",
+      "distance_from_band": 124.22000000001572,
+      "expected_high": 93308.54,
+      "expected_low": 93308.54,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 9.0,
+      "date": "2024-12-07",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 0.1194,
+      "date": "2024-12-07",
+      "distance_from_band": 0.0003000000000000086,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
+      "rule_id": "labor_pct_band",
+      "severity_level": "info",
+      "severity_score": 0.03488372093023356,
+      "store_id": 15
+    },
+    {
+      "actual_value": 9.0,
+      "date": "2024-12-24",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 0.1201,
+      "date": "2024-12-24",
+      "distance_from_band": 0.0010000000000000009,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
+      "rule_id": "labor_pct_band",
+      "severity_level": "info",
+      "severity_score": 0.11627906976744197,
+      "store_id": 15
+    },
+    {
+      "actual_value": 90681.76000000001,
+      "date": "2025-01-16",
+      "distance_from_band": 134.18000000000757,
+      "expected_high": 90547.58,
+      "expected_low": 90547.58,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 9.0,
+      "date": "2025-01-20",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 11.0,
+      "date": "2025-01-21",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 91732.15,
+      "date": "2025-01-21",
+      "distance_from_band": 11924.23999999999,
+      "expected_high": 79807.91,
+      "expected_low": 79807.91,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 86623.75,
+      "date": "2025-02-13",
+      "distance_from_band": 162.4100000000035,
+      "expected_high": 86461.34,
+      "expected_low": 86461.34,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 83825.26000000001,
+      "date": "2025-03-19",
+      "distance_from_band": 134.00999999999476,
+      "expected_high": 83959.27,
+      "expected_low": 83959.27,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 81995.38,
+      "date": "2025-04-14",
+      "distance_from_band": 96.48000000001048,
+      "expected_high": 81898.9,
+      "expected_low": 81898.9,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 0.95,
+      "date": "2025-04-26",
+      "distance_from_band": 0.4019999999999999,
+      "expected_high": 0.548,
+      "expected_low": 0.262,
+      "rule_id": "gross_margin_band",
+      "severity_level": "critical",
+      "severity_score": 2.811188811188811,
+      "store_id": 15
+    },
+    {
+      "actual_value": 9.0,
+      "date": "2025-05-13",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 0.1215,
+      "date": "2025-05-13",
+      "distance_from_band": 0.0023999999999999994,
+      "expected_high": 0.1191,
+      "expected_low": 0.1019,
+      "rule_id": "labor_pct_band",
+      "severity_level": "info",
+      "severity_score": 0.2790697674418604,
+      "store_id": 15
+    },
+    {
+      "actual_value": 88500.29000000001,
+      "date": "2025-06-02",
+      "distance_from_band": 102.84999999999127,
+      "expected_high": 88603.14,
+      "expected_low": 88603.14,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 0.95,
+      "date": "2025-06-03",
+      "distance_from_band": 0.4019999999999999,
+      "expected_high": 0.548,
+      "expected_low": 0.262,
+      "rule_id": "gross_margin_band",
+      "severity_level": "critical",
+      "severity_score": 2.811188811188811,
+      "store_id": 15
+    },
+    {
+      "actual_value": 90035.62999999999,
+      "date": "2025-06-11",
+      "distance_from_band": 112.51000000000931,
+      "expected_high": 90148.14,
+      "expected_low": 90148.14,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 11.0,
+      "date": "2025-06-24",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 99933.68999999999,
+      "date": "2025-06-24",
+      "distance_from_band": 9392.229999999981,
+      "expected_high": 90541.46,
+      "expected_low": 90541.46,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 93533.13,
+      "date": "2025-07-30",
+      "distance_from_band": 171.2100000000064,
+      "expected_high": 93361.92,
+      "expected_low": 93361.92,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 119700.45999999999,
+      "date": "2025-09-21",
+      "distance_from_band": 58.029999999998836,
+      "expected_high": 119642.43,
+      "expected_low": 119642.43,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 93075.02,
+      "date": "2025-11-03",
+      "distance_from_band": 108.41999999999825,
+      "expected_high": 92966.6,
+      "expected_low": 92966.6,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 123278.74,
+      "date": "2025-11-07",
+      "distance_from_band": 88.1200000000099,
+      "expected_high": 123190.62,
+      "expected_low": 123190.62,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": -0.0965,
+      "date": "2025-11-10",
+      "distance_from_band": 0.35850000000000004,
+      "expected_high": 0.548,
+      "expected_low": 0.262,
+      "rule_id": "gross_margin_band",
+      "severity_level": "critical",
+      "severity_score": 2.5069930069930075,
+      "store_id": 15
+    },
+    {
+      "actual_value": 11.0,
+      "date": "2025-11-11",
+      "distance_from_band": 1.0,
+      "expected_high": 10.0,
+      "expected_low": 10.0,
+      "rule_id": "department_coverage",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 104580.75,
+      "date": "2025-11-11",
+      "distance_from_band": 8772.270000000004,
+      "expected_high": 95808.48,
+      "expected_low": 95808.48,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 133958.12000000002,
+      "date": "2025-12-06",
+      "distance_from_band": 150.54999999998836,
+      "expected_high": 134108.67,
+      "expected_low": 134108.67,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": -0.1791,
+      "date": "2025-12-08",
+      "distance_from_band": 0.06810000000000002,
+      "expected_high": 0.591,
+      "expected_low": -0.11099999999999999,
+      "rule_id": "gross_margin_band",
+      "severity_level": "info",
+      "severity_score": 0.19401709401709408,
+      "store_id": 15
+    },
+    {
+      "actual_value": 106880.68000000001,
+      "date": "2025-12-11",
+      "distance_from_band": 146.54000000000815,
+      "expected_high": 106734.14,
+      "expected_low": 106734.14,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    },
+    {
+      "actual_value": 104588.51,
+      "date": "2025-12-24",
+      "distance_from_band": 192.34999999999127,
+      "expected_high": 104396.16,
+      "expected_low": 104396.16,
+      "rule_id": "department_reconciliation",
+      "severity_level": "warning",
+      "severity_score": 1.0,
+      "store_id": 15
+    }
+  ],
+  "current_year": 2025,
+  "current_year_window": {
+    "end": "2025-12-31",
+    "start": "2025-01-01"
+  },
+  "deduplication": {
+    "exact_duplicate_rows_dropped": 3
+  },
+  "departments": [
+    {
+      "department_id": 1,
+      "net_sales": 4363905.89,
+      "revenue_share": 0.118301
+    },
+    {
+      "department_id": 2,
+      "net_sales": 5209124.24,
+      "revenue_share": 0.141214
+    },
+    {
+      "department_id": 3,
+      "net_sales": 3681040.48,
+      "revenue_share": 0.099789
+    },
+    {
+      "department_id": 4,
+      "net_sales": 1465838.3,
+      "revenue_share": 0.039737
+    },
+    {
+      "department_id": 5,
+      "net_sales": 2206330.47,
+      "revenue_share": 0.059811
+    },
+    {
+      "department_id": 6,
+      "net_sales": 2475604.53,
+      "revenue_share": 0.067111
+    },
+    {
+      "department_id": 7,
+      "net_sales": 9316587.32,
+      "revenue_share": 0.252562
+    },
+    {
+      "department_id": 8,
+      "net_sales": 3339733.42,
+      "revenue_share": 0.090536
+    },
+    {
+      "department_id": 9,
+      "net_sales": 1842323.08,
+      "revenue_share": 0.049943
+    },
+    {
+      "department_id": 10,
+      "net_sales": 2987767.77,
+      "revenue_share": 0.080995
+    }
+  ],
+  "exception_count": 53,
+  "prior_year": 2024,
+  "store": {
+    "address": "Jeffco Blvd",
+    "base_daily_revenue": 94000.0,
+    "city": "Arnold",
+    "close_date": null,
+    "county_fips": "29099",
+    "is_open": true,
+    "open_date": "2018-03-12",
+    "region": "Jefferson County",
+    "sqft": 46000,
+    "store_id": 15,
+    "store_name": "Knot Shore - Arnold",
+    "street": "Jeffco Blvd",
+    "subdivision": "Arnold",
+    "trade_area_profile": "suburban-family",
+    "zip": "63010"
+  },
+  "totals": {
+    "avg_labor_cost_pct": 0.112258,
+    "total_sales": 36887597.68,
+    "total_transactions": 936977
+  },
+  "yoy_trend": [
+    {
+      "date": "2025-01-01",
+      "prior_year_total_sales": 79577.3,
+      "total_sales": 91566.73
+    },
+    {
+      "date": "2025-01-02",
+      "prior_year_total_sales": 83100.87,
+      "total_sales": 90709.04
+    },
+    {
+      "date": "2025-01-03",
+      "prior_year_total_sales": 83651.94,
+      "total_sales": 103459.65
+    },
+    {
+      "date": "2025-01-04",
+      "prior_year_total_sales": 83259.72,
+      "total_sales": 109304.68
+    },
+    {
+      "date": "2025-01-05",
+      "prior_year_total_sales": 102113.28,
+      "total_sales": 109269.7
+    },
+    {
+      "date": "2025-01-06",
+      "prior_year_total_sales": 107791.94,
+      "total_sales": 82469.65
+    },
+    {
+      "date": "2025-01-07",
+      "prior_year_total_sales": 109161.28,
+      "total_sales": 85713.8
+    },
+    {
+      "date": "2025-01-08",
+      "prior_year_total_sales": 80066.78,
+      "total_sales": 89745.77
+    },
+    {
+      "date": "2025-01-09",
+      "prior_year_total_sales": 82626.96,
+      "total_sales": 90958.18
+    },
+    {
+      "date": "2025-01-10",
+      "prior_year_total_sales": 87341.81,
+      "total_sales": 105097.67
+    },
+    {
+      "date": "2025-01-11",
+      "prior_year_total_sales": 88060.64,
+      "total_sales": 109640.9
+    },
+    {
+      "date": "2025-01-12",
+      "prior_year_total_sales": 100527.4,
+      "total_sales": 107024.14
+    },
+    {
+      "date": "2025-01-13",
+      "prior_year_total_sales": 105312.59,
+      "total_sales": 78926.84
+    },
+    {
+      "date": "2025-01-14",
+      "prior_year_total_sales": 106990.7,
+      "total_sales": 81135.28
+    },
+    {
+      "date": "2025-01-15",
+      "prior_year_total_sales": 76088.44,
+      "total_sales": 86734.26
+    },
+    {
+      "date": "2025-01-16",
+      "prior_year_total_sales": 79680.53,
+      "total_sales": 90547.58
+    },
+    {
+      "date": "2025-01-17",
+      "prior_year_total_sales": 85339.91,
+      "total_sales": 101862.22
+    },
+    {
+      "date": "2025-01-18",
+      "prior_year_total_sales": 85571.84,
+      "total_sales": 109945.33
+    },
+    {
+      "date": "2025-01-19",
+      "prior_year_total_sales": 99100.34,
+      "total_sales": 106936.99
+    },
+    {
+      "date": "2025-01-20",
+      "prior_year_total_sales": 105017.53,
+      "total_sales": 73085.38
+    },
+    {
+      "date": "2025-01-21",
+      "prior_year_total_sales": 105680.7,
+      "total_sales": 79807.91
+    },
+    {
+      "date": "2025-01-22",
+      "prior_year_total_sales": 77721.57,
+      "total_sales": 83183.49
+    },
+    {
+      "date": "2025-01-23",
+      "prior_year_total_sales": 81779.6,
+      "total_sales": 86192.6
+    },
+    {
+      "date": "2025-01-24",
+      "prior_year_total_sales": 84388.7,
+      "total_sales": 100153.9
+    },
+    {
+      "date": "2025-01-25",
+      "prior_year_total_sales": 86985.28,
+      "total_sales": 105045.53
+    },
+    {
+      "date": "2025-01-26",
+      "prior_year_total_sales": 101249.8,
+      "total_sales": 105425.9
+    },
+    {
+      "date": "2025-01-27",
+      "prior_year_total_sales": 108052.51,
+      "total_sales": 76611.92
+    },
+    {
+      "date": "2025-01-28",
+      "prior_year_total_sales": 103148.23,
+      "total_sales": 83890.95
+    },
+    {
+      "date": "2025-01-29",
+      "prior_year_total_sales": 77810.19,
+      "total_sales": 88947.36
+    },
+    {
+      "date": "2025-01-30",
+      "prior_year_total_sales": 82089.41,
+      "total_sales": 91190.17
+    },
+    {
+      "date": "2025-01-31",
+      "prior_year_total_sales": 85912.4,
+      "total_sales": 102882.52
+    },
+    {
+      "date": "2025-02-01",
+      "prior_year_total_sales": 87647.63,
+      "total_sales": 106624.83
+    },
+    {
+      "date": "2025-02-02",
+      "prior_year_total_sales": 100345.79,
+      "total_sales": 107580.55
+    },
+    {
+      "date": "2025-02-03",
+      "prior_year_total_sales": 104153.7,
+      "total_sales": 80526.05
+    },
+    {
+      "date": "2025-02-04",
+      "prior_year_total_sales": 106058.49,
+      "total_sales": 85081.74
+    },
+    {
+      "date": "2025-02-05",
+      "prior_year_total_sales": 79425.96,
+      "total_sales": 87213.19
+    },
+    {
+      "date": "2025-02-06",
+      "prior_year_total_sales": 82128.71,
+      "total_sales": 88716.94
+    },
+    {
+      "date": "2025-02-07",
+      "prior_year_total_sales": 86013.55,
+      "total_sales": 101751.77
+    },
+    {
+      "date": "2025-02-08",
+      "prior_year_total_sales": 80360.88,
+      "total_sales": 109450.65
+    },
+    {
+      "date": "2025-02-09",
+      "prior_year_total_sales": 95340.55,
+      "total_sales": 111958.91
+    },
+    {
+      "date": "2025-02-10",
+      "prior_year_total_sales": 94979.07,
+      "total_sales": 79204.68
+    },
+    {
+      "date": "2025-02-11",
+      "prior_year_total_sales": 95593.9,
+      "total_sales": 81349.71
+    },
+    {
+      "date": "2025-02-12",
+      "prior_year_total_sales": 69800.73,
+      "total_sales": 83748.12
+    },
+    {
+      "date": "2025-02-13",
+      "prior_year_total_sales": 71756.25,
+      "total_sales": 86461.34
+    },
+    {
+      "date": "2025-02-14",
+      "prior_year_total_sales": 75872.39,
+      "total_sales": 97263.87
+    },
+    {
+      "date": "2025-02-15",
+      "prior_year_total_sales": 85723.75,
+      "total_sales": 99716.68
+    },
+    {
+      "date": "2025-02-16",
+      "prior_year_total_sales": 102034.59,
+      "total_sales": 101739.03
+    },
+    {
+      "date": "2025-02-17",
+      "prior_year_total_sales": 104821.25,
+      "total_sales": 73463.21
+    },
+    {
+      "date": "2025-02-18",
+      "prior_year_total_sales": 105950.87,
+      "total_sales": 78192.55
+    },
+    {
+      "date": "2025-02-19",
+      "prior_year_total_sales": 77261.61,
+      "total_sales": 84305.05
+    },
+    {
+      "date": "2025-02-20",
+      "prior_year_total_sales": 78686.86,
+      "total_sales": 87975.1
+    },
+    {
+      "date": "2025-02-21",
+      "prior_year_total_sales": 82699.63,
+      "total_sales": 103677.72
+    },
+    {
+      "date": "2025-02-22",
+      "prior_year_total_sales": 86098.2,
+      "total_sales": 107746.63
+    },
+    {
+      "date": "2025-02-23",
+      "prior_year_total_sales": 99925.11,
+      "total_sales": 106226.21
+    },
+    {
+      "date": "2025-02-24",
+      "prior_year_total_sales": 102300.4,
+      "total_sales": 76450.98
+    },
+    {
+      "date": "2025-02-25",
+      "prior_year_total_sales": 103999.1,
+      "total_sales": 79031.96
+    },
+    {
+      "date": "2025-02-26",
+      "prior_year_total_sales": 75799.92,
+      "total_sales": 83693.03
+    },
+    {
+      "date": "2025-02-27",
+      "prior_year_total_sales": 79516.32,
+      "total_sales": 87673.32
+    },
+    {
+      "date": "2025-02-28",
+      "prior_year_total_sales": 82061.5,
+      "total_sales": 102143.24
+    },
+    {
+      "date": "2025-03-01",
+      "prior_year_total_sales": 107138.37,
+      "total_sales": 113771.8
+    },
+    {
+      "date": "2025-03-02",
+      "prior_year_total_sales": 113161.04,
+      "total_sales": 110686.74
+    },
+    {
+      "date": "2025-03-03",
+      "prior_year_total_sales": 111853.68,
+      "total_sales": 82546.12
+    },
+    {
+      "date": "2025-03-04",
+      "prior_year_total_sales": 82307.27,
+      "total_sales": 83846.42
+    },
+    {
+      "date": "2025-03-05",
+      "prior_year_total_sales": 74969.7,
+      "total_sales": 90952.79
+    },
+    {
+      "date": "2025-03-06",
+      "prior_year_total_sales": 89714.19,
+      "total_sales": 92995.55
+    },
+    {
+      "date": "2025-03-07",
+      "prior_year_total_sales": 89031.63,
+      "total_sales": 107681.58
+    },
+    {
+      "date": "2025-03-08",
+      "prior_year_total_sales": 103637.55,
+      "total_sales": 109727.56
+    },
+    {
+      "date": "2025-03-09",
+      "prior_year_total_sales": 108005.86,
+      "total_sales": 108894.57
+    },
+    {
+      "date": "2025-03-10",
+      "prior_year_total_sales": 110675.3,
+      "total_sales": 81459.08
+    },
+    {
+      "date": "2025-03-11",
+      "prior_year_total_sales": 78000.61,
+      "total_sales": 83889.07
+    },
+    {
+      "date": "2025-03-12",
+      "prior_year_total_sales": 81646.54,
+      "total_sales": 86908.96
+    },
+    {
+      "date": "2025-03-13",
+      "prior_year_total_sales": 86348.02,
+      "total_sales": 83461.22
+    },
+    {
+      "date": "2025-03-14",
+      "prior_year_total_sales": 87891.91,
+      "total_sales": 94688.81
+    },
+    {
+      "date": "2025-03-15",
+      "prior_year_total_sales": 104887.18,
+      "total_sales": 101442.45
+    },
+    {
+      "date": "2025-03-16",
+      "prior_year_total_sales": 106784.4,
+      "total_sales": 102609.5
+    },
+    {
+      "date": "2025-03-17",
+      "prior_year_total_sales": 109102.72,
+      "total_sales": 77035.59
+    },
+    {
+      "date": "2025-03-18",
+      "prior_year_total_sales": 81483.83,
+      "total_sales": 81426.79
+    },
+    {
+      "date": "2025-03-19",
+      "prior_year_total_sales": 82516.63,
+      "total_sales": 83959.27
+    },
+    {
+      "date": "2025-03-20",
+      "prior_year_total_sales": 85137.26,
+      "total_sales": 93276.13
+    },
+    {
+      "date": "2025-03-21",
+      "prior_year_total_sales": 88232.65,
+      "total_sales": 106267.17
+    },
+    {
+      "date": "2025-03-22",
+      "prior_year_total_sales": 103394.53,
+      "total_sales": 113336.38
+    },
+    {
+      "date": "2025-03-23",
+      "prior_year_total_sales": 106165.51,
+      "total_sales": 113156.38
+    },
+    {
+      "date": "2025-03-24",
+      "prior_year_total_sales": 107058.63,
+      "total_sales": 81945.08
+    },
+    {
+      "date": "2025-03-25",
+      "prior_year_total_sales": 80292.92,
+      "total_sales": 86492.83
+    },
+    {
+      "date": "2025-03-26",
+      "prior_year_total_sales": 84517.71,
+      "total_sales": 90846.14
+    },
+    {
+      "date": "2025-03-27",
+      "prior_year_total_sales": 85977.42,
+      "total_sales": 91810.27
+    },
+    {
+      "date": "2025-03-28",
+      "prior_year_total_sales": 89991.76,
+      "total_sales": 106133.23
+    },
+    {
+      "date": "2025-03-29",
+      "prior_year_total_sales": 103362.66,
+      "total_sales": 109507.01
+    },
+    {
+      "date": "2025-03-30",
+      "prior_year_total_sales": 107224.57,
+      "total_sales": 110874.47
+    },
+    {
+      "date": "2025-03-31",
+      "prior_year_total_sales": 108401.58,
+      "total_sales": 80829.35
+    },
+    {
+      "date": "2025-04-01",
+      "prior_year_total_sales": 86398.12,
+      "total_sales": 86201.49
+    },
+    {
+      "date": "2025-04-02",
+      "prior_year_total_sales": 87200.92,
+      "total_sales": 96330.59
+    },
+    {
+      "date": "2025-04-03",
+      "prior_year_total_sales": 90815.94,
+      "total_sales": 94724.43
+    },
+    {
+      "date": "2025-04-04",
+      "prior_year_total_sales": 91432.63,
+      "total_sales": 112392.09
+    },
+    {
+      "date": "2025-04-05",
+      "prior_year_total_sales": 110704.41,
+      "total_sales": 116425.36
+    },
+    {
+      "date": "2025-04-06",
+      "prior_year_total_sales": 113945.12,
+      "total_sales": 115451.91
+    },
+    {
+      "date": "2025-04-07",
+      "prior_year_total_sales": 114928.85,
+      "total_sales": 84266.87
+    },
+    {
+      "date": "2025-04-08",
+      "prior_year_total_sales": 84132.45,
+      "total_sales": 89864.08
+    },
+    {
+      "date": "2025-04-09",
+      "prior_year_total_sales": 88999.46,
+      "total_sales": 93588.51
+    },
+    {
+      "date": "2025-04-10",
+      "prior_year_total_sales": 92346.23,
+      "total_sales": 94794.6
+    },
+    {
+      "date": "2025-04-11",
+      "prior_year_total_sales": 94574.04,
+      "total_sales": 108581.64
+    },
+    {
+      "date": "2025-04-12",
+      "prior_year_total_sales": 109883.62,
+      "total_sales": 113370.33
+    },
+    {
+      "date": "2025-04-13",
+      "prior_year_total_sales": 110574.53,
+      "total_sales": 112793.52
+    },
+    {
+      "date": "2025-04-14",
+      "prior_year_total_sales": 116173.51,
+      "total_sales": 81898.9
+    },
+    {
+      "date": "2025-04-15",
+      "prior_year_total_sales": 78766.37,
+      "total_sales": 82624.52
+    },
+    {
+      "date": "2025-04-16",
+      "prior_year_total_sales": 83401.72,
+      "total_sales": 91781.28
+    },
+    {
+      "date": "2025-04-17",
+      "prior_year_total_sales": 88994.69,
+      "total_sales": 93191.3
+    },
+    {
+      "date": "2025-04-18",
+      "prior_year_total_sales": 93855.78,
+      "total_sales": 105504.88
+    },
+    {
+      "date": "2025-04-19",
+      "prior_year_total_sales": 107566.24,
+      "total_sales": 115884.57
+    },
+    {
+      "date": "2025-04-20",
+      "prior_year_total_sales": 115626.23,
+      "total_sales": 112814.16
+    },
+    {
+      "date": "2025-04-21",
+      "prior_year_total_sales": 110952.25,
+      "total_sales": 81153.94
+    },
+    {
+      "date": "2025-04-22",
+      "prior_year_total_sales": 82724.26,
+      "total_sales": 83019.12
+    },
+    {
+      "date": "2025-04-23",
+      "prior_year_total_sales": 85691.72,
+      "total_sales": 87124.82
+    },
+    {
+      "date": "2025-04-24",
+      "prior_year_total_sales": 90862.06,
+      "total_sales": 90197.11
+    },
+    {
+      "date": "2025-04-25",
+      "prior_year_total_sales": 91325.1,
+      "total_sales": 103174.41
+    },
+    {
+      "date": "2025-04-26",
+      "prior_year_total_sales": 105076.66,
+      "total_sales": 111384.15
+    },
+    {
+      "date": "2025-04-27",
+      "prior_year_total_sales": 112947.19,
+      "total_sales": 111123.29
+    },
+    {
+      "date": "2025-04-28",
+      "prior_year_total_sales": 112683.33,
+      "total_sales": 84680.87
+    },
+    {
+      "date": "2025-04-29",
+      "prior_year_total_sales": 84187.9,
+      "total_sales": 88018.95
+    },
+    {
+      "date": "2025-04-30",
+      "prior_year_total_sales": 86213.31,
+      "total_sales": 93058.14
+    },
+    {
+      "date": "2025-05-01",
+      "prior_year_total_sales": 95197.33,
+      "total_sales": 98832.94
+    },
+    {
+      "date": "2025-05-02",
+      "prior_year_total_sales": 93841.46,
+      "total_sales": 111458.25
+    },
+    {
+      "date": "2025-05-03",
+      "prior_year_total_sales": 108814.84,
+      "total_sales": 116138.57
+    },
+    {
+      "date": "2025-05-04",
+      "prior_year_total_sales": 114143.36,
+      "total_sales": 116066.07
+    },
+    {
+      "date": "2025-05-05",
+      "prior_year_total_sales": 118478.84,
+      "total_sales": 85560.3
+    },
+    {
+      "date": "2025-05-06",
+      "prior_year_total_sales": 85936.9,
+      "total_sales": 92441.01
+    },
+    {
+      "date": "2025-05-07",
+      "prior_year_total_sales": 86711.62,
+      "total_sales": 96534.84
+    },
+    {
+      "date": "2025-05-08",
+      "prior_year_total_sales": 90649.0,
+      "total_sales": 100107.32
+    },
+    {
+      "date": "2025-05-09",
+      "prior_year_total_sales": 92586.06,
+      "total_sales": 115550.44
+    },
+    {
+      "date": "2025-05-10",
+      "prior_year_total_sales": 109259.43,
+      "total_sales": 114618.28
+    },
+    {
+      "date": "2025-05-11",
+      "prior_year_total_sales": 114155.37,
+      "total_sales": 114244.07
+    },
+    {
+      "date": "2025-05-12",
+      "prior_year_total_sales": 117950.31,
+      "total_sales": 86624.24
+    },
+    {
+      "date": "2025-05-13",
+      "prior_year_total_sales": 83375.84,
+      "total_sales": 79826.51
+    },
+    {
+      "date": "2025-05-14",
+      "prior_year_total_sales": 87174.12,
+      "total_sales": 91601.24
+    },
+    {
+      "date": "2025-05-15",
+      "prior_year_total_sales": 90879.62,
+      "total_sales": 95563.56
+    },
+    {
+      "date": "2025-05-16",
+      "prior_year_total_sales": 94345.33,
+      "total_sales": 109241.98
+    },
+    {
+      "date": "2025-05-17",
+      "prior_year_total_sales": 105104.78,
+      "total_sales": 116759.54
+    },
+    {
+      "date": "2025-05-18",
+      "prior_year_total_sales": 113677.87,
+      "total_sales": 118116.67
+    },
+    {
+      "date": "2025-05-19",
+      "prior_year_total_sales": 112499.85,
+      "total_sales": 86671.7
+    },
+    {
+      "date": "2025-05-20",
+      "prior_year_total_sales": 82480.75,
+      "total_sales": 91878.74
+    },
+    {
+      "date": "2025-05-21",
+      "prior_year_total_sales": 84971.57,
+      "total_sales": 93951.28
+    },
+    {
+      "date": "2025-05-22",
+      "prior_year_total_sales": 87958.05,
+      "total_sales": 97271.44
+    },
+    {
+      "date": "2025-05-23",
+      "prior_year_total_sales": 91950.21,
+      "total_sales": 109913.07
+    },
+    {
+      "date": "2025-05-24",
+      "prior_year_total_sales": 107288.6,
+      "total_sales": 117810.64
+    },
+    {
+      "date": "2025-05-25",
+      "prior_year_total_sales": 113202.21,
+      "total_sales": 118031.56
+    },
+    {
+      "date": "2025-05-26",
+      "prior_year_total_sales": 115461.43,
+      "total_sales": 87147.62
+    },
+    {
+      "date": "2025-05-27",
+      "prior_year_total_sales": 84092.51,
+      "total_sales": 88696.45
+    },
+    {
+      "date": "2025-05-28",
+      "prior_year_total_sales": 88970.2,
+      "total_sales": 91299.7
+    },
+    {
+      "date": "2025-05-29",
+      "prior_year_total_sales": 93968.32,
+      "total_sales": 96202.79
+    },
+    {
+      "date": "2025-05-30",
+      "prior_year_total_sales": 95581.52,
+      "total_sales": 109040.14
+    },
+    {
+      "date": "2025-05-31",
+      "prior_year_total_sales": 104574.84,
+      "total_sales": 115628.71
+    },
+    {
+      "date": "2025-06-01",
+      "prior_year_total_sales": 119788.18,
+      "total_sales": 124413.05
+    },
+    {
+      "date": "2025-06-02",
+      "prior_year_total_sales": 116036.93,
+      "total_sales": 88603.14
+    },
+    {
+      "date": "2025-06-03",
+      "prior_year_total_sales": 87031.91,
+      "total_sales": 93551.66
+    },
+    {
+      "date": "2025-06-04",
+      "prior_year_total_sales": 89774.09,
+      "total_sales": 95173.03
+    },
+    {
+      "date": "2025-06-05",
+      "prior_year_total_sales": 91006.23,
+      "total_sales": 97043.85
+    },
+    {
+      "date": "2025-06-06",
+      "prior_year_total_sales": 93568.41,
+      "total_sales": 117110.93
+    },
+    {
+      "date": "2025-06-07",
+      "prior_year_total_sales": 108639.11,
+      "total_sales": 118763.84
+    },
+    {
+      "date": "2025-06-08",
+      "prior_year_total_sales": 110370.31,
+      "total_sales": 119787.1
+    },
+    {
+      "date": "2025-06-09",
+      "prior_year_total_sales": 110335.6,
+      "total_sales": 88790.98
+    },
+    {
+      "date": "2025-06-10",
+      "prior_year_total_sales": 82787.2,
+      "total_sales": 89239.93
+    },
+    {
+      "date": "2025-06-11",
+      "prior_year_total_sales": 82924.5,
+      "total_sales": 90148.14
+    },
+    {
+      "date": "2025-06-12",
+      "prior_year_total_sales": 88807.05,
+      "total_sales": 94494.34
+    },
+    {
+      "date": "2025-06-13",
+      "prior_year_total_sales": 92870.52,
+      "total_sales": 108016.05
+    },
+    {
+      "date": "2025-06-14",
+      "prior_year_total_sales": 105680.14,
+      "total_sales": 113275.44
+    },
+    {
+      "date": "2025-06-15",
+      "prior_year_total_sales": 110183.43,
+      "total_sales": 115124.24
+    },
+    {
+      "date": "2025-06-16",
+      "prior_year_total_sales": 110989.12,
+      "total_sales": 86558.75
+    },
+    {
+      "date": "2025-06-17",
+      "prior_year_total_sales": 84738.43,
+      "total_sales": 86735.95
+    },
+    {
+      "date": "2025-06-18",
+      "prior_year_total_sales": 87586.11,
+      "total_sales": 92289.25
+    },
+    {
+      "date": "2025-06-19",
+      "prior_year_total_sales": 89971.3,
+      "total_sales": 94347.38
+    },
+    {
+      "date": "2025-06-20",
+      "prior_year_total_sales": 92565.05,
+      "total_sales": 110112.28
+    },
+    {
+      "date": "2025-06-21",
+      "prior_year_total_sales": 110391.56,
+      "total_sales": 114038.49
+    },
+    {
+      "date": "2025-06-22",
+      "prior_year_total_sales": 114391.63,
+      "total_sales": 113807.36
+    },
+    {
+      "date": "2025-06-23",
+      "prior_year_total_sales": 114259.11,
+      "total_sales": 85626.6
+    },
+    {
+      "date": "2025-06-24",
+      "prior_year_total_sales": 85748.68,
+      "total_sales": 90541.46
+    },
+    {
+      "date": "2025-06-25",
+      "prior_year_total_sales": 87071.96,
+      "total_sales": 94046.7
+    },
+    {
+      "date": "2025-06-26",
+      "prior_year_total_sales": 91470.89,
+      "total_sales": 98350.66
+    },
+    {
+      "date": "2025-06-27",
+      "prior_year_total_sales": 93990.2,
+      "total_sales": 110743.96
+    },
+    {
+      "date": "2025-06-28",
+      "prior_year_total_sales": 110613.26,
+      "total_sales": 120551.99
+    },
+    {
+      "date": "2025-06-29",
+      "prior_year_total_sales": 116171.96,
+      "total_sales": 120157.9
+    },
+    {
+      "date": "2025-06-30",
+      "prior_year_total_sales": 114766.91,
+      "total_sales": 88285.48
+    },
+    {
+      "date": "2025-07-01",
+      "prior_year_total_sales": 83943.79,
+      "total_sales": 92931.69
+    },
+    {
+      "date": "2025-07-02",
+      "prior_year_total_sales": 89157.91,
+      "total_sales": 99263.37
+    },
+    {
+      "date": "2025-07-03",
+      "prior_year_total_sales": 90999.14,
+      "total_sales": 101834.45
+    },
+    {
+      "date": "2025-07-04",
+      "prior_year_total_sales": 93007.22,
+      "total_sales": 117538.14
+    },
+    {
+      "date": "2025-07-05",
+      "prior_year_total_sales": 110702.24,
+      "total_sales": 121026.64
+    },
+    {
+      "date": "2025-07-06",
+      "prior_year_total_sales": 109668.79,
+      "total_sales": 123194.05
+    },
+    {
+      "date": "2025-07-07",
+      "prior_year_total_sales": 114649.84,
+      "total_sales": 88931.8
+    },
+    {
+      "date": "2025-07-08",
+      "prior_year_total_sales": 83655.62,
+      "total_sales": 92423.16
+    },
+    {
+      "date": "2025-07-09",
+      "prior_year_total_sales": 88764.21,
+      "total_sales": 97521.02
+    },
+    {
+      "date": "2025-07-10",
+      "prior_year_total_sales": 92544.54,
+      "total_sales": 99569.74
+    },
+    {
+      "date": "2025-07-11",
+      "prior_year_total_sales": 95440.74,
+      "total_sales": 113597.01
+    },
+    {
+      "date": "2025-07-12",
+      "prior_year_total_sales": 107886.05,
+      "total_sales": 116660.64
+    },
+    {
+      "date": "2025-07-13",
+      "prior_year_total_sales": 115534.4,
+      "total_sales": 119091.91
+    },
+    {
+      "date": "2025-07-14",
+      "prior_year_total_sales": 114867.76,
+      "total_sales": 86194.97
+    },
+    {
+      "date": "2025-07-15",
+      "prior_year_total_sales": 84734.31,
+      "total_sales": 89858.63
+    },
+    {
+      "date": "2025-07-16",
+      "prior_year_total_sales": 88310.86,
+      "total_sales": 94426.61
+    },
+    {
+      "date": "2025-07-17",
+      "prior_year_total_sales": 90651.62,
+      "total_sales": 98780.52
+    },
+    {
+      "date": "2025-07-18",
+      "prior_year_total_sales": 94775.95,
+      "total_sales": 108422.98
+    },
+    {
+      "date": "2025-07-19",
+      "prior_year_total_sales": 109615.83,
+      "total_sales": 116418.08
+    },
+    {
+      "date": "2025-07-20",
+      "prior_year_total_sales": 112836.11,
+      "total_sales": 113762.32
+    },
+    {
+      "date": "2025-07-21",
+      "prior_year_total_sales": 112645.71,
+      "total_sales": 84837.75
+    },
+    {
+      "date": "2025-07-22",
+      "prior_year_total_sales": 85568.74,
+      "total_sales": 89153.8
+    },
+    {
+      "date": "2025-07-23",
+      "prior_year_total_sales": 86847.12,
+      "total_sales": 91604.01
+    },
+    {
+      "date": "2025-07-24",
+      "prior_year_total_sales": 88088.59,
+      "total_sales": 94499.72
+    },
+    {
+      "date": "2025-07-25",
+      "prior_year_total_sales": 95958.9,
+      "total_sales": 107783.61
+    },
+    {
+      "date": "2025-07-26",
+      "prior_year_total_sales": 111261.09,
+      "total_sales": 113307.22
+    },
+    {
+      "date": "2025-07-27",
+      "prior_year_total_sales": 116052.59,
+      "total_sales": 116422.75
+    },
+    {
+      "date": "2025-07-28",
+      "prior_year_total_sales": 114041.22,
+      "total_sales": 88502.0
+    },
+    {
+      "date": "2025-07-29",
+      "prior_year_total_sales": 83872.97,
+      "total_sales": 93212.4
+    },
+    {
+      "date": "2025-07-30",
+      "prior_year_total_sales": 85895.92,
+      "total_sales": 93361.92
+    },
+    {
+      "date": "2025-07-31",
+      "prior_year_total_sales": 91097.49,
+      "total_sales": 96732.57
+    },
+    {
+      "date": "2025-08-01",
+      "prior_year_total_sales": 95243.94,
+      "total_sales": 114170.58
+    },
+    {
+      "date": "2025-08-02",
+      "prior_year_total_sales": 112757.12,
+      "total_sales": 121803.16
+    },
+    {
+      "date": "2025-08-03",
+      "prior_year_total_sales": 113090.91,
+      "total_sales": 118931.7
+    },
+    {
+      "date": "2025-08-04",
+      "prior_year_total_sales": 111976.39,
+      "total_sales": 88865.22
+    },
+    {
+      "date": "2025-08-05",
+      "prior_year_total_sales": 78930.39,
+      "total_sales": 91413.41
+    },
+    {
+      "date": "2025-08-06",
+      "prior_year_total_sales": 88307.48,
+      "total_sales": 93135.78
+    },
+    {
+      "date": "2025-08-07",
+      "prior_year_total_sales": 90265.48,
+      "total_sales": 94995.68
+    },
+    {
+      "date": "2025-08-08",
+      "prior_year_total_sales": 91032.76,
+      "total_sales": 109787.2
+    },
+    {
+      "date": "2025-08-09",
+      "prior_year_total_sales": 105932.02,
+      "total_sales": 115591.27
+    },
+    {
+      "date": "2025-08-10",
+      "prior_year_total_sales": 113023.87,
+      "total_sales": 115251.1
+    },
+    {
+      "date": "2025-08-11",
+      "prior_year_total_sales": 113407.27,
+      "total_sales": 87487.08
+    },
+    {
+      "date": "2025-08-12",
+      "prior_year_total_sales": 83348.91,
+      "total_sales": 93096.96
+    },
+    {
+      "date": "2025-08-13",
+      "prior_year_total_sales": 84717.01,
+      "total_sales": 92987.96
+    },
+    {
+      "date": "2025-08-14",
+      "prior_year_total_sales": 89341.21,
+      "total_sales": 97373.43
+    },
+    {
+      "date": "2025-08-15",
+      "prior_year_total_sales": 95207.3,
+      "total_sales": 114270.85
+    },
+    {
+      "date": "2025-08-16",
+      "prior_year_total_sales": 109031.44,
+      "total_sales": 117712.68
+    },
+    {
+      "date": "2025-08-17",
+      "prior_year_total_sales": 116867.28,
+      "total_sales": 117523.87
+    },
+    {
+      "date": "2025-08-18",
+      "prior_year_total_sales": 114526.81,
+      "total_sales": 89916.69
+    },
+    {
+      "date": "2025-08-19",
+      "prior_year_total_sales": 85469.64,
+      "total_sales": 91489.4
+    },
+    {
+      "date": "2025-08-20",
+      "prior_year_total_sales": 85246.11,
+      "total_sales": 97053.58
+    },
+    {
+      "date": "2025-08-21",
+      "prior_year_total_sales": 92170.74,
+      "total_sales": 95362.88
+    },
+    {
+      "date": "2025-08-22",
+      "prior_year_total_sales": 94008.15,
+      "total_sales": 110340.48
+    },
+    {
+      "date": "2025-08-23",
+      "prior_year_total_sales": 108004.55,
+      "total_sales": 114513.1
+    },
+    {
+      "date": "2025-08-24",
+      "prior_year_total_sales": 114490.7,
+      "total_sales": 117759.71
+    },
+    {
+      "date": "2025-08-25",
+      "prior_year_total_sales": 117023.84,
+      "total_sales": 84847.95
+    },
+    {
+      "date": "2025-08-26",
+      "prior_year_total_sales": 84957.39,
+      "total_sales": 86410.96
+    },
+    {
+      "date": "2025-08-27",
+      "prior_year_total_sales": 87287.28,
+      "total_sales": 94266.28
+    },
+    {
+      "date": "2025-08-28",
+      "prior_year_total_sales": 90858.65,
+      "total_sales": 95050.66
+    },
+    {
+      "date": "2025-08-29",
+      "prior_year_total_sales": 96473.23,
+      "total_sales": 112837.82
+    },
+    {
+      "date": "2025-08-30",
+      "prior_year_total_sales": 108580.34,
+      "total_sales": 119418.6
+    },
+    {
+      "date": "2025-08-31",
+      "prior_year_total_sales": 112670.37,
+      "total_sales": 119675.58
+    },
+    {
+      "date": "2025-09-01",
+      "prior_year_total_sales": 115179.98,
+      "total_sales": 85080.93
+    },
+    {
+      "date": "2025-09-02",
+      "prior_year_total_sales": 87344.97,
+      "total_sales": 88392.83
+    },
+    {
+      "date": "2025-09-03",
+      "prior_year_total_sales": 88468.88,
+      "total_sales": 93657.43
+    },
+    {
+      "date": "2025-09-04",
+      "prior_year_total_sales": 92831.64,
+      "total_sales": 96230.37
+    },
+    {
+      "date": "2025-09-05",
+      "prior_year_total_sales": 95340.19,
+      "total_sales": 108947.01
+    },
+    {
+      "date": "2025-09-06",
+      "prior_year_total_sales": 107944.67,
+      "total_sales": 116080.31
+    },
+    {
+      "date": "2025-09-07",
+      "prior_year_total_sales": 113990.03,
+      "total_sales": 118311.6
+    },
+    {
+      "date": "2025-09-08",
+      "prior_year_total_sales": 115050.56,
+      "total_sales": 80572.12
+    },
+    {
+      "date": "2025-09-09",
+      "prior_year_total_sales": 81704.4,
+      "total_sales": 82794.78
+    },
+    {
+      "date": "2025-09-10",
+      "prior_year_total_sales": 85191.37,
+      "total_sales": 90857.18
+    },
+    {
+      "date": "2025-09-11",
+      "prior_year_total_sales": 89872.93,
+      "total_sales": 95801.3
+    },
+    {
+      "date": "2025-09-12",
+      "prior_year_total_sales": 92009.02,
+      "total_sales": 112884.28
+    },
+    {
+      "date": "2025-09-13",
+      "prior_year_total_sales": 107569.16,
+      "total_sales": 117725.81
+    },
+    {
+      "date": "2025-09-14",
+      "prior_year_total_sales": 115286.02,
+      "total_sales": 116749.83
+    },
+    {
+      "date": "2025-09-15",
+      "prior_year_total_sales": 117585.03,
+      "total_sales": 88944.02
+    },
+    {
+      "date": "2025-09-16",
+      "prior_year_total_sales": 83684.1,
+      "total_sales": 88993.47
+    },
+    {
+      "date": "2025-09-17",
+      "prior_year_total_sales": 87764.41,
+      "total_sales": 94092.27
+    },
+    {
+      "date": "2025-09-18",
+      "prior_year_total_sales": 90866.13,
+      "total_sales": 97909.55
+    },
+    {
+      "date": "2025-09-19",
+      "prior_year_total_sales": 96236.17,
+      "total_sales": 113730.51
+    },
+    {
+      "date": "2025-09-20",
+      "prior_year_total_sales": 109598.29,
+      "total_sales": 115787.23
+    },
+    {
+      "date": "2025-09-21",
+      "prior_year_total_sales": 116227.13,
+      "total_sales": 119642.43
+    },
+    {
+      "date": "2025-09-22",
+      "prior_year_total_sales": 118283.11,
+      "total_sales": 86752.62
+    },
+    {
+      "date": "2025-09-23",
+      "prior_year_total_sales": 87908.11,
+      "total_sales": 90631.66
+    },
+    {
+      "date": "2025-09-24",
+      "prior_year_total_sales": 89051.44,
+      "total_sales": 95380.19
+    },
+    {
+      "date": "2025-09-25",
+      "prior_year_total_sales": 91881.2,
+      "total_sales": 99491.42
+    },
+    {
+      "date": "2025-09-26",
+      "prior_year_total_sales": 97486.55,
+      "total_sales": 112147.16
+    },
+    {
+      "date": "2025-09-27",
+      "prior_year_total_sales": 108855.89,
+      "total_sales": 118364.31
+    },
+    {
+      "date": "2025-09-28",
+      "prior_year_total_sales": 116987.96,
+      "total_sales": 118572.44
+    },
+    {
+      "date": "2025-09-29",
+      "prior_year_total_sales": 113831.74,
+      "total_sales": 89431.25
+    },
+    {
+      "date": "2025-09-30",
+      "prior_year_total_sales": 84685.39,
+      "total_sales": 89751.32
+    },
+    {
+      "date": "2025-10-01",
+      "prior_year_total_sales": 88658.83,
+      "total_sales": 96371.99
+    },
+    {
+      "date": "2025-10-02",
+      "prior_year_total_sales": 90460.29,
+      "total_sales": 96883.28
+    },
+    {
+      "date": "2025-10-03",
+      "prior_year_total_sales": 97626.44,
+      "total_sales": 112708.3
+    },
+    {
+      "date": "2025-10-04",
+      "prior_year_total_sales": 110912.16,
+      "total_sales": 119869.8
+    },
+    {
+      "date": "2025-10-05",
+      "prior_year_total_sales": 116210.13,
+      "total_sales": 119293.18
+    },
+    {
+      "date": "2025-10-06",
+      "prior_year_total_sales": 118041.17,
+      "total_sales": 85472.05
+    },
+    {
+      "date": "2025-10-07",
+      "prior_year_total_sales": 80665.89,
+      "total_sales": 90083.31
+    },
+    {
+      "date": "2025-10-08",
+      "prior_year_total_sales": 81069.32,
+      "total_sales": 97399.06
+    },
+    {
+      "date": "2025-10-09",
+      "prior_year_total_sales": 85683.52,
+      "total_sales": 99702.55
+    },
+    {
+      "date": "2025-10-10",
+      "prior_year_total_sales": 87073.74,
+      "total_sales": 112051.95
+    },
+    {
+      "date": "2025-10-11",
+      "prior_year_total_sales": 103902.15,
+      "total_sales": 116260.23
+    },
+    {
+      "date": "2025-10-12",
+      "prior_year_total_sales": 109794.53,
+      "total_sales": 115935.11
+    },
+    {
+      "date": "2025-10-13",
+      "prior_year_total_sales": 111407.33,
+      "total_sales": 82922.34
+    },
+    {
+      "date": "2025-10-14",
+      "prior_year_total_sales": 83876.02,
+      "total_sales": 89664.53
+    },
+    {
+      "date": "2025-10-15",
+      "prior_year_total_sales": 83220.58,
+      "total_sales": 92146.92
+    },
+    {
+      "date": "2025-10-16",
+      "prior_year_total_sales": 86704.28,
+      "total_sales": 96815.56
+    },
+    {
+      "date": "2025-10-17",
+      "prior_year_total_sales": 90265.76,
+      "total_sales": 111686.22
+    },
+    {
+      "date": "2025-10-18",
+      "prior_year_total_sales": 107877.02,
+      "total_sales": 117864.98
+    },
+    {
+      "date": "2025-10-19",
+      "prior_year_total_sales": 111029.59,
+      "total_sales": 115538.41
+    },
+    {
+      "date": "2025-10-20",
+      "prior_year_total_sales": 111168.63,
+      "total_sales": 84067.44
+    },
+    {
+      "date": "2025-10-21",
+      "prior_year_total_sales": 80184.25,
+      "total_sales": 89111.37
+    },
+    {
+      "date": "2025-10-22",
+      "prior_year_total_sales": 84161.15,
+      "total_sales": 91133.81
+    },
+    {
+      "date": "2025-10-23",
+      "prior_year_total_sales": 91806.62,
+      "total_sales": 95754.42
+    },
+    {
+      "date": "2025-10-24",
+      "prior_year_total_sales": 92955.5,
+      "total_sales": 110880.14
+    },
+    {
+      "date": "2025-10-25",
+      "prior_year_total_sales": 103245.18,
+      "total_sales": 113944.19
+    },
+    {
+      "date": "2025-10-26",
+      "prior_year_total_sales": 114812.05,
+      "total_sales": 117424.56
+    },
+    {
+      "date": "2025-10-27",
+      "prior_year_total_sales": 113327.74,
+      "total_sales": 86105.86
+    },
+    {
+      "date": "2025-10-28",
+      "prior_year_total_sales": 82692.64,
+      "total_sales": 88464.77
+    },
+    {
+      "date": "2025-10-29",
+      "prior_year_total_sales": 88174.88,
+      "total_sales": 92150.17
+    },
+    {
+      "date": "2025-10-30",
+      "prior_year_total_sales": 93308.54,
+      "total_sales": 95302.53
+    },
+    {
+      "date": "2025-10-31",
+      "prior_year_total_sales": 95310.43,
+      "total_sales": 110308.45
+    },
+    {
+      "date": "2025-11-01",
+      "prior_year_total_sales": 115090.96,
+      "total_sales": 122578.35
+    },
+    {
+      "date": "2025-11-02",
+      "prior_year_total_sales": 123154.19,
+      "total_sales": 126660.39
+    },
+    {
+      "date": "2025-11-03",
+      "prior_year_total_sales": 125150.05,
+      "total_sales": 92966.6
+    },
+    {
+      "date": "2025-11-04",
+      "prior_year_total_sales": 91574.57,
+      "total_sales": 96543.8
+    },
+    {
+      "date": "2025-11-05",
+      "prior_year_total_sales": 94499.15,
+      "total_sales": 100806.73
+    },
+    {
+      "date": "2025-11-06",
+      "prior_year_total_sales": 97996.55,
+      "total_sales": 101408.45
+    },
+    {
+      "date": "2025-11-07",
+      "prior_year_total_sales": 99562.86,
+      "total_sales": 123190.62
+    },
+    {
+      "date": "2025-11-08",
+      "prior_year_total_sales": 104265.07,
+      "total_sales": 128423.78
+    },
+    {
+      "date": "2025-11-09",
+      "prior_year_total_sales": 104580.27,
+      "total_sales": 126939.39
+    },
+    {
+      "date": "2025-11-10",
+      "prior_year_total_sales": 109091.62,
+      "total_sales": 93661.34
+    },
+    {
+      "date": "2025-11-11",
+      "prior_year_total_sales": 78702.72,
+      "total_sales": 95808.48
+    },
+    {
+      "date": "2025-11-12",
+      "prior_year_total_sales": 80820.85,
+      "total_sales": 101500.81
+    },
+    {
+      "date": "2025-11-13",
+      "prior_year_total_sales": 93179.17,
+      "total_sales": 99075.37
+    },
+    {
+      "date": "2025-11-14",
+      "prior_year_total_sales": 95326.24,
+      "total_sales": 119693.7
+    },
+    {
+      "date": "2025-11-15",
+      "prior_year_total_sales": 111481.21,
+      "total_sales": 124135.71
+    },
+    {
+      "date": "2025-11-16",
+      "prior_year_total_sales": 121258.24,
+      "total_sales": 117601.56
+    },
+    {
+      "date": "2025-11-17",
+      "prior_year_total_sales": 115554.33,
+      "total_sales": 91232.85
+    },
+    {
+      "date": "2025-11-18",
+      "prior_year_total_sales": 86492.41,
+      "total_sales": 92835.76
+    },
+    {
+      "date": "2025-11-19",
+      "prior_year_total_sales": 90275.99,
+      "total_sales": 95046.55
+    },
+    {
+      "date": "2025-11-20",
+      "prior_year_total_sales": 91652.79,
+      "total_sales": 99414.86
+    },
+    {
+      "date": "2025-11-21",
+      "prior_year_total_sales": 94145.42,
+      "total_sales": 116572.86
+    },
+    {
+      "date": "2025-11-22",
+      "prior_year_total_sales": 111651.56,
+      "total_sales": 115142.32
+    },
+    {
+      "date": "2025-11-23",
+      "prior_year_total_sales": 115762.33,
+      "total_sales": 121648.33
+    },
+    {
+      "date": "2025-11-24",
+      "prior_year_total_sales": 112616.65,
+      "total_sales": 93464.98
+    },
+    {
+      "date": "2025-11-25",
+      "prior_year_total_sales": 85140.36,
+      "total_sales": 91774.2
+    },
+    {
+      "date": "2025-11-26",
+      "prior_year_total_sales": 90530.51,
+      "total_sales": 96160.67
+    },
+    {
+      "date": "2025-11-27",
+      "prior_year_total_sales": 91758.07,
+      "total_sales": 100094.7
+    },
+    {
+      "date": "2025-11-28",
+      "prior_year_total_sales": 94404.73,
+      "total_sales": 119755.53
+    },
+    {
+      "date": "2025-11-29",
+      "prior_year_total_sales": 113790.9,
+      "total_sales": 124056.03
+    },
+    {
+      "date": "2025-11-30",
+      "prior_year_total_sales": 119538.31,
+      "total_sales": 121143.35
+    },
+    {
+      "date": "2025-12-01",
+      "prior_year_total_sales": 128887.55,
+      "total_sales": 99980.95
+    },
+    {
+      "date": "2025-12-02",
+      "prior_year_total_sales": 96914.6,
+      "total_sales": 103585.8
+    },
+    {
+      "date": "2025-12-03",
+      "prior_year_total_sales": 97451.35,
+      "total_sales": 106664.79
+    },
+    {
+      "date": "2025-12-04",
+      "prior_year_total_sales": 103411.07,
+      "total_sales": 110310.8
+    },
+    {
+      "date": "2025-12-05",
+      "prior_year_total_sales": 107071.32,
+      "total_sales": 129177.01
+    },
+    {
+      "date": "2025-12-06",
+      "prior_year_total_sales": 121388.26,
+      "total_sales": 134108.67
+    },
+    {
+      "date": "2025-12-07",
+      "prior_year_total_sales": 122398.9,
+      "total_sales": 130640.05
+    },
+    {
+      "date": "2025-12-08",
+      "prior_year_total_sales": 131062.33,
+      "total_sales": 96386.88
+    },
+    {
+      "date": "2025-12-09",
+      "prior_year_total_sales": 95027.92,
+      "total_sales": 99859.38
+    },
+    {
+      "date": "2025-12-10",
+      "prior_year_total_sales": 98168.01,
+      "total_sales": 104316.16
+    },
+    {
+      "date": "2025-12-11",
+      "prior_year_total_sales": 102944.58,
+      "total_sales": 106734.14
+    },
+    {
+      "date": "2025-12-12",
+      "prior_year_total_sales": 104923.07,
+      "total_sales": 126027.57
+    },
+    {
+      "date": "2025-12-13",
+      "prior_year_total_sales": 123573.22,
+      "total_sales": 129792.39
+    },
+    {
+      "date": "2025-12-14",
+      "prior_year_total_sales": 129334.27,
+      "total_sales": 131236.31
+    },
+    {
+      "date": "2025-12-15",
+      "prior_year_total_sales": 127667.03,
+      "total_sales": 96472.31
+    },
+    {
+      "date": "2025-12-16",
+      "prior_year_total_sales": 95573.28,
+      "total_sales": 97775.03
+    },
+    {
+      "date": "2025-12-17",
+      "prior_year_total_sales": 97671.72,
+      "total_sales": 104310.17
+    },
+    {
+      "date": "2025-12-18",
+      "prior_year_total_sales": 101575.67,
+      "total_sales": 106970.08
+    },
+    {
+      "date": "2025-12-19",
+      "prior_year_total_sales": 108939.96,
+      "total_sales": 124046.96
+    },
+    {
+      "date": "2025-12-20",
+      "prior_year_total_sales": 125351.81,
+      "total_sales": 131902.99
+    },
+    {
+      "date": "2025-12-21",
+      "prior_year_total_sales": 128161.57,
+      "total_sales": 132918.71
+    },
+    {
+      "date": "2025-12-22",
+      "prior_year_total_sales": 128197.88,
+      "total_sales": 96732.31
+    },
+    {
+      "date": "2025-12-23",
+      "prior_year_total_sales": 93469.18,
+      "total_sales": 100515.25
+    },
+    {
+      "date": "2025-12-24",
+      "prior_year_total_sales": 92195.21,
+      "total_sales": 104396.16
+    },
+    {
+      "date": "2025-12-25",
+      "prior_year_total_sales": 104186.86,
+      "total_sales": 107027.88
+    },
+    {
+      "date": "2025-12-26",
+      "prior_year_total_sales": 108256.02,
+      "total_sales": 123506.36
+    },
+    {
+      "date": "2025-12-27",
+      "prior_year_total_sales": 125824.47,
+      "total_sales": 131213.88
+    },
+    {
+      "date": "2025-12-28",
+      "prior_year_total_sales": 129782.86,
+      "total_sales": 127007.85
+    },
+    {
+      "date": "2025-12-29",
+      "prior_year_total_sales": 135317.35,
+      "total_sales": 93673.28
+    },
+    {
+      "date": "2025-12-30",
+      "prior_year_total_sales": 97219.52,
+      "total_sales": 99355.1
+    },
+    {
+      "date": "2025-12-31",
+      "prior_year_total_sales": 100965.03,
+      "total_sales": 103511.34
+    }
+  ]
+}

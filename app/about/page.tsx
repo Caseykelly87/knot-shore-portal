@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { describeChain, SNAPSHOT_CHAIN } from "@/lib/about/chain";
 
 export const metadata = {
   title: "About: Knot Shore Portal",
@@ -143,9 +144,17 @@ export default function AboutPage() {
           didn&apos;t work the first time.
         </p>
         <p>
-          The platform is an end-to-end retail analytics stack for a fictional 8-store grocery
-          chain. It generates synthetic store and department data, validates it and runs anomaly
-          detection in an ETL, serves the result through an API, and shows it in this portal.
+          The platform is an end-to-end retail analytics stack for a fictional grocery chain on
+          the Missouri side of the St. Louis area. It generates synthetic store and department
+          data, validates it and runs anomaly detection in an ETL, serves the result through an
+          API, and shows it in this portal.
+        </p>
+        <p data-testid="chain-as-data">
+          The chain is data, not code: a chain file in the simulator lists each store&apos;s
+          profile, size and opening date, and a separate places file gives its name and street.
+          This portal shows the live chain, whose offline copy holds{" "}
+          {describeChain(SNAPSHOT_CHAIN)} It adds two more each year through 2030. The original
+          stores remain as the reference chain, which the ETL keeps as its regression baseline.
         </p>
         <p>
           Each page below covers a different scope. Start with{" "}

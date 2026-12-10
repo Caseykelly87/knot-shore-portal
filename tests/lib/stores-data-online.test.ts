@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { fetchStoresIndexData } from "@/lib/stores-index-data";
 import { fetchStoreData } from "@/lib/store-data";
-import { NotFoundError } from "@/lib/errors";
+import { NoOfflineCopyError, NotFoundError } from "@/lib/errors";
 import { API_BASE, sampleRoutes, storeSummary, stubApi } from "../support/summary-samples";
 
 beforeEach(() => {
@@ -27,6 +27,11 @@ describe("fetchStoresIndexData in online mode", () => {
       storeId: 2,
       storeName: "Knot Shore - Chesterfield",
       tradeAreaProfile: "urban-dense",
+      street: "Chesterfield Airport Rd",
+      subdivision: "Chesterfield Valley",
+      city: "Chesterfield",
+      region: "St. Louis County West",
+      openDate: "2012-01-01",
       totalSales: 600.25,
       totalTransactions: 25,
       exceptionCount: 2,
@@ -143,9 +148,24 @@ describe("fetchStoreData in online mode", () => {
     expect({ ...fallback, freshness: null }).toEqual({ ...offline, freshness: null });
     expect(fallback.freshness.portalReason).toBe("upstream_failed");
   });
+});
 
-  it("still answers not found for an unknown id when it falls back", async () => {
+describe("fetchStoreData for a store the snapshots do not hold", () => {
+  // Store 25 opens in April 2026, after the frozen window the snapshots
+  // were taken over, so a live build can be asked for it and the offline
+  // copy cannot answer.
+  it("is not a 404 when the API fails: the store may have opened after the build", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
-    await expect(fetchStoreData(99)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(fetchStoreData(25)).rejects.toBeInstanceOf(NoOfflineCopyError);
+  });
+
+  it("is a 404 offline, where the snapshots are the whole data", async () => {
+    vi.stubEnv("API_MODE", "offline");
+    await expect(fetchStoreData(25)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("is a 404 when the API says the store is not open", async () => {
+    vi.stubGlobal("fetch", stubApi().fetchMock);
+    await expect(fetchStoreData(25)).rejects.toBeInstanceOf(NotFoundError);
   });
 });

@@ -9,6 +9,7 @@ import {
 import { applyFilters } from "@/lib/exceptions-data";
 import { shapeExceptionsSummary } from "@/lib/exceptions-data-server";
 import type { ExceptionsSummaryPayload } from "@/lib/api-types";
+import { STORE_IDS } from "@/lib/generated/chain-ids";
 
 function readSnapshot<T>(relative: string): T {
   return JSON.parse(
@@ -32,10 +33,14 @@ describe("API -> portal contract", () => {
         readSnapshot<ExceptionsSummaryPayload>("summary/exceptions.json"),
       );
 
-      expect(data.rows).toHaveLength(476);
+      // The API returns the newest 1,000 of the window's 1,289 flags and
+      // says so.
+      expect(data.totalFlags).toBe(1289);
+      expect(data.truncated).toBe(true);
+      expect(data.rows).toHaveLength(1000);
 
-      // All nine rules fire, across all eight stores and all three
-      // severity levels.
+      // All nine rules fire, across every store and all three severity
+      // levels.
       expect(data.uniqueSeverities).toEqual(["critical", "info", "warning"]);
       expect(data.uniqueRules).toEqual([
         "avg_ticket_band",
@@ -48,7 +53,7 @@ describe("API -> portal contract", () => {
         "transactions_band",
         "yoy_comp",
       ]);
-      expect(data.uniqueStores).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(data.uniqueStores).toEqual([...STORE_IDS]);
 
       // Rows sort by severity: every critical precedes every warning,
       // every warning precedes every info.
@@ -59,11 +64,11 @@ describe("API -> portal contract", () => {
         );
       }
 
-      // The severity filters split the 476 flags exactly as the
-      // dashboard's severity breakdown does.
-      expect(applyFilters(data.rows, { severities: ["critical"] })).toHaveLength(69);
-      expect(applyFilters(data.rows, { severities: ["warning"] })).toHaveLength(272);
-      expect(applyFilters(data.rows, { severities: ["info"] })).toHaveLength(135);
+      // The severity filters split the 1,000 rows held, counted from the
+      // snapshot's items with a separate script.
+      expect(applyFilters(data.rows, { severities: ["critical"] })).toHaveLength(117);
+      expect(applyFilters(data.rows, { severities: ["warning"] })).toHaveLength(632);
+      expect(applyFilters(data.rows, { severities: ["info"] })).toHaveLength(251);
     });
   });
 
@@ -75,14 +80,12 @@ describe("API -> portal contract", () => {
       // a different dataset from the rest of the portal.
       const quality = loadDetectionQualityFixture();
       expect(quality.total_flags).toBe(loadAnomaliesFixture().total);
-      // One store-metrics row per store per day of the frozen window. The
-      // store-metrics fixture holds only its last 90 days, so the count
-      // comes from the stores and the window the snapshots were taken over.
-      const { start, end } = readSnapshot<{ data_window: { start: string; end: string } }>(
-        "manifest.json",
-      ).data_window;
-      const days = (Date.parse(end) - Date.parse(start)) / 86_400_000 + 1;
-      expect(quality.total_metric_rows).toBe(loadDimStoresFixture().length * days);
+      // One store-metrics row per store-day traded in the frozen window.
+      // Stores open part-way through, so the count is the API's store-days
+      // over the same window, not stores times days.
+      const exceptions = readSnapshot<ExceptionsSummaryPayload>("summary/exceptions.json");
+      expect(quality.total_metric_rows).toBe(exceptions.store_days);
+      expect(loadDimStoresFixture().map((s) => s.store_id)).toEqual([...STORE_IDS]);
       expect(quality.flag_rate).toBeCloseTo(quality.total_flags / quality.total_metric_rows, 10);
       expect(quality.false_positive_rate).toBeCloseTo(
         quality.false_positives / quality.negative_universe,

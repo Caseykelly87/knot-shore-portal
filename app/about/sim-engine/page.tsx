@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { describeChain, SNAPSHOT_CHAIN } from "@/lib/about/chain";
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 
 export const metadata = {
@@ -46,8 +47,16 @@ export default function SimEnginePage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">Simulation engine</h1>
         <p className="text-lg text-muted-foreground">
-          The synthetic data generator for the platform: daily store and department sales for 8
-          stores and 10 departments, with injected anomalies and a log of each one.
+          The synthetic data generator for the platform: daily store and department sales for
+          each store of a chain and 10 departments, with injected anomalies and a log of each
+          one.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          The chain is an input file: each store&apos;s profile, size, base revenue and opening
+          date, with names and streets in a separate places file applied only when the dimension
+          files are written. Two chains ship with it: the reference chain, the original stores,
+          and the live Knot Shore chain, whose frozen window has {describeChain(SNAPSHOT_CHAIN)}{" "}
+          A store has rows only from its opening date.
         </p>
         <p className="text-sm text-muted-foreground">
           For the reasoning behind specific choices, see the{" "}

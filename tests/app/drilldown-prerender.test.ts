@@ -17,6 +17,7 @@ import manifest from "@/fixtures/api-snapshots/manifest.json";
  */
 type DrilldownModule = {
   revalidate?: unknown;
+  dynamicParams?: unknown;
   generateStaticParams?: () => Array<{ id: string }> | Promise<Array<{ id: string }>>;
 };
 
@@ -33,5 +34,9 @@ describe.each([
 
   it("is re-rendered at least every hour", () => {
     expect(mod.revalidate).toBe(3600);
+  });
+
+  it("renders an id that was not built on its first request, so a store that opens later appears without a rebuild", () => {
+    expect(mod.dynamicParams).toBe(true);
   });
 });

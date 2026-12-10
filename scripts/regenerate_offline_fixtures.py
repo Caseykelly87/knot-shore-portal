@@ -24,18 +24,20 @@ economic-data-api/app/fixtures/ are the source of truth.
 
 Endpoints captured (matches the TypeScript capture-fixtures.ts):
 
-  /store-metrics               paginated, last 90 days of the canonical window
+  /store-metrics               paginated, last ROW_WINDOW_DAYS days of the canonical window
   /anomalies                   paginated, full canonical
   /dashboard-summary           single,    fixed 2025 window
-  /department-metrics          paginated, last 90 days of the canonical window
-  /dim-stores                  array,     8 store rows
+  /department-metrics          paginated, the store-metrics window only
+  /dim-stores                  array,     the open stores
   /insights/detection-quality  single,    scored/unscored rules + floor verdict
 
-Paginated endpoints are paged through at the full canonical window with
-no date filter. store-metrics and department-metrics are then trimmed to
-the last ROW_WINDOW_DAYS calendar days, counted back from the newest row,
-because their full captures are over 1 MB (the portal loads no fixture
-that large). The window is read from the rows, not written down, so it
+store-metrics and anomalies are paged through at the full canonical
+window with no date filter, and store-metrics is then trimmed to the last
+ROW_WINDOW_DAYS calendar days, counted back from the newest row, because
+the full captures are over 1 MB (the portal loads no fixture that large).
+department-metrics is asked for the same window alone (start_date and
+end_date): the API refuses an offset past 100,000, and the whole
+department table is longer than that. The window is read from the rows, not written down, so it
 moves when the canonical data does; the portal states it in the
 X-Fixture-Window response header. The two trimmed files are written
 without indentation (indented, the department rows alone are 1.4 MB).
@@ -94,7 +96,7 @@ PAGE_SIZE = 200
 # (department-metrics is about 12 MB). Both trimmed fixtures keep this many
 # calendar days, ending on the newest row's date. Keep in step with
 # ROW_FIXTURE_WINDOW_DAYS in lib/fixture-window.ts.
-ROW_WINDOW_DAYS = 90
+ROW_WINDOW_DAYS = 28
 # No fixture the portal loads may be larger than this.
 MAX_FIXTURE_BYTES = 1_000_000
 
@@ -149,9 +151,9 @@ def capture_single(client: TestClient, path: str):
 
 
 def write_json(filename: str, body, compact: bool = False) -> int:
-    """Write one fixture. `compact` drops the indentation: 7,193 department
-    rows indented are 1.4 MB, over the limit, and the same rows compact are
-    under it. Only the trimmed row fixtures are written that way."""
+    """Write one fixture. `compact` drops the indentation: the trimmed
+    department rows indented are well over the limit, and the same rows
+    compact are under it. Only the trimmed row fixtures are written that way."""
     out_path = FIXTURES_DIR / filename
     if compact:
         text = json.dumps(body, separators=(",", ":")) + "\n"
@@ -184,9 +186,14 @@ def main() -> None:
     size = write_json("dashboard-summary.json", dashboard)
     print(f"  dashboard-summary.json       {size:>9,} bytes")
 
-    # Paged through at the full canonical window, then trimmed like
-    # store-metrics. Anomalies are captured whole: they are sparse and small.
-    department_metrics = trim_to_last_days(capture_paginated(client, "/department-metrics"))
+    # Asked for the store-metrics window alone, then trimmed the same way
+    # (a no-op unless the two tables end on different days). Anomalies are
+    # captured whole: they are sparse and small.
+    dates = [row["date"] for row in store_metrics["items"]]
+    first, last = min(dates), max(dates)
+    department_metrics = trim_to_last_days(
+        capture_paginated(client, f"/department-metrics?start_date={first}&end_date={last}")
+    )
     size = write_json("department-metrics.json", department_metrics, compact=True)
     print(
         f"  department-metrics.json      {size:>9,} bytes  "

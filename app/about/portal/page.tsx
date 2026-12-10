@@ -284,10 +284,11 @@ export default function PortalPage() {
         </p>
         <p>
           Filter application itself runs client-side after one fetch. The exceptions page
-          loads every flag when it is rendered (476 in the fixtures; online, one request to the
-          API&apos;s exceptions summary, which returns at most the newest 1,000 and says when
-          there are more; the page then shows a notice that the counts and filters cover only
-          those), then re-filters in memory on every filter change. At this dataset size the re-filter is imperceptible; at a million
+          loads its flags in one request to the API&apos;s exceptions summary when it is
+          rendered. The API returns at most the newest 1,000 and says when there are more (the
+          fixtures hold the newest 1,000 of 1,289), and the page shows a notice that the
+          counts and filters cover only those. The page then re-filters in memory on every filter
+          change. At this dataset size the re-filter is imperceptible; at a million
           rows it would freeze the browser. The decision is explicit that the choice
           won&apos;t scale, and that&apos;s the right call at current scale. See{" "}
           <Link
@@ -409,8 +410,8 @@ export default function PortalPage() {
           callers; the pages do not use them. No bundled fixture is over 1 MB, so the offline{" "}
           <code className="bg-muted px-1 rounded">/api/store-metrics</code> and{" "}
           <code className="bg-muted px-1 rounded">/api/department-metrics</code> hold only
-          the last 90 days of the 2024 to 2025 window (2025-10-03 to 2025-12-31: 720 store-day
-          rows and 7,193 department rows). Their totals count those rows, and every answer
+          the last 28 days of the 2024 to 2025 window (2025-12-04 to 2025-12-31: 672 store-day
+          rows and 6,718 department rows). Their totals count those rows, and every answer
           from the fixture, offline or as the fallback, says so in an{" "}
           <code className="bg-muted px-1 rounded">X-Fixture-Window</code> header. A script
           regenerates them from the API&apos;s canonical files.{" "}

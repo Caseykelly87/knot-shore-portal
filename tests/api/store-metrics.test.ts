@@ -35,7 +35,7 @@ describe("store-metrics route handler", () => {
 
     expect(res.status).toBe(200);
     // Offline mode pages the bundled fixture like the API: the total is
-    // the fixture's own row count (its last 90 days), the items are the
+    // the fixture's own row count (its last 28 days), the items are the
     // first default page.
     const fixture = loadStoreMetricsFixture();
     expect(data).toEqual({

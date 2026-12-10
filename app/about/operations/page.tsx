@@ -203,20 +203,20 @@ const SECTIONS: OperationsSection[] = [
             every store and department drilldown are static in both modes, and in online mode they
             are revalidated on demand when the pipeline job calls{" "}
             <code className="bg-muted px-1 rounded">/api/revalidate</code>. After a 200 the job
-            must request each of them (the list is{" "}
-            <code className="bg-muted px-1 rounded">PAGES_TO_WARM</code> in{" "}
-            <code className="bg-muted px-1 rounded">lib/warm-pages.ts</code>) and check that the
+            must request each of them (the five index pages, then a drilldown for every store
+            and department the API lists at that moment, so a store that opened after the build
+            is included) and check that the
             HTML carries <code className="bg-muted px-1 rounded">data-source=&quot;database&quot;</code>{" "}
             and the new data-through date, retrying briefly; otherwise the first visitor renders
             them, possibly after the API has scaled to zero, and gets the fixture fallback. The
             drilldowns (
             <code className="bg-muted px-1 rounded">/stores/[id]</code> and{" "}
             <code className="bg-muted px-1 rounded">/departments/[id]</code>) are built from{" "}
-            <code className="bg-muted px-1 rounded">generateStaticParams</code> and listed in
-            the same array, both from the store and department ids in the captured API
-            responses, so a visitor clicking into a store after a quiet spell gets the
-            cached page instead of waiting on an API cold start that runs past the page&apos;s
-            time budget.
+            <code className="bg-muted px-1 rounded">generateStaticParams</code> from the store
+            and department ids in the captured API responses, and any other id is rendered on
+            its first request and cached the same way, so a visitor clicking into a store after
+            a quiet spell gets the cached page instead of waiting on an API cold start that runs
+            past the page&apos;s time budget.
           </p>
         ),
       },

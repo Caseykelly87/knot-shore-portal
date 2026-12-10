@@ -69,18 +69,11 @@ export interface DashboardSummary {
  */
 export type Health = components["schemas"]["HealthOut"];
 
-export interface DimStore {
-  store_id: number;
-  store_name: string;
-  address: string;
-  city: string;
-  zip: string;
-  county_fips: string;
-  trade_area_profile: string;
-  sqft: number;
-  open_date: string;
-  base_daily_revenue: number;
-}
+/**
+ * One row of the API's GET /dim-stores, as generated from its OpenAPI
+ * document. Only stores open by the last date of the data are listed.
+ */
+export type DimStore = components["schemas"]["StoreDimensionOut"];
 
 export interface DepartmentMetricItem {
   date: string;

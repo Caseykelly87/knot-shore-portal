@@ -73,7 +73,7 @@ describe("fetchDepartmentsIndexData in online mode", () => {
     const offline = await fetchDepartmentsIndexData();
 
     expect({ ...fallback, freshness: null }).toEqual({ ...offline, freshness: null });
-    expect(offline.totalStores).toBe(8);
+    expect(offline.totalStores).toBe(24);
     expect(fallback.freshness.portalReason).toBe("upstream_failed");
   });
 });

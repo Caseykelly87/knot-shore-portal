@@ -11,7 +11,8 @@ vi.mock("@/lib/department-data", async (orig) => ({
 
 import { fetchStoreData } from "@/lib/store-data";
 import { fetchDepartmentData } from "@/lib/department-data";
-import { NotFoundError } from "@/lib/errors";
+import { NoOfflineCopyError, NotFoundError } from "@/lib/errors";
+import { render, screen } from "@testing-library/react";
 import StorePage from "@/app/stores/[id]/page";
 import DepartmentPage from "@/app/departments/[id]/page";
 
@@ -44,6 +45,15 @@ describe("drilldown pages", () => {
     expect(isNextNotFound(err)).toBe(false);
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toBe("paginated fetch failed: 503");
+  });
+
+  it("store page: a store with no offline copy during an API failure says so, not 404", async () => {
+    vi.mocked(fetchStoreData).mockRejectedValue(new NoOfflineCopyError("Store 25 has no snapshot"));
+    render(await StorePage({ params: { id: "25" } }));
+    const note = screen.getByTestId("store-no-offline-copy");
+    expect(note).toHaveTextContent("Store 25");
+    expect(note).toHaveTextContent(/no offline copy/i);
+    expect(note).toHaveTextContent(/could not be reached/i);
   });
 
   it("department page: an upstream failure is rethrown, not turned into a 404", async () => {

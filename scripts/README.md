@@ -9,7 +9,7 @@ two sets:
   offline and after a fallback, with a manifest of SHA-256s.
 - `fixtures/*.json`: the row and reference responses the `/api/*` proxy
   routes serve offline and as their fallback. No page reads them. None is
-  over 1 MB; store-metrics and department-metrics hold the last 90 days.
+  over 1 MB; store-metrics and department-metrics hold the last 28 days.
 
 ## Summary snapshots
 
@@ -94,15 +94,15 @@ window:
     python -c "import json; d=json.load(open('fixtures/department-metrics.json')); i=d['items']; dts=sorted({r['date'] for r in i}); print(len(i),'items',len(dts),'dates',dts[0],'..',dts[-1])"
 
 The canonical store and department windows are 731 unique dates from
-2024-01-01 to 2025-12-31 (department-metrics has 58,421 rows, 29 of them
-exact duplicates kept as injected anomalies; store-metrics 5,848). The
-committed row fixtures hold the last 90 of those dates, 2025-10-03 to
-2025-12-31: department-metrics 7,193 rows (4 exact duplicates),
-store-metrics 720, with `total` and `limit` equal to the row count. Those
-are the figures the command above prints for department-metrics: 7193
-items, 90 dates. `anomalies` is sparse and whole: 476 rows across 276
-dates in the full span. A department-metrics fixture with more than 90
-dates, or one over 1 MB, was not trimmed; one with fewer than 90 dates
+2024-01-01 to 2025-12-31 (department-metrics has 160,665 rows, 90 of them
+exact duplicates kept as injected anomalies; store-metrics 16,081). The
+committed row fixtures hold the last 28 of those dates, 2025-12-04 to
+2025-12-31: department-metrics 6,718 rows (5 exact duplicates),
+store-metrics 672, with `total` and `limit` equal to the row count. Those
+are the figures the command above prints for department-metrics: 6718
+items, 28 dates. `anomalies` is sparse and whole: 1,289 rows across 534
+dates in the full span. A department-metrics fixture with more than 28
+dates, or one over 1 MB, was not trimmed; one with fewer than 28 dates
 ending before the canonical's last date is a stale capture.
 
 Rerunning the script against the same API commit reproduces the committed

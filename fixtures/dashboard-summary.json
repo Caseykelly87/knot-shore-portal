@@ -1,1870 +1,1870 @@
 {
   "start_date": "2025-01-01",
   "end_date": "2025-12-31",
-  "total_sales": 231189103.51,
-  "total_transactions": 6747417,
-  "average_labor_cost_pct": 0.120525,
+  "total_sales": 698278530.44,
+  "total_transactions": 19837175,
+  "average_labor_cost_pct": 0.119428,
   "top_stores_by_revenue": [
     {
       "store_id": 2,
       "total_sales": 43165682.57
     },
     {
-      "store_id": 1,
-      "total_sales": 37275001.5
+      "store_id": 13,
+      "total_sales": 41607201.69
     },
     {
-      "store_id": 3,
-      "total_sales": 33446585.53
+      "store_id": 18,
+      "total_sales": 40749499.99
     },
     {
-      "store_id": 4,
-      "total_sales": 26877407.31
+      "store_id": 10,
+      "total_sales": 39864135.91
     },
     {
-      "store_id": 6,
-      "total_sales": 24469450.52
+      "store_id": 21,
+      "total_sales": 38828021.48
     }
   ],
   "exception_count_by_severity": [
     {
       "severity_level": "info",
-      "count": 79
+      "count": 171
     },
     {
       "severity_level": "warning",
-      "count": 138
+      "count": 412
     },
     {
       "severity_level": "critical",
-      "count": 38
+      "count": 81
     }
   ],
   "daily_sales_trend": [
     {
       "date": "2025-01-01",
-      "total_sales": 563669.34,
-      "transaction_count": 16659
+      "total_sales": 1628507.68,
+      "transaction_count": 47010
     },
     {
       "date": "2025-01-02",
-      "total_sales": 589119.18,
-      "transaction_count": 17126
+      "total_sales": 1681276.82,
+      "transaction_count": 48119
     },
     {
       "date": "2025-01-03",
-      "total_sales": 669159.62,
-      "transaction_count": 19520
+      "total_sales": 1912275.62,
+      "transaction_count": 54781
     },
     {
       "date": "2025-01-04",
-      "total_sales": 704524.61,
-      "transaction_count": 20668
+      "total_sales": 1998518.95,
+      "transaction_count": 57544
     },
     {
       "date": "2025-01-05",
-      "total_sales": 702347.7,
-      "transaction_count": 20298
+      "total_sales": 2013273.05,
+      "transaction_count": 57578
     },
     {
       "date": "2025-01-06",
-      "total_sales": 525290.18,
-      "transaction_count": 15645
+      "total_sales": 1514781.34,
+      "transaction_count": 44120
     },
     {
       "date": "2025-01-07",
-      "total_sales": 543449.0,
-      "transaction_count": 15931
+      "total_sales": 1552867.18,
+      "transaction_count": 44919
     },
     {
       "date": "2025-01-08",
-      "total_sales": 559610.34,
-      "transaction_count": 16630
+      "total_sales": 1602199.94,
+      "transaction_count": 46247
     },
     {
       "date": "2025-01-09",
-      "total_sales": 585386.9,
-      "transaction_count": 17382
+      "total_sales": 1660671.52,
+      "transaction_count": 47889
     },
     {
       "date": "2025-01-10",
-      "total_sales": 661972.49,
-      "transaction_count": 19435
+      "total_sales": 1885496.54,
+      "transaction_count": 54071
     },
     {
       "date": "2025-01-11",
-      "total_sales": 653240.62,
-      "transaction_count": 19131
+      "total_sales": 1899447.09,
+      "transaction_count": 54521
     },
     {
       "date": "2025-01-12",
-      "total_sales": 669279.41,
-      "transaction_count": 19751
+      "total_sales": 1918497.72,
+      "transaction_count": 55005
     },
     {
       "date": "2025-01-13",
-      "total_sales": 503582.17,
-      "transaction_count": 15013
+      "total_sales": 1441289.27,
+      "transaction_count": 42030
     },
     {
       "date": "2025-01-14",
-      "total_sales": 522426.48,
-      "transaction_count": 15533
+      "total_sales": 1491769.84,
+      "transaction_count": 43133
     },
     {
       "date": "2025-01-15",
-      "total_sales": 536869.46,
-      "transaction_count": 15651
+      "total_sales": 1546458.14,
+      "transaction_count": 44586
     },
     {
       "date": "2025-01-16",
-      "total_sales": 556936.57,
-      "transaction_count": 16547
+      "total_sales": 1603698.41,
+      "transaction_count": 46552
     },
     {
       "date": "2025-01-17",
-      "total_sales": 636218.55,
-      "transaction_count": 18491
+      "total_sales": 1827378.99,
+      "transaction_count": 52484
     },
     {
       "date": "2025-01-18",
-      "total_sales": 645589.15,
-      "transaction_count": 19085
+      "total_sales": 1876836.03,
+      "transaction_count": 54026
     },
     {
       "date": "2025-01-19",
-      "total_sales": 667561.77,
-      "transaction_count": 19674
+      "total_sales": 1912729.56,
+      "transaction_count": 55090
     },
     {
       "date": "2025-01-20",
-      "total_sales": 490957.75,
-      "transaction_count": 14528
+      "total_sales": 1398754.42,
+      "transaction_count": 40522
     },
     {
       "date": "2025-01-21",
-      "total_sales": 504479.27,
-      "transaction_count": 14846
+      "total_sales": 1455250.13,
+      "transaction_count": 42150
     },
     {
       "date": "2025-01-22",
-      "total_sales": 508099.72,
-      "transaction_count": 14784
+      "total_sales": 1466634.31,
+      "transaction_count": 41832
     },
     {
       "date": "2025-01-23",
-      "total_sales": 525273.28,
-      "transaction_count": 15655
+      "total_sales": 1514426.35,
+      "transaction_count": 43607
     },
     {
       "date": "2025-01-24",
-      "total_sales": 620739.89,
-      "transaction_count": 18257
+      "total_sales": 1778111.59,
+      "transaction_count": 50915
     },
     {
       "date": "2025-01-25",
-      "total_sales": 647922.57,
-      "transaction_count": 19123
+      "total_sales": 1860343.49,
+      "transaction_count": 53546
     },
     {
       "date": "2025-01-26",
-      "total_sales": 645417.25,
-      "transaction_count": 19057
+      "total_sales": 1867634.77,
+      "transaction_count": 53785
     },
     {
       "date": "2025-01-27",
-      "total_sales": 492257.93,
-      "transaction_count": 14588
+      "total_sales": 1408548.72,
+      "transaction_count": 41067
     },
     {
       "date": "2025-01-28",
-      "total_sales": 521576.6,
-      "transaction_count": 15405
+      "total_sales": 1501785.36,
+      "transaction_count": 43171
     },
     {
       "date": "2025-01-29",
-      "total_sales": 549755.32,
-      "transaction_count": 16296
+      "total_sales": 1563761.73,
+      "transaction_count": 45169
     },
     {
       "date": "2025-01-30",
-      "total_sales": 546962.67,
-      "transaction_count": 16258
+      "total_sales": 1601506.63,
+      "transaction_count": 46369
     },
     {
       "date": "2025-01-31",
-      "total_sales": 641950.57,
-      "transaction_count": 18802
+      "total_sales": 1849886.69,
+      "transaction_count": 53258
     },
     {
       "date": "2025-02-01",
-      "total_sales": 679803.15,
-      "transaction_count": 19749
+      "total_sales": 1954044.29,
+      "transaction_count": 55704
     },
     {
       "date": "2025-02-02",
-      "total_sales": 683625.03,
-      "transaction_count": 20031
+      "total_sales": 1966036.27,
+      "transaction_count": 56561
     },
     {
       "date": "2025-02-03",
-      "total_sales": 517404.45,
-      "transaction_count": 15167
+      "total_sales": 1460335.77,
+      "transaction_count": 42006
     },
     {
       "date": "2025-02-04",
-      "total_sales": 532764.53,
-      "transaction_count": 15824
+      "total_sales": 1522624.61,
+      "transaction_count": 43784
     },
     {
       "date": "2025-02-05",
-      "total_sales": 559864.39,
-      "transaction_count": 16587
+      "total_sales": 1593828.97,
+      "transaction_count": 46154
     },
     {
       "date": "2025-02-06",
-      "total_sales": 572520.65,
-      "transaction_count": 16822
+      "total_sales": 1635171.77,
+      "transaction_count": 46970
     },
     {
       "date": "2025-02-07",
-      "total_sales": 654411.8,
-      "transaction_count": 19365
+      "total_sales": 1874777.5,
+      "transaction_count": 54078
     },
     {
       "date": "2025-02-08",
-      "total_sales": 680855.06,
-      "transaction_count": 19828
+      "total_sales": 1951915.24,
+      "transaction_count": 56101
     },
     {
       "date": "2025-02-09",
-      "total_sales": 690971.91,
-      "transaction_count": 20458
+      "total_sales": 1960977.01,
+      "transaction_count": 56425
     },
     {
       "date": "2025-02-10",
-      "total_sales": 521478.62,
-      "transaction_count": 15460
+      "total_sales": 1474255.07,
+      "transaction_count": 42881
     },
     {
       "date": "2025-02-11",
-      "total_sales": 508807.28,
-      "transaction_count": 14814
+      "total_sales": 1465700.52,
+      "transaction_count": 41972
     },
     {
       "date": "2025-02-12",
-      "total_sales": 526836.94,
-      "transaction_count": 15699
+      "total_sales": 1525463.31,
+      "transaction_count": 43924
     },
     {
       "date": "2025-02-13",
-      "total_sales": 541491.73,
-      "transaction_count": 15799
+      "total_sales": 1563697.18,
+      "transaction_count": 45025
     },
     {
       "date": "2025-02-14",
-      "total_sales": 602137.9,
-      "transaction_count": 17526
+      "total_sales": 1726157.83,
+      "transaction_count": 49328
     },
     {
       "date": "2025-02-15",
-      "total_sales": 628033.98,
-      "transaction_count": 18501
+      "total_sales": 1808685.36,
+      "transaction_count": 51906
     },
     {
       "date": "2025-02-16",
-      "total_sales": 631225.95,
-      "transaction_count": 18493
+      "total_sales": 1802948.47,
+      "transaction_count": 51496
     },
     {
       "date": "2025-02-17",
-      "total_sales": 482137.7,
-      "transaction_count": 14145
+      "total_sales": 1364285.95,
+      "transaction_count": 39315
     },
     {
       "date": "2025-02-18",
-      "total_sales": 478857.18,
-      "transaction_count": 14021
+      "total_sales": 1393017.01,
+      "transaction_count": 39911
     },
     {
       "date": "2025-02-19",
-      "total_sales": 532847.75,
-      "transaction_count": 15565
+      "total_sales": 1533778.48,
+      "transaction_count": 43863
     },
     {
       "date": "2025-02-20",
-      "total_sales": 549107.78,
-      "transaction_count": 16240
+      "total_sales": 1567221.85,
+      "transaction_count": 45130
     },
     {
       "date": "2025-02-21",
-      "total_sales": 626316.35,
-      "transaction_count": 18185
+      "total_sales": 1804631.86,
+      "transaction_count": 51378
     },
     {
       "date": "2025-02-22",
-      "total_sales": 653506.26,
-      "transaction_count": 19063
+      "total_sales": 1887394.47,
+      "transaction_count": 53770
     },
     {
       "date": "2025-02-23",
-      "total_sales": 659008.58,
-      "transaction_count": 19440
+      "total_sales": 1882006.52,
+      "transaction_count": 53993
     },
     {
       "date": "2025-02-24",
-      "total_sales": 500489.02,
-      "transaction_count": 14590
+      "total_sales": 1432637.4,
+      "transaction_count": 41116
     },
     {
       "date": "2025-02-25",
-      "total_sales": 504542.27,
-      "transaction_count": 14963
+      "total_sales": 1464916.79,
+      "transaction_count": 42338
     },
     {
       "date": "2025-02-26",
-      "total_sales": 536290.93,
-      "transaction_count": 15882
+      "total_sales": 1536521.66,
+      "transaction_count": 44219
     },
     {
       "date": "2025-02-27",
-      "total_sales": 550810.54,
-      "transaction_count": 16258
+      "total_sales": 1579985.15,
+      "transaction_count": 45344
     },
     {
       "date": "2025-02-28",
-      "total_sales": 632414.69,
-      "transaction_count": 18802
+      "total_sales": 1769107.89,
+      "transaction_count": 51116
     },
     {
       "date": "2025-03-01",
-      "total_sales": 707094.33,
-      "transaction_count": 20724
+      "total_sales": 2022595.57,
+      "transaction_count": 57589
     },
     {
       "date": "2025-03-02",
-      "total_sales": 711010.05,
-      "transaction_count": 20537
+      "total_sales": 2036024.96,
+      "transaction_count": 57865
     },
     {
       "date": "2025-03-03",
-      "total_sales": 540692.32,
-      "transaction_count": 15722
+      "total_sales": 1542654.47,
+      "transaction_count": 44246
     },
     {
       "date": "2025-03-04",
-      "total_sales": 550287.36,
-      "transaction_count": 15924
+      "total_sales": 1571009.74,
+      "transaction_count": 44635
     },
     {
       "date": "2025-03-05",
-      "total_sales": 579373.51,
-      "transaction_count": 17092
+      "total_sales": 1653045.39,
+      "transaction_count": 47277
     },
     {
       "date": "2025-03-06",
-      "total_sales": 590705.77,
-      "transaction_count": 17595
+      "total_sales": 1674448.98,
+      "transaction_count": 48277
     },
     {
       "date": "2025-03-07",
-      "total_sales": 672804.77,
-      "transaction_count": 19582
+      "total_sales": 1918410.62,
+      "transaction_count": 54321
     },
     {
       "date": "2025-03-08",
-      "total_sales": 700814.64,
-      "transaction_count": 20460
+      "total_sales": 2018229.54,
+      "transaction_count": 57410
     },
     {
       "date": "2025-03-09",
-      "total_sales": 701118.86,
-      "transaction_count": 20430
+      "total_sales": 2020948.11,
+      "transaction_count": 57802
     },
     {
       "date": "2025-03-10",
-      "total_sales": 535221.97,
-      "transaction_count": 15528
+      "total_sales": 1520955.82,
+      "transaction_count": 43465
     },
     {
       "date": "2025-03-11",
-      "total_sales": 532149.75,
-      "transaction_count": 15622
+      "total_sales": 1515196.82,
+      "transaction_count": 43235
     },
     {
       "date": "2025-03-12",
-      "total_sales": 552646.65,
-      "transaction_count": 16126
+      "total_sales": 1589812.17,
+      "transaction_count": 45308
     },
     {
       "date": "2025-03-13",
-      "total_sales": 535753.04,
-      "transaction_count": 15620
+      "total_sales": 1533076.79,
+      "transaction_count": 43799
     },
     {
       "date": "2025-03-14",
-      "total_sales": 610611.17,
-      "transaction_count": 17703
+      "total_sales": 1758677.59,
+      "transaction_count": 50256
     },
     {
       "date": "2025-03-15",
-      "total_sales": 636598.71,
-      "transaction_count": 18726
+      "total_sales": 1826361.03,
+      "transaction_count": 52698
     },
     {
       "date": "2025-03-16",
-      "total_sales": 642871.45,
-      "transaction_count": 18399
+      "total_sales": 1845422.79,
+      "transaction_count": 52284
     },
     {
       "date": "2025-03-17",
-      "total_sales": 491758.99,
-      "transaction_count": 14522
+      "total_sales": 1389646.52,
+      "transaction_count": 39893
     },
     {
       "date": "2025-03-18",
-      "total_sales": 505925.55,
-      "transaction_count": 14712
+      "total_sales": 1442767.5,
+      "transaction_count": 41282
     },
     {
       "date": "2025-03-19",
-      "total_sales": 517851.08,
-      "transaction_count": 15079
+      "total_sales": 1498913.84,
+      "transaction_count": 42995
     },
     {
       "date": "2025-03-20",
-      "total_sales": 578078.7,
-      "transaction_count": 16740
+      "total_sales": 1653024.86,
+      "transaction_count": 47166
     },
     {
       "date": "2025-03-21",
-      "total_sales": 657356.78,
-      "transaction_count": 18814
+      "total_sales": 1889600.93,
+      "transaction_count": 53547
     },
     {
       "date": "2025-03-22",
-      "total_sales": 688575.79,
-      "transaction_count": 19903
+      "total_sales": 1982249.63,
+      "transaction_count": 56975
     },
     {
       "date": "2025-03-23",
-      "total_sales": 687041.83,
-      "transaction_count": 20073
+      "total_sales": 1984400.41,
+      "transaction_count": 56399
     },
     {
       "date": "2025-03-24",
-      "total_sales": 523122.06,
-      "transaction_count": 15398
+      "total_sales": 1573535.35,
+      "transaction_count": 45124
     },
     {
       "date": "2025-03-25",
-      "total_sales": 534757.58,
-      "transaction_count": 15580
+      "total_sales": 1612418.63,
+      "transaction_count": 45406
     },
     {
       "date": "2025-03-26",
-      "total_sales": 556960.68,
-      "transaction_count": 16268
+      "total_sales": 1680235.15,
+      "transaction_count": 47722
     },
     {
       "date": "2025-03-27",
-      "total_sales": 567270.51,
-      "transaction_count": 16811
+      "total_sales": 1727411.34,
+      "transaction_count": 49189
     },
     {
       "date": "2025-03-28",
-      "total_sales": 646940.97,
-      "transaction_count": 19021
+      "total_sales": 1976733.65,
+      "transaction_count": 56340
     },
     {
       "date": "2025-03-29",
-      "total_sales": 681365.29,
-      "transaction_count": 20114
+      "total_sales": 2056876.16,
+      "transaction_count": 58700
     },
     {
       "date": "2025-03-30",
-      "total_sales": 685093.35,
-      "transaction_count": 19770
+      "total_sales": 2099782.13,
+      "transaction_count": 59171
     },
     {
       "date": "2025-03-31",
-      "total_sales": 524731.58,
-      "transaction_count": 15370
+      "total_sales": 1571998.22,
+      "transaction_count": 44724
     },
     {
       "date": "2025-04-01",
-      "total_sales": 575827.38,
-      "transaction_count": 16999
+      "total_sales": 1715841.3,
+      "transaction_count": 48858
     },
     {
       "date": "2025-04-02",
-      "total_sales": 593714.09,
-      "transaction_count": 17982
+      "total_sales": 1791141.65,
+      "transaction_count": 51900
     },
     {
       "date": "2025-04-03",
-      "total_sales": 613091.23,
-      "transaction_count": 17969
+      "total_sales": 1846065.75,
+      "transaction_count": 52626
     },
     {
       "date": "2025-04-04",
-      "total_sales": 705718.99,
-      "transaction_count": 20561
+      "total_sales": 2129171.13,
+      "transaction_count": 60669
     },
     {
       "date": "2025-04-05",
-      "total_sales": 729650.33,
-      "transaction_count": 21193
+      "total_sales": 2207395.77,
+      "transaction_count": 62590
     },
     {
       "date": "2025-04-06",
-      "total_sales": 739067.38,
-      "transaction_count": 21335
+      "total_sales": 2216743.24,
+      "transaction_count": 63008
     },
     {
       "date": "2025-04-07",
-      "total_sales": 558191.18,
-      "transaction_count": 16398
+      "total_sales": 1675849.28,
+      "transaction_count": 48398
     },
     {
       "date": "2025-04-08",
-      "total_sales": 569789.13,
-      "transaction_count": 16681
+      "total_sales": 1718700.05,
+      "transaction_count": 48791
     },
     {
       "date": "2025-04-09",
-      "total_sales": 589012.86,
-      "transaction_count": 17223
+      "total_sales": 1791274.05,
+      "transaction_count": 50823
     },
     {
       "date": "2025-04-10",
-      "total_sales": 606861.64,
-      "transaction_count": 17932
+      "total_sales": 1846264.64,
+      "transaction_count": 53102
     },
     {
       "date": "2025-04-11",
-      "total_sales": 670317.95,
-      "transaction_count": 19684
+      "total_sales": 2040184.71,
+      "transaction_count": 57714
     },
     {
       "date": "2025-04-12",
-      "total_sales": 685667.71,
-      "transaction_count": 20462
+      "total_sales": 2088085.48,
+      "transaction_count": 59712
     },
     {
       "date": "2025-04-13",
-      "total_sales": 686354.36,
-      "transaction_count": 20111
+      "total_sales": 2088870.94,
+      "transaction_count": 59579
     },
     {
       "date": "2025-04-14",
-      "total_sales": 521002.13,
-      "transaction_count": 15344
+      "total_sales": 1568920.68,
+      "transaction_count": 44941
     },
     {
       "date": "2025-04-15",
-      "total_sales": 536712.32,
-      "transaction_count": 15602
+      "total_sales": 1610507.52,
+      "transaction_count": 45715
     },
     {
       "date": "2025-04-16",
-      "total_sales": 563568.17,
-      "transaction_count": 16877
+      "total_sales": 1705910.02,
+      "transaction_count": 48953
     },
     {
       "date": "2025-04-17",
-      "total_sales": 567371.48,
-      "transaction_count": 16565
+      "total_sales": 1735356.14,
+      "transaction_count": 49272
     },
     {
       "date": "2025-04-18",
-      "total_sales": 661655.21,
-      "transaction_count": 19450
+      "total_sales": 1994046.34,
+      "transaction_count": 56714
     },
     {
       "date": "2025-04-19",
-      "total_sales": 690490.62,
-      "transaction_count": 20310
+      "total_sales": 2099732.52,
+      "transaction_count": 59777
     },
     {
       "date": "2025-04-20",
-      "total_sales": 694939.48,
-      "transaction_count": 20263
+      "total_sales": 2098567.92,
+      "transaction_count": 59847
     },
     {
       "date": "2025-04-21",
-      "total_sales": 510431.99,
-      "transaction_count": 14960
+      "total_sales": 1537298.1,
+      "transaction_count": 43756
     },
     {
       "date": "2025-04-22",
-      "total_sales": 520620.75,
-      "transaction_count": 15355
+      "total_sales": 1585659.12,
+      "transaction_count": 45222
     },
     {
       "date": "2025-04-23",
-      "total_sales": 549985.51,
-      "transaction_count": 15927
+      "total_sales": 1668367.35,
+      "transaction_count": 47280
     },
     {
       "date": "2025-04-24",
-      "total_sales": 567208.58,
-      "transaction_count": 16534
+      "total_sales": 1713633.65,
+      "transaction_count": 48801
     },
     {
       "date": "2025-04-25",
-      "total_sales": 642993.0,
-      "transaction_count": 18978
+      "total_sales": 1959278.25,
+      "transaction_count": 55792
     },
     {
       "date": "2025-04-26",
-      "total_sales": 693077.38,
-      "transaction_count": 20226
+      "total_sales": 2093072.85,
+      "transaction_count": 59275
     },
     {
       "date": "2025-04-27",
-      "total_sales": 696930.27,
-      "transaction_count": 20196
+      "total_sales": 2113457.26,
+      "transaction_count": 59691
     },
     {
       "date": "2025-04-28",
-      "total_sales": 536137.32,
-      "transaction_count": 15680
+      "total_sales": 1615698.41,
+      "transaction_count": 46083
     },
     {
       "date": "2025-04-29",
-      "total_sales": 548701.37,
-      "transaction_count": 16134
+      "total_sales": 1662064.5,
+      "transaction_count": 47705
     },
     {
       "date": "2025-04-30",
-      "total_sales": 576784.06,
-      "transaction_count": 16874
+      "total_sales": 1738203.16,
+      "transaction_count": 49915
     },
     {
       "date": "2025-05-01",
-      "total_sales": 623354.57,
-      "transaction_count": 18417
+      "total_sales": 1854215.36,
+      "transaction_count": 53155
     },
     {
       "date": "2025-05-02",
-      "total_sales": 718093.8,
-      "transaction_count": 21096
+      "total_sales": 2157161.42,
+      "transaction_count": 61384
     },
     {
       "date": "2025-05-03",
-      "total_sales": 739336.98,
-      "transaction_count": 21546
+      "total_sales": 2246486.0,
+      "transaction_count": 64096
     },
     {
       "date": "2025-05-04",
-      "total_sales": 746983.35,
-      "transaction_count": 22141
+      "total_sales": 2274368.68,
+      "transaction_count": 64837
     },
     {
       "date": "2025-05-05",
-      "total_sales": 567032.22,
-      "transaction_count": 16741
+      "total_sales": 1697454.15,
+      "transaction_count": 48499
     },
     {
       "date": "2025-05-06",
-      "total_sales": 588979.05,
-      "transaction_count": 17457
+      "total_sales": 1762351.59,
+      "transaction_count": 50404
     },
     {
       "date": "2025-05-07",
-      "total_sales": 608081.8,
-      "transaction_count": 17666
+      "total_sales": 1846095.0,
+      "transaction_count": 52199
     },
     {
       "date": "2025-05-08",
-      "total_sales": 629567.46,
-      "transaction_count": 18482
+      "total_sales": 1887335.12,
+      "transaction_count": 53842
     },
     {
       "date": "2025-05-09",
-      "total_sales": 714866.52,
-      "transaction_count": 20960
+      "total_sales": 2170118.23,
+      "transaction_count": 61799
     },
     {
       "date": "2025-05-10",
-      "total_sales": 730043.52,
-      "transaction_count": 21230
+      "total_sales": 2186375.49,
+      "transaction_count": 61978
     },
     {
       "date": "2025-05-11",
-      "total_sales": 710148.95,
-      "transaction_count": 20948
+      "total_sales": 2157833.16,
+      "transaction_count": 61536
     },
     {
       "date": "2025-05-12",
-      "total_sales": 540766.52,
-      "transaction_count": 15915
+      "total_sales": 1629232.99,
+      "transaction_count": 46264
     },
     {
       "date": "2025-05-13",
-      "total_sales": 558056.96,
-      "transaction_count": 16341
+      "total_sales": 1660962.1,
+      "transaction_count": 47200
     },
     {
       "date": "2025-05-14",
-      "total_sales": 575952.24,
-      "transaction_count": 16894
+      "total_sales": 1747098.94,
+      "transaction_count": 49799
     },
     {
       "date": "2025-05-15",
-      "total_sales": 595083.02,
-      "transaction_count": 17551
+      "total_sales": 1796856.84,
+      "transaction_count": 51130
     },
     {
       "date": "2025-05-16",
-      "total_sales": 673747.19,
-      "transaction_count": 19698
+      "total_sales": 2057952.67,
+      "transaction_count": 58459
     },
     {
       "date": "2025-05-17",
-      "total_sales": 703406.02,
-      "transaction_count": 20499
+      "total_sales": 2150035.47,
+      "transaction_count": 60924
     },
     {
       "date": "2025-05-18",
-      "total_sales": 709945.29,
-      "transaction_count": 20536
+      "total_sales": 2154831.48,
+      "transaction_count": 60729
     },
     {
       "date": "2025-05-19",
-      "total_sales": 541728.09,
-      "transaction_count": 15999
+      "total_sales": 1633567.3,
+      "transaction_count": 46609
     },
     {
       "date": "2025-05-20",
-      "total_sales": 569434.1,
-      "transaction_count": 16799
+      "total_sales": 1710323.88,
+      "transaction_count": 48831
     },
     {
       "date": "2025-05-21",
-      "total_sales": 587148.2,
-      "transaction_count": 17259
+      "total_sales": 1764647.79,
+      "transaction_count": 50206
     },
     {
       "date": "2025-05-22",
-      "total_sales": 600693.55,
-      "transaction_count": 17764
+      "total_sales": 1830922.97,
+      "transaction_count": 52379
     },
     {
       "date": "2025-05-23",
-      "total_sales": 690348.63,
-      "transaction_count": 20131
+      "total_sales": 2102972.03,
+      "transaction_count": 59744
     },
     {
       "date": "2025-05-24",
-      "total_sales": 721677.66,
-      "transaction_count": 21348
+      "total_sales": 2193357.79,
+      "transaction_count": 62087
     },
     {
       "date": "2025-05-25",
-      "total_sales": 725759.14,
-      "transaction_count": 20946
+      "total_sales": 2197441.15,
+      "transaction_count": 62603
     },
     {
       "date": "2025-05-26",
-      "total_sales": 545902.21,
-      "transaction_count": 16275
+      "total_sales": 1637173.18,
+      "transaction_count": 47009
     },
     {
       "date": "2025-05-27",
-      "total_sales": 558176.7,
-      "transaction_count": 16366
+      "total_sales": 1681951.64,
+      "transaction_count": 48114
     },
     {
       "date": "2025-05-28",
-      "total_sales": 580468.23,
-      "transaction_count": 16960
+      "total_sales": 1730762.65,
+      "transaction_count": 49214
     },
     {
       "date": "2025-05-29",
-      "total_sales": 589897.0,
-      "transaction_count": 17309
+      "total_sales": 1798940.55,
+      "transaction_count": 51402
     },
     {
       "date": "2025-05-30",
-      "total_sales": 689174.3,
-      "transaction_count": 20206
+      "total_sales": 2062318.06,
+      "transaction_count": 59027
     },
     {
       "date": "2025-05-31",
-      "total_sales": 710748.47,
-      "transaction_count": 20588
+      "total_sales": 2166055.42,
+      "transaction_count": 61386
     },
     {
       "date": "2025-06-01",
-      "total_sales": 762581.36,
-      "transaction_count": 22104
+      "total_sales": 2303128.17,
+      "transaction_count": 64971
     },
     {
       "date": "2025-06-02",
-      "total_sales": 578019.46,
-      "transaction_count": 16847
+      "total_sales": 1728412.34,
+      "transaction_count": 49199
     },
     {
       "date": "2025-06-03",
-      "total_sales": 589986.86,
-      "transaction_count": 17123
+      "total_sales": 1781965.36,
+      "transaction_count": 50626
     },
     {
       "date": "2025-06-04",
-      "total_sales": 618716.26,
-      "transaction_count": 18431
+      "total_sales": 1854905.66,
+      "transaction_count": 53095
     },
     {
       "date": "2025-06-05",
-      "total_sales": 630182.46,
-      "transaction_count": 18190
+      "total_sales": 1896836.88,
+      "transaction_count": 53844
     },
     {
       "date": "2025-06-06",
-      "total_sales": 719729.17,
-      "transaction_count": 21174
+      "total_sales": 2171694.06,
+      "transaction_count": 61269
     },
     {
       "date": "2025-06-07",
-      "total_sales": 751675.14,
-      "transaction_count": 21750
+      "total_sales": 2253811.74,
+      "transaction_count": 63740
     },
     {
       "date": "2025-06-08",
-      "total_sales": 752257.0,
-      "transaction_count": 22068
+      "total_sales": 2255229.16,
+      "transaction_count": 64009
     },
     {
       "date": "2025-06-09",
-      "total_sales": 571604.14,
-      "transaction_count": 17200
+      "total_sales": 1717797.86,
+      "transaction_count": 49641
     },
     {
       "date": "2025-06-10",
-      "total_sales": 576798.79,
-      "transaction_count": 16819
+      "total_sales": 1737635.93,
+      "transaction_count": 49633
     },
     {
       "date": "2025-06-11",
-      "total_sales": 561838.16,
-      "transaction_count": 16520
+      "total_sales": 1698201.23,
+      "transaction_count": 48347
     },
     {
       "date": "2025-06-12",
-      "total_sales": 582023.13,
-      "transaction_count": 17068
+      "total_sales": 1760734.45,
+      "transaction_count": 50102
     },
     {
       "date": "2025-06-13",
-      "total_sales": 670330.3,
-      "transaction_count": 19325
+      "total_sales": 2022062.17,
+      "transaction_count": 56987
     },
     {
       "date": "2025-06-14",
-      "total_sales": 696262.63,
-      "transaction_count": 20145
+      "total_sales": 2108822.41,
+      "transaction_count": 59497
     },
     {
       "date": "2025-06-15",
-      "total_sales": 709020.96,
-      "transaction_count": 20643
+      "total_sales": 2178020.61,
+      "transaction_count": 61621
     },
     {
       "date": "2025-06-16",
-      "total_sales": 540987.55,
-      "transaction_count": 15995
+      "total_sales": 1634511.65,
+      "transaction_count": 46882
     },
     {
       "date": "2025-06-17",
-      "total_sales": 558227.21,
-      "transaction_count": 16397
+      "total_sales": 1680403.49,
+      "transaction_count": 47859
     },
     {
       "date": "2025-06-18",
-      "total_sales": 567624.19,
-      "transaction_count": 16574
+      "total_sales": 1718827.44,
+      "transaction_count": 48505
     },
     {
       "date": "2025-06-19",
-      "total_sales": 597958.73,
-      "transaction_count": 17728
+      "total_sales": 1786117.2,
+      "transaction_count": 51219
     },
     {
       "date": "2025-06-20",
-      "total_sales": 674603.5,
-      "transaction_count": 19588
+      "total_sales": 2055720.41,
+      "transaction_count": 57902
     },
     {
       "date": "2025-06-21",
-      "total_sales": 710394.51,
-      "transaction_count": 20658
+      "total_sales": 2150086.02,
+      "transaction_count": 61419
     },
     {
       "date": "2025-06-22",
-      "total_sales": 725196.5,
-      "transaction_count": 21062
+      "total_sales": 2180322.4,
+      "transaction_count": 61744
     },
     {
       "date": "2025-06-23",
-      "total_sales": 543630.42,
-      "transaction_count": 15899
+      "total_sales": 1649349.85,
+      "transaction_count": 46834
     },
     {
       "date": "2025-06-24",
-      "total_sales": 563415.94,
-      "transaction_count": 16555
+      "total_sales": 1702923.63,
+      "transaction_count": 48598
     },
     {
       "date": "2025-06-25",
-      "total_sales": 586934.08,
-      "transaction_count": 17119
+      "total_sales": 1765458.79,
+      "transaction_count": 50187
     },
     {
       "date": "2025-06-26",
-      "total_sales": 597600.59,
-      "transaction_count": 17731
+      "total_sales": 1815288.77,
+      "transaction_count": 51459
     },
     {
       "date": "2025-06-27",
-      "total_sales": 691539.21,
-      "transaction_count": 20217
+      "total_sales": 2094357.93,
+      "transaction_count": 59272
     },
     {
       "date": "2025-06-28",
-      "total_sales": 738247.68,
-      "transaction_count": 21661
+      "total_sales": 2231553.21,
+      "transaction_count": 63132
     },
     {
       "date": "2025-06-29",
-      "total_sales": 736268.9,
-      "transaction_count": 21326
+      "total_sales": 2245218.46,
+      "transaction_count": 63569
     },
     {
       "date": "2025-06-30",
-      "total_sales": 557994.19,
-      "transaction_count": 16482
+      "total_sales": 1675470.14,
+      "transaction_count": 47825
     },
     {
       "date": "2025-07-01",
-      "total_sales": 591852.69,
-      "transaction_count": 17465
+      "total_sales": 1785487.77,
+      "transaction_count": 50814
     },
     {
       "date": "2025-07-02",
-      "total_sales": 618648.66,
-      "transaction_count": 18058
+      "total_sales": 1872288.11,
+      "transaction_count": 53140
     },
     {
       "date": "2025-07-03",
-      "total_sales": 637426.28,
-      "transaction_count": 18762
+      "total_sales": 1931365.24,
+      "transaction_count": 55213
     },
     {
       "date": "2025-07-04",
-      "total_sales": 730497.55,
-      "transaction_count": 21211
+      "total_sales": 2205488.89,
+      "transaction_count": 62791
     },
     {
       "date": "2025-07-05",
-      "total_sales": 764100.89,
-      "transaction_count": 22525
+      "total_sales": 2296497.89,
+      "transaction_count": 65707
     },
     {
       "date": "2025-07-06",
-      "total_sales": 763005.07,
-      "transaction_count": 22052
+      "total_sales": 2318923.8,
+      "transaction_count": 65621
     },
     {
       "date": "2025-07-07",
-      "total_sales": 584546.99,
-      "transaction_count": 17291
+      "total_sales": 1757416.12,
+      "transaction_count": 50268
     },
     {
       "date": "2025-07-08",
-      "total_sales": 596829.52,
-      "transaction_count": 17485
+      "total_sales": 1794569.05,
+      "transaction_count": 51328
     },
     {
       "date": "2025-07-09",
-      "total_sales": 624428.51,
-      "transaction_count": 18251
+      "total_sales": 1880925.66,
+      "transaction_count": 53779
     },
     {
       "date": "2025-07-10",
-      "total_sales": 634372.56,
-      "transaction_count": 18528
+      "total_sales": 1922176.95,
+      "transaction_count": 55115
     },
     {
       "date": "2025-07-11",
-      "total_sales": 705044.76,
-      "transaction_count": 20467
+      "total_sales": 2135333.21,
+      "transaction_count": 60754
     },
     {
       "date": "2025-07-12",
-      "total_sales": 733960.31,
-      "transaction_count": 21515
+      "total_sales": 2226118.75,
+      "transaction_count": 63426
     },
     {
       "date": "2025-07-13",
-      "total_sales": 729993.89,
-      "transaction_count": 21227
+      "total_sales": 2224288.95,
+      "transaction_count": 62865
     },
     {
       "date": "2025-07-14",
-      "total_sales": 558486.44,
-      "transaction_count": 16231
+      "total_sales": 1684025.71,
+      "transaction_count": 47907
     },
     {
       "date": "2025-07-15",
-      "total_sales": 573431.89,
-      "transaction_count": 16498
+      "total_sales": 1730924.79,
+      "transaction_count": 48625
     },
     {
       "date": "2025-07-16",
-      "total_sales": 594538.92,
-      "transaction_count": 17412
+      "total_sales": 1797479.22,
+      "transaction_count": 50865
     },
     {
       "date": "2025-07-17",
-      "total_sales": 613067.33,
-      "transaction_count": 17967
+      "total_sales": 1848710.98,
+      "transaction_count": 52381
     },
     {
       "date": "2025-07-18",
-      "total_sales": 682220.1,
-      "transaction_count": 20047
+      "total_sales": 2080251.32,
+      "transaction_count": 59200
     },
     {
       "date": "2025-07-19",
-      "total_sales": 706772.77,
-      "transaction_count": 20606
+      "total_sales": 2168475.7,
+      "transaction_count": 61237
     },
     {
       "date": "2025-07-20",
-      "total_sales": 717101.46,
-      "transaction_count": 20601
+      "total_sales": 2171124.34,
+      "transaction_count": 61267
     },
     {
       "date": "2025-07-21",
-      "total_sales": 546438.49,
-      "transaction_count": 16086
+      "total_sales": 1649604.29,
+      "transaction_count": 47402
     },
     {
       "date": "2025-07-22",
-      "total_sales": 548199.3,
-      "transaction_count": 15953
+      "total_sales": 1657674.58,
+      "transaction_count": 47018
     },
     {
       "date": "2025-07-23",
-      "total_sales": 560335.66,
-      "transaction_count": 16272
+      "total_sales": 1705467.91,
+      "transaction_count": 48489
     },
     {
       "date": "2025-07-24",
-      "total_sales": 580149.79,
-      "transaction_count": 17038
+      "total_sales": 1751017.8,
+      "transaction_count": 50003
     },
     {
       "date": "2025-07-25",
-      "total_sales": 666473.5,
-      "transaction_count": 19469
+      "total_sales": 2018223.55,
+      "transaction_count": 57261
     },
     {
       "date": "2025-07-26",
-      "total_sales": 691067.28,
-      "transaction_count": 20277
+      "total_sales": 2117079.36,
+      "transaction_count": 60047
     },
     {
       "date": "2025-07-27",
-      "total_sales": 708060.05,
-      "transaction_count": 20599
+      "total_sales": 2159549.99,
+      "transaction_count": 61185
     },
     {
       "date": "2025-07-28",
-      "total_sales": 561234.49,
-      "transaction_count": 16489
+      "total_sales": 1685582.13,
+      "transaction_count": 48124
     },
     {
       "date": "2025-07-29",
-      "total_sales": 570671.89,
-      "transaction_count": 16719
+      "total_sales": 1738635.96,
+      "transaction_count": 49440
     },
     {
       "date": "2025-07-30",
-      "total_sales": 597122.86,
-      "transaction_count": 17590
+      "total_sales": 1808057.11,
+      "transaction_count": 51560
     },
     {
       "date": "2025-07-31",
-      "total_sales": 616244.31,
-      "transaction_count": 17824
+      "total_sales": 1855554.8,
+      "transaction_count": 52599
     },
     {
       "date": "2025-08-01",
-      "total_sales": 715781.51,
-      "transaction_count": 21040
+      "total_sales": 2171332.82,
+      "transaction_count": 61567
     },
     {
       "date": "2025-08-02",
-      "total_sales": 760556.3,
-      "transaction_count": 22451
+      "total_sales": 2295001.33,
+      "transaction_count": 65152
     },
     {
       "date": "2025-08-03",
-      "total_sales": 764246.05,
-      "transaction_count": 22160
+      "total_sales": 2299885.17,
+      "transaction_count": 64879
     },
     {
       "date": "2025-08-04",
-      "total_sales": 576270.19,
-      "transaction_count": 16815
+      "total_sales": 1733250.75,
+      "transaction_count": 49266
     },
     {
       "date": "2025-08-05",
-      "total_sales": 590931.35,
-      "transaction_count": 17278
+      "total_sales": 1780740.07,
+      "transaction_count": 50579
     },
     {
       "date": "2025-08-06",
-      "total_sales": 596358.47,
-      "transaction_count": 17449
+      "total_sales": 1806930.79,
+      "transaction_count": 51002
     },
     {
       "date": "2025-08-07",
-      "total_sales": 618662.31,
-      "transaction_count": 18077
+      "total_sales": 1856783.92,
+      "transaction_count": 52491
     },
     {
       "date": "2025-08-08",
-      "total_sales": 699246.8,
-      "transaction_count": 20570
+      "total_sales": 2122288.14,
+      "transaction_count": 60090
     },
     {
       "date": "2025-08-09",
-      "total_sales": 725236.34,
-      "transaction_count": 21199
+      "total_sales": 2214747.36,
+      "transaction_count": 62999
     },
     {
       "date": "2025-08-10",
-      "total_sales": 750831.07,
-      "transaction_count": 21966
+      "total_sales": 2244756.68,
+      "transaction_count": 63182
     },
     {
       "date": "2025-08-11",
-      "total_sales": 557404.63,
-      "transaction_count": 16036
+      "total_sales": 1679851.43,
+      "transaction_count": 47280
     },
     {
       "date": "2025-08-12",
-      "total_sales": 573214.06,
-      "transaction_count": 16739
+      "total_sales": 1732970.95,
+      "transaction_count": 48992
     },
     {
       "date": "2025-08-13",
-      "total_sales": 596506.57,
-      "transaction_count": 17301
+      "total_sales": 1803340.7,
+      "transaction_count": 50761
     },
     {
       "date": "2025-08-14",
-      "total_sales": 613514.46,
-      "transaction_count": 17820
+      "total_sales": 1849911.31,
+      "transaction_count": 52067
     },
     {
       "date": "2025-08-15",
-      "total_sales": 693550.78,
-      "transaction_count": 20183
+      "total_sales": 2123858.7,
+      "transaction_count": 59595
     },
     {
       "date": "2025-08-16",
-      "total_sales": 724042.98,
-      "transaction_count": 21263
+      "total_sales": 2209479.92,
+      "transaction_count": 62391
     },
     {
       "date": "2025-08-17",
-      "total_sales": 727490.96,
-      "transaction_count": 20999
+      "total_sales": 2231071.31,
+      "transaction_count": 62580
     },
     {
       "date": "2025-08-18",
-      "total_sales": 561684.73,
-      "transaction_count": 16530
+      "total_sales": 1691851.77,
+      "transaction_count": 48427
     },
     {
       "date": "2025-08-19",
-      "total_sales": 569512.33,
-      "transaction_count": 16433
+      "total_sales": 1720765.04,
+      "transaction_count": 48739
     },
     {
       "date": "2025-08-20",
-      "total_sales": 591303.57,
-      "transaction_count": 17063
+      "total_sales": 1782162.71,
+      "transaction_count": 50117
     },
     {
       "date": "2025-08-21",
-      "total_sales": 599406.29,
-      "transaction_count": 17237
+      "total_sales": 1810489.63,
+      "transaction_count": 50923
     },
     {
       "date": "2025-08-22",
-      "total_sales": 687555.58,
-      "transaction_count": 19784
+      "total_sales": 2062986.92,
+      "transaction_count": 58062
     },
     {
       "date": "2025-08-23",
-      "total_sales": 713949.34,
-      "transaction_count": 20818
+      "total_sales": 2165223.68,
+      "transaction_count": 61438
     },
     {
       "date": "2025-08-24",
-      "total_sales": 715627.83,
-      "transaction_count": 21112
+      "total_sales": 2178835.9,
+      "transaction_count": 61847
     },
     {
       "date": "2025-08-25",
-      "total_sales": 538129.06,
-      "transaction_count": 15995
+      "total_sales": 1622892.13,
+      "transaction_count": 46308
     },
     {
       "date": "2025-08-26",
-      "total_sales": 550322.19,
-      "transaction_count": 16073
+      "total_sales": 1660446.86,
+      "transaction_count": 46854
     },
     {
       "date": "2025-08-27",
-      "total_sales": 583080.26,
-      "transaction_count": 16674
+      "total_sales": 1764552.48,
+      "transaction_count": 49348
     },
     {
       "date": "2025-08-28",
-      "total_sales": 600828.57,
-      "transaction_count": 17526
+      "total_sales": 1815314.18,
+      "transaction_count": 51316
     },
     {
       "date": "2025-08-29",
-      "total_sales": 687372.0,
-      "transaction_count": 19876
+      "total_sales": 2081130.25,
+      "transaction_count": 58703
     },
     {
       "date": "2025-08-30",
-      "total_sales": 718653.15,
-      "transaction_count": 20864
+      "total_sales": 2203960.51,
+      "transaction_count": 62292
     },
     {
       "date": "2025-08-31",
-      "total_sales": 731444.08,
-      "transaction_count": 21002
+      "total_sales": 2225339.88,
+      "transaction_count": 62345
     },
     {
       "date": "2025-09-01",
-      "total_sales": 546768.17,
-      "transaction_count": 15899
+      "total_sales": 1663520.85,
+      "transaction_count": 46848
     },
     {
       "date": "2025-09-02",
-      "total_sales": 565246.0,
-      "transaction_count": 16355
+      "total_sales": 1713119.52,
+      "transaction_count": 48398
     },
     {
       "date": "2025-09-03",
-      "total_sales": 594485.03,
-      "transaction_count": 17389
+      "total_sales": 1789732.42,
+      "transaction_count": 50735
     },
     {
       "date": "2025-09-04",
-      "total_sales": 616660.22,
-      "transaction_count": 17954
+      "total_sales": 1856501.67,
+      "transaction_count": 52707
     },
     {
       "date": "2025-09-05",
-      "total_sales": 703515.51,
-      "transaction_count": 20446
+      "total_sales": 2115789.19,
+      "transaction_count": 59346
     },
     {
       "date": "2025-09-06",
-      "total_sales": 716146.82,
-      "transaction_count": 20676
+      "total_sales": 2186252.91,
+      "transaction_count": 61401
     },
     {
       "date": "2025-09-07",
-      "total_sales": 731381.36,
-      "transaction_count": 21176
+      "total_sales": 2231224.65,
+      "transaction_count": 63112
     },
     {
       "date": "2025-09-08",
-      "total_sales": 513019.79,
-      "transaction_count": 14897
+      "total_sales": 1545323.38,
+      "transaction_count": 43628
     },
     {
       "date": "2025-09-09",
-      "total_sales": 547634.41,
-      "transaction_count": 15875
+      "total_sales": 1646562.13,
+      "transaction_count": 46401
     },
     {
       "date": "2025-09-10",
-      "total_sales": 564984.66,
-      "transaction_count": 16270
+      "total_sales": 1716633.02,
+      "transaction_count": 48771
     },
     {
       "date": "2025-09-11",
-      "total_sales": 606225.25,
-      "transaction_count": 17497
+      "total_sales": 1841857.17,
+      "transaction_count": 51877
     },
     {
       "date": "2025-09-12",
-      "total_sales": 689979.52,
-      "transaction_count": 19915
+      "total_sales": 2105028.22,
+      "transaction_count": 59371
     },
     {
       "date": "2025-09-13",
-      "total_sales": 725687.22,
-      "transaction_count": 20787
+      "total_sales": 2192873.64,
+      "transaction_count": 61454
     },
     {
       "date": "2025-09-14",
-      "total_sales": 725779.75,
-      "transaction_count": 21043
+      "total_sales": 2213830.47,
+      "transaction_count": 62370
     },
     {
       "date": "2025-09-15",
-      "total_sales": 550986.69,
-      "transaction_count": 15841
+      "total_sales": 1709427.19,
+      "transaction_count": 48373
     },
     {
       "date": "2025-09-16",
-      "total_sales": 563872.77,
-      "transaction_count": 16270
+      "total_sales": 1762800.86,
+      "transaction_count": 49961
     },
     {
       "date": "2025-09-17",
-      "total_sales": 594524.38,
-      "transaction_count": 17161
+      "total_sales": 1838392.29,
+      "transaction_count": 51908
     },
     {
       "date": "2025-09-18",
-      "total_sales": 607222.62,
-      "transaction_count": 17575
+      "total_sales": 1895632.1,
+      "transaction_count": 53163
     },
     {
       "date": "2025-09-19",
-      "total_sales": 696308.98,
-      "transaction_count": 19995
+      "total_sales": 2176833.05,
+      "transaction_count": 61143
     },
     {
       "date": "2025-09-20",
-      "total_sales": 719511.04,
-      "transaction_count": 20474
+      "total_sales": 2260533.29,
+      "transaction_count": 63221
     },
     {
       "date": "2025-09-21",
-      "total_sales": 734287.15,
-      "transaction_count": 21087
+      "total_sales": 2287790.48,
+      "transaction_count": 64329
     },
     {
       "date": "2025-09-22",
-      "total_sales": 550463.73,
-      "transaction_count": 15995
+      "total_sales": 1708501.55,
+      "transaction_count": 48438
     },
     {
       "date": "2025-09-23",
-      "total_sales": 571862.44,
-      "transaction_count": 16533
+      "total_sales": 1774698.49,
+      "transaction_count": 50232
     },
     {
       "date": "2025-09-24",
-      "total_sales": 578199.46,
-      "transaction_count": 16850
+      "total_sales": 1839242.14,
+      "transaction_count": 51946
     },
     {
       "date": "2025-09-25",
-      "total_sales": 613229.5,
-      "transaction_count": 17622
+      "total_sales": 1903955.82,
+      "transaction_count": 53675
     },
     {
       "date": "2025-09-26",
-      "total_sales": 695464.44,
-      "transaction_count": 19970
+      "total_sales": 2179891.83,
+      "transaction_count": 61438
     },
     {
       "date": "2025-09-27",
-      "total_sales": 730891.57,
-      "transaction_count": 21240
+      "total_sales": 2260318.35,
+      "transaction_count": 63993
     },
     {
       "date": "2025-09-28",
-      "total_sales": 736731.02,
-      "transaction_count": 21454
+      "total_sales": 2298665.37,
+      "transaction_count": 65107
     },
     {
       "date": "2025-09-29",
-      "total_sales": 557354.42,
-      "transaction_count": 16175
+      "total_sales": 1725106.6,
+      "transaction_count": 48502
     },
     {
       "date": "2025-09-30",
-      "total_sales": 572826.3,
-      "transaction_count": 16481
+      "total_sales": 1779578.61,
+      "transaction_count": 49995
     },
     {
       "date": "2025-10-01",
-      "total_sales": 607168.96,
-      "transaction_count": 17549
+      "total_sales": 1886813.88,
+      "transaction_count": 53284
     },
     {
       "date": "2025-10-02",
-      "total_sales": 625220.56,
-      "transaction_count": 18286
+      "total_sales": 1941911.25,
+      "transaction_count": 55103
     },
     {
       "date": "2025-10-03",
-      "total_sales": 718870.92,
-      "transaction_count": 20475
+      "total_sales": 2220068.28,
+      "transaction_count": 62219
     },
     {
       "date": "2025-10-04",
-      "total_sales": 746531.96,
-      "transaction_count": 21524
+      "total_sales": 2344125.81,
+      "transaction_count": 65644
     },
     {
       "date": "2025-10-05",
-      "total_sales": 737253.33,
-      "transaction_count": 21325
+      "total_sales": 2343746.16,
+      "transaction_count": 66530
     },
     {
       "date": "2025-10-06",
-      "total_sales": 571777.44,
-      "transaction_count": 16618
+      "total_sales": 1762686.2,
+      "transaction_count": 50009
     },
     {
       "date": "2025-10-07",
-      "total_sales": 589058.76,
-      "transaction_count": 17085
+      "total_sales": 1818707.01,
+      "transaction_count": 51808
     },
     {
       "date": "2025-10-08",
-      "total_sales": 610367.42,
-      "transaction_count": 17605
+      "total_sales": 1903400.65,
+      "transaction_count": 53857
     },
     {
       "date": "2025-10-09",
-      "total_sales": 625005.99,
-      "transaction_count": 18137
+      "total_sales": 1931646.08,
+      "transaction_count": 54492
     },
     {
       "date": "2025-10-10",
-      "total_sales": 714056.97,
-      "transaction_count": 20750
+      "total_sales": 2218575.82,
+      "transaction_count": 62493
     },
     {
       "date": "2025-10-11",
-      "total_sales": 710578.94,
-      "transaction_count": 20335
+      "total_sales": 2225174.39,
+      "transaction_count": 62479
     },
     {
       "date": "2025-10-12",
-      "total_sales": 715101.29,
-      "transaction_count": 20789
+      "total_sales": 2240294.6,
+      "transaction_count": 63585
     },
     {
       "date": "2025-10-13",
-      "total_sales": 546631.44,
-      "transaction_count": 15854
+      "total_sales": 1682022.53,
+      "transaction_count": 47136
     },
     {
       "date": "2025-10-14",
-      "total_sales": 561181.54,
-      "transaction_count": 16409
+      "total_sales": 1736874.19,
+      "transaction_count": 49245
     },
     {
       "date": "2025-10-15",
-      "total_sales": 578796.34,
-      "transaction_count": 16642
+      "total_sales": 1806637.59,
+      "transaction_count": 50872
     },
     {
       "date": "2025-10-16",
-      "total_sales": 602983.53,
-      "transaction_count": 17442
+      "total_sales": 1875021.61,
+      "transaction_count": 52840
     },
     {
       "date": "2025-10-17",
-      "total_sales": 692381.01,
-      "transaction_count": 20050
+      "total_sales": 2143530.2,
+      "transaction_count": 60211
     },
     {
       "date": "2025-10-18",
-      "total_sales": 723730.48,
-      "transaction_count": 20755
+      "total_sales": 2256494.33,
+      "transaction_count": 63077
     },
     {
       "date": "2025-10-19",
-      "total_sales": 721375.32,
-      "transaction_count": 20974
+      "total_sales": 2266184.52,
+      "transaction_count": 63980
     },
     {
       "date": "2025-10-20",
-      "total_sales": 542356.74,
-      "transaction_count": 15714
+      "total_sales": 1686886.69,
+      "transaction_count": 47709
     },
     {
       "date": "2025-10-21",
-      "total_sales": 559457.89,
-      "transaction_count": 16329
+      "total_sales": 1749221.77,
+      "transaction_count": 49672
     },
     {
       "date": "2025-10-22",
-      "total_sales": 581658.89,
-      "transaction_count": 16782
+      "total_sales": 1798729.63,
+      "transaction_count": 50718
     },
     {
       "date": "2025-10-23",
-      "total_sales": 593921.8,
-      "transaction_count": 17181
+      "total_sales": 1859927.58,
+      "transaction_count": 52380
     },
     {
       "date": "2025-10-24",
-      "total_sales": 682918.72,
-      "transaction_count": 19825
+      "total_sales": 2121743.46,
+      "transaction_count": 59589
     },
     {
       "date": "2025-10-25",
-      "total_sales": 711487.98,
-      "transaction_count": 20801
+      "total_sales": 2217935.01,
+      "transaction_count": 62883
     },
     {
       "date": "2025-10-26",
-      "total_sales": 718231.0,
-      "transaction_count": 20785
+      "total_sales": 2248066.76,
+      "transaction_count": 63030
     },
     {
       "date": "2025-10-27",
-      "total_sales": 543769.15,
-      "transaction_count": 15929
+      "total_sales": 1682177.46,
+      "transaction_count": 48110
     },
     {
       "date": "2025-10-28",
-      "total_sales": 561193.28,
-      "transaction_count": 16358
+      "total_sales": 1732517.68,
+      "transaction_count": 49195
     },
     {
       "date": "2025-10-29",
-      "total_sales": 540679.19,
-      "transaction_count": 15964
+      "total_sales": 1761929.19,
+      "transaction_count": 50084
     },
     {
       "date": "2025-10-30",
-      "total_sales": 592985.86,
-      "transaction_count": 17006
+      "total_sales": 1857792.29,
+      "transaction_count": 52226
     },
     {
       "date": "2025-10-31",
-      "total_sales": 682783.73,
-      "transaction_count": 19970
+      "total_sales": 2138005.6,
+      "transaction_count": 60201
     },
     {
       "date": "2025-11-01",
-      "total_sales": 797992.86,
-      "transaction_count": 23268
+      "total_sales": 2456267.43,
+      "transaction_count": 69338
     },
     {
       "date": "2025-11-02",
-      "total_sales": 784201.16,
-      "transaction_count": 22572
+      "total_sales": 2467826.89,
+      "transaction_count": 69200
     },
     {
       "date": "2025-11-03",
-      "total_sales": 598241.08,
-      "transaction_count": 17443
+      "total_sales": 1845626.28,
+      "transaction_count": 52362
     },
     {
       "date": "2025-11-04",
-      "total_sales": 616619.2,
-      "transaction_count": 18432
+      "total_sales": 1912670.78,
+      "transaction_count": 54534
     },
     {
       "date": "2025-11-05",
-      "total_sales": 649008.58,
-      "transaction_count": 18812
+      "total_sales": 1991107.59,
+      "transaction_count": 56307
     },
     {
       "date": "2025-11-06",
-      "total_sales": 662012.86,
-      "transaction_count": 19288
+      "total_sales": 2045660.21,
+      "transaction_count": 58277
     },
     {
       "date": "2025-11-07",
-      "total_sales": 752159.46,
-      "transaction_count": 21785
+      "total_sales": 2353046.25,
+      "transaction_count": 66808
     },
     {
       "date": "2025-11-08",
-      "total_sales": 787732.52,
-      "transaction_count": 22627
+      "total_sales": 2450836.52,
+      "transaction_count": 69015
     },
     {
       "date": "2025-11-09",
-      "total_sales": 787585.73,
-      "transaction_count": 22750
+      "total_sales": 2468361.6,
+      "transaction_count": 69984
     },
     {
       "date": "2025-11-10",
-      "total_sales": 596888.57,
-      "transaction_count": 17563
+      "total_sales": 1847278.98,
+      "transaction_count": 52562
     },
     {
       "date": "2025-11-11",
-      "total_sales": 584980.16,
-      "transaction_count": 17346
+      "total_sales": 1814840.4,
+      "transaction_count": 51922
     },
     {
       "date": "2025-11-12",
-      "total_sales": 615925.31,
-      "transaction_count": 18039
+      "total_sales": 1894409.48,
+      "transaction_count": 53580
     },
     {
       "date": "2025-11-13",
-      "total_sales": 627747.98,
-      "transaction_count": 18300
+      "total_sales": 1954821.58,
+      "transaction_count": 55199
     },
     {
       "date": "2025-11-14",
-      "total_sales": 716351.3,
-      "transaction_count": 20918
+      "total_sales": 2244976.28,
+      "transaction_count": 63578
     },
     {
       "date": "2025-11-15",
-      "total_sales": 743085.66,
-      "transaction_count": 21449
+      "total_sales": 2331763.81,
+      "transaction_count": 65920
     },
     {
       "date": "2025-11-16",
-      "total_sales": 757629.92,
-      "transaction_count": 22145
+      "total_sales": 2364290.33,
+      "transaction_count": 66824
     },
     {
       "date": "2025-11-17",
-      "total_sales": 575288.75,
-      "transaction_count": 17030
+      "total_sales": 1768767.13,
+      "transaction_count": 50516
     },
     {
       "date": "2025-11-18",
-      "total_sales": 584195.48,
-      "transaction_count": 17005
+      "total_sales": 1812226.94,
+      "transaction_count": 51071
     },
     {
       "date": "2025-11-19",
-      "total_sales": 603698.19,
-      "transaction_count": 17475
+      "total_sales": 1876040.71,
+      "transaction_count": 53331
     },
     {
       "date": "2025-11-20",
-      "total_sales": 627160.4,
-      "transaction_count": 18275
+      "total_sales": 1934282.39,
+      "transaction_count": 54914
     },
     {
       "date": "2025-11-21",
-      "total_sales": 705911.12,
-      "transaction_count": 20736
+      "total_sales": 2209321.87,
+      "transaction_count": 62410
     },
     {
       "date": "2025-11-22",
-      "total_sales": 730351.73,
-      "transaction_count": 21145
+      "total_sales": 2296038.7,
+      "transaction_count": 65017
     },
     {
       "date": "2025-11-23",
-      "total_sales": 750251.67,
-      "transaction_count": 21900
+      "total_sales": 2363573.54,
+      "transaction_count": 66859
     },
     {
       "date": "2025-11-24",
-      "total_sales": 573173.92,
-      "transaction_count": 16762
+      "total_sales": 1778163.34,
+      "transaction_count": 50506
     },
     {
       "date": "2025-11-25",
-      "total_sales": 585471.08,
-      "transaction_count": 17320
+      "total_sales": 1821868.28,
+      "transaction_count": 51648
     },
     {
       "date": "2025-11-26",
-      "total_sales": 605132.3,
-      "transaction_count": 17636
+      "total_sales": 1871068.57,
+      "transaction_count": 53400
     },
     {
       "date": "2025-11-27",
-      "total_sales": 629600.23,
-      "transaction_count": 18366
+      "total_sales": 1960450.06,
+      "transaction_count": 55599
     },
     {
       "date": "2025-11-28",
-      "total_sales": 718529.57,
-      "transaction_count": 20661
+      "total_sales": 2267759.46,
+      "transaction_count": 63761
     },
     {
       "date": "2025-11-29",
-      "total_sales": 757881.44,
-      "transaction_count": 21856
+      "total_sales": 2381789.35,
+      "transaction_count": 67197
     },
     {
       "date": "2025-11-30",
-      "total_sales": 753962.28,
-      "transaction_count": 21615
+      "total_sales": 2373846.73,
+      "transaction_count": 66511
     },
     {
       "date": "2025-12-01",
-      "total_sales": 646824.55,
-      "transaction_count": 18950
+      "total_sales": 1990856.15,
+      "transaction_count": 56888
     },
     {
       "date": "2025-12-02",
-      "total_sales": 658018.21,
-      "transaction_count": 19215
+      "total_sales": 2042082.33,
+      "transaction_count": 57692
     },
     {
       "date": "2025-12-03",
-      "total_sales": 689053.27,
-      "transaction_count": 20015
+      "total_sales": 2134300.22,
+      "transaction_count": 59885
     },
     {
       "date": "2025-12-04",
-      "total_sales": 677102.52,
-      "transaction_count": 19900
+      "total_sales": 2160495.12,
+      "transaction_count": 61151
     },
     {
       "date": "2025-12-05",
-      "total_sales": 785234.11,
-      "transaction_count": 22880
+      "total_sales": 2472991.97,
+      "transaction_count": 69691
     },
     {
       "date": "2025-12-06",
-      "total_sales": 833900.15,
-      "transaction_count": 24397
+      "total_sales": 2583943.1,
+      "transaction_count": 72918
     },
     {
       "date": "2025-12-07",
-      "total_sales": 838858.08,
-      "transaction_count": 24374
+      "total_sales": 2591302.41,
+      "transaction_count": 73203
     },
     {
       "date": "2025-12-08",
-      "total_sales": 634986.8,
-      "transaction_count": 18339
+      "total_sales": 1953934.85,
+      "transaction_count": 55113
     },
     {
       "date": "2025-12-09",
-      "total_sales": 641088.92,
-      "transaction_count": 18529
+      "total_sales": 2005901.7,
+      "transaction_count": 56706
     },
     {
       "date": "2025-12-10",
-      "total_sales": 678139.79,
-      "transaction_count": 19861
+      "total_sales": 2102110.33,
+      "transaction_count": 59440
     },
     {
       "date": "2025-12-11",
-      "total_sales": 669212.47,
-      "transaction_count": 19486
+      "total_sales": 2088176.5,
+      "transaction_count": 58981
     },
     {
       "date": "2025-12-12",
-      "total_sales": 771154.81,
-      "transaction_count": 22158
+      "total_sales": 2400946.82,
+      "transaction_count": 67456
     },
     {
       "date": "2025-12-13",
-      "total_sales": 790225.7,
-      "transaction_count": 22412
+      "total_sales": 2469859.7,
+      "transaction_count": 69461
     },
     {
       "date": "2025-12-14",
-      "total_sales": 799297.56,
-      "transaction_count": 23434
+      "total_sales": 2498576.47,
+      "transaction_count": 70910
     },
     {
       "date": "2025-12-15",
-      "total_sales": 598979.72,
-      "transaction_count": 17553
+      "total_sales": 1874532.54,
+      "transaction_count": 52917
     },
     {
       "date": "2025-12-16",
-      "total_sales": 633290.66,
-      "transaction_count": 18689
+      "total_sales": 1953585.69,
+      "transaction_count": 55616
     },
     {
       "date": "2025-12-17",
-      "total_sales": 648527.67,
-      "transaction_count": 18870
+      "total_sales": 2015961.52,
+      "transaction_count": 57056
     },
     {
       "date": "2025-12-18",
-      "total_sales": 665955.89,
-      "transaction_count": 19503
+      "total_sales": 2084621.4,
+      "transaction_count": 59023
     },
     {
       "date": "2025-12-19",
-      "total_sales": 760089.27,
-      "transaction_count": 21775
+      "total_sales": 2405964.15,
+      "transaction_count": 67558
     },
     {
       "date": "2025-12-20",
-      "total_sales": 812427.29,
-      "transaction_count": 23585
+      "total_sales": 2498069.49,
+      "transaction_count": 70785
     },
     {
       "date": "2025-12-21",
-      "total_sales": 818208.59,
-      "transaction_count": 23541
+      "total_sales": 2563292.09,
+      "transaction_count": 71846
     },
     {
       "date": "2025-12-22",
-      "total_sales": 625058.7,
-      "transaction_count": 18244
+      "total_sales": 1931677.16,
+      "transaction_count": 54835
     },
     {
       "date": "2025-12-23",
-      "total_sales": 628034.8,
-      "transaction_count": 18171
+      "total_sales": 1969514.83,
+      "transaction_count": 55443
     },
     {
       "date": "2025-12-24",
-      "total_sales": 650657.39,
-      "transaction_count": 18938
+      "total_sales": 2034831.42,
+      "transaction_count": 57542
     },
     {
       "date": "2025-12-25",
-      "total_sales": 673126.55,
-      "transaction_count": 19742
+      "total_sales": 2091695.53,
+      "transaction_count": 59181
     },
     {
       "date": "2025-12-26",
-      "total_sales": 767876.66,
-      "transaction_count": 22181
+      "total_sales": 2397606.52,
+      "transaction_count": 67673
     },
     {
       "date": "2025-12-27",
-      "total_sales": 786923.3,
-      "transaction_count": 22444
+      "total_sales": 2503320.01,
+      "transaction_count": 69980
     },
     {
       "date": "2025-12-28",
-      "total_sales": 797173.7,
-      "transaction_count": 23016
+      "total_sales": 2501249.52,
+      "transaction_count": 70040
     },
     {
       "date": "2025-12-29",
-      "total_sales": 605883.23,
-      "transaction_count": 17807
+      "total_sales": 1877817.76,
+      "transaction_count": 53273
     },
     {
       "date": "2025-12-30",
-      "total_sales": 623678.45,
-      "transaction_count": 18118
+      "total_sales": 1937995.62,
+      "transaction_count": 54683
     },
     {
       "date": "2025-12-31",
-      "total_sales": 646641.02,
-      "transaction_count": 18490
+      "total_sales": 2002762.25,
+      "transaction_count": 56207
     }
   ]
 }
