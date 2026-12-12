@@ -142,6 +142,13 @@ is not plain digits (`1abc`, `1e3`, `-1`) answers 404 without a lookup; `drilldo
 and data-through date, offline and after a fallback, and online carries the
 API's `served_from` in `data-served-from` without showing it; `about-anchor-links.test.ts` checks every link to
 a decision, lesson or operations item points at an anchor that exists.
+`copy-facts.test.ts` checks the copy (pages, about texts, READMEs) against
+facts kept once in `lib/about/platform-facts.ts`: no store count, the
+schedule times, the migration count, no sentence that calls the ETL's and
+the API's files the same, and no detection figure written into the copy.
+The about pages render detection figures from `lib/about/detection-figures.ts`,
+which reads the one report the portal holds and names its chain and window
+(`tests/lib/detection-figures.test.ts`).
 `drilldown-prerender.test.ts` checks the drilldowns are built for every store
 and department in the snapshots, and `tests/lib/warm-pages.test.ts` reads the warm list from the
 source the way the platform does.

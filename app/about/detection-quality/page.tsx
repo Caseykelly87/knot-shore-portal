@@ -4,6 +4,7 @@ import { countWord, formatCount, formatIsoDate, formatPercent } from "@/lib/form
 import type { PageFreshness } from "@/lib/data-source-state";
 import { ruleLabel } from "@/lib/rule-catalog";
 import { DataFreshness } from "@/components/DataFreshness";
+import { API_BUNDLED_CHAIN } from "@/lib/about/platform-facts";
 import type {
   DetectionQuality,
   DetectionQualityScoredRule,
@@ -525,7 +526,7 @@ function SummaryRow({
 }
 
 /**
- * The report evaluates the frozen reference window and the daily
+ * The report evaluates the bundled chain's frozen window and the daily
  * pipeline does not refresh it, while the other pages grow with the
  * data. Say so, with the dates.
  */
@@ -537,8 +538,8 @@ function EvaluationWindow({
   freshness: PageFreshness;
 }) {
   const span = window
-    ? `the fixed reference window, ${formatIsoDate(window.start)} to ${formatIsoDate(window.end)}`
-    : "the fixed reference window";
+    ? `the ${API_BUNDLED_CHAIN} chain over its fixed window, ${formatIsoDate(window.start)} to ${formatIsoDate(window.end)}`
+    : `the ${API_BUNDLED_CHAIN} chain over its fixed window`;
   const runsPast =
     window !== null && freshness.dataThrough !== null && freshness.dataThrough > window.end;
   return (

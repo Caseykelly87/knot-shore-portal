@@ -13,7 +13,14 @@
  * Decisions are grouped into categories for navigability.
  */
 
-import { BACKUP_SCHEDULE_UTC, DAILY_DISPATCH_UTC, FAILED_RUN_ISSUE_TITLE } from "@/lib/about/platform-facts";
+import {
+  API_BUNDLED_CHAIN,
+  BACKUP_SCHEDULE_UTC,
+  DAILY_DISPATCH_UTC,
+  ETL_CANONICAL_CHAIN,
+  FAILED_RUN_ISSUE_TITLE,
+} from "@/lib/about/platform-facts";
+import { DETECTION, caughtText, falsePositiveText, scopeText } from "@/lib/about/detection-figures";
 
 export interface DecisionEntry {
   title: string;
@@ -119,7 +126,7 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Static-band rules over ML for detection",
         problem:
-          "Anomaly detection on retail data invites ML: seasonal baselines, fitted per-store distributions, multivariate outlier scores. The actual constraints were narrower: every flag has to answer \"why was this flagged\" with a range an operator can read, and the data is 8 synthetic stores over two years.",
+          `Anomaly detection on retail data invites ML: seasonal baselines, fitted per-store distributions, multivariate outlier scores. The actual constraints were narrower: every flag has to answer "why was this flagged" with a range an operator can read, and the bands were derived on the ${ETL_CANONICAL_CHAIN} chain: 8 synthetic stores over two years.`,
         decision:
           "Detection is nine rules with thresholds in `config/detection_rules.yaml`, not a model. Six read store-day metrics: revenue, labor cost share, average ticket and transactions against bands (labor and ticket per store profile), sales against the same weekday 364 days earlier, and a z-score against the store's previous 28 days. Three read the department grain: exactly 10 department rows with no repeats, every department margin inside its band (promoted and regular rows have separate bands), and department sales adding up to the store total within $1. Every band is derived by `scripts/derive_thresholds.py` from the store-days with no injected anomaly, at 0.1% tails, so the values in the file are reproducible. All nine write the same `anomaly_flags` schema with the value and band edges that triggered them.",
         rejected:
@@ -136,11 +143,11 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "The detection layer needs a pass/fail bar that `scripts/evaluate_detection.py` can check on every regeneration, so that a change which quietly halves recall fails instead of passing unnoticed.",
         decision:
-          "A regression floor: recall at least 0.35 and false-positive rate at most 0.10, both required. It applies only to the three department rules that have injected anomalies to be scored against (coverage, reconciliation, margin); the API returns it with `covers`, `rule_ids` and a description saying it is not a measure of overall accuracy. The six value rules have no injected counterpart, so they get flag counts, not recall. On the current canonical the scored rules catch 295 of 297 injected store-days with no false positives, and [the detection-quality page](/about/detection-quality) shows the verdict only next to that scope.",
+          `A regression floor: recall at least 0.35 and false-positive rate at most 0.10, both required. It applies only to the three department rules that have injected anomalies to be scored against (coverage, reconciliation, margin); the API returns it with \`covers\`, \`rule_ids\` and a description saying it is not a measure of overall accuracy. The six value rules have no injected counterpart, so they get flag counts, not recall. On ${scopeText()}, the report this portal shows, the scored rules catch ${caughtText(DETECTION.training)} and flag ${falsePositiveText(DETECTION.training)}, and [the detection-quality page](/about/detection-quality) shows the verdict only next to that scope.`,
         rejected:
           "Tighter numbers, which would mean nothing while the thresholds are fitted to the same data. A single-number bar, which is gameable: flag everything for perfect recall or nothing for a perfect false-positive rate. Applying the floor to all nine rules, which would mix rules that can be scored with rules that cannot and read as overall accuracy.",
         cost:
-          "The floor is far below what the scored rules achieve, and because the bands were derived from this sim's clean store-days, clearing it says the detector still works on this sim, not that it would work on real data. The same thresholds also score 313 of 313 injected store-days with no false positives on a holdout seed, but the floor is computed from the training seed only, and the holdout draws its anomalies from the same configuration.",
+          `The floor is far below what the scored rules achieve, and because the bands were derived from this sim's clean store-days, clearing it says the detector still works on this sim, not that it would work on real data.${DETECTION.holdout ? ` On a holdout seed (${DETECTION.holdout.seed}) of the same chain and window the same thresholds catch ${caughtText(DETECTION.holdout)} and flag ${falsePositiveText(DETECTION.holdout)},` : ""} but the floor is computed from the training seed only, and the holdout draws its anomalies from the same configuration.`,
         revisitWhen:
           "When the evaluation uses a sim configuration with a different anomaly mix, rate or size range, or real data: then the floor can rise to reflect measured performance. A second seed alone does not change that, because every seed shares the configuration.",
         honestNote:
@@ -165,19 +172,19 @@ export const DECISIONS: DecisionCategory[] = [
       "Decisions that govern how data flows through the platform without losing identity or coherence.",
     entries: [
       {
-        title: "Byte-identical fixtures across repos",
+        title: "A copy of the canonical files in each repo",
         problem:
           "A demo of the API needs working data. Three options: bundle test data and treat the API as standalone; require the user to run the full upstream pipeline first; keep data out of git and require a separate data-loading step.",
         decision:
-          "The ETL's `data/processed/canonical/` and the API's `app/fixtures/` hold the same five files, byte for byte: four parquet files and `detection_quality.json`. The API pins each file's SHA-256 in `test_bundled_fixture_matches_canonical_sha256`, and the orchestration repo checks the two copies match. The portal holds no parquet: its `fixtures/api-snapshots/` are the API's summary responses with a manifest of SHA-256s, its other `fixtures/` are row responses captured from the API for the `/api/*` routes, plus a hand-written `health.json`. Each repo carries a copy so it can be cloned and run alone.",
+          `Each repo carries the files it needs, so it can be cloned and run alone. The ETL's \`data/processed/canonical/\` holds five files for the ${ETL_CANONICAL_CHAIN} chain: four parquet files and \`detection_quality.json\`. The API's \`app/fixtures/\` holds the same five files built for the ${API_BUNDLED_CHAIN} chain, so the two folders hold different data. Each is reproducible on its own: the platform's byte-identity check rebuilds both chains' files from the sim with the ETL's build script and compares each with the copy committed for that chain, and a test in the API pins the SHA-256 of each of its files. The portal holds no parquet: its \`fixtures/api-snapshots/\` are the API's summary responses with a manifest of SHA-256s, its other \`fixtures/\` are row responses captured from the API for the \`/api/*\` routes, plus a hand-written \`health.json\`.`,
         rejected:
           "Storing in S3 or a database that the API populates on startup: too much infra for a demo. Generating fixtures on API boot from a checked-in sim engine seed: would couple the API to the sim engine as a runtime dependency. Keeping them out of git entirely: the canonical state would be invisible in PR diffs.",
         cost:
-          "Parquet does not diff in PRs, and a regeneration must be copied through three repos in order: ETL, then API with new hash pins, then the portal's snapshots and captured JSON. At about 790KB for the canonical, the disk cost is negligible.",
+          "Parquet does not diff in PRs, and a regenerated chain reaches the portal in order: its parquet files, then the API's hash pins, then the portal's snapshots and captured JSON. The ETL's five files total about 790KB and the API's about 2MB, so the disk cost is small.",
         revisitWhen:
-          "When the canonical grows past a few MB, or a sixth repo needs the data. The largest file, department_daily_metrics.parquet, is about 640KB.",
+          "When a chain's files grow past a few tens of MB, or a sixth repo needs the data. The largest file is the API's department_daily_metrics.parquet, about 1.6MB.",
         honestNote:
-          "The checks are what make this work, not discipline: the API's hash test fails on a stale copy, the ETL's test fails if fresh detection differs from the committed flags, the portal's snapshot test fails on a file that does not match its manifest, and the portal's contract test fails if the detection report and the flags describe different datasets.",
+          "The checks are what make this work, not discipline: the platform's rebuild fails on a copy that the sim and the ETL's code no longer produce, the API's hash test fails on a changed file, the ETL's test fails if fresh detection differs from the committed flags, the portal's snapshot test fails on a file that does not match its manifest, and the portal's contract test fails if the detection report and the flags describe different datasets.",
       },
       {
         title: "Anomaly_log boundary",

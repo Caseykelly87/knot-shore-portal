@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { API_BUNDLED_CHAIN, ETL_CANONICAL_CHAIN } from "@/lib/about/platform-facts";
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 
 export const metadata = {
@@ -283,8 +284,11 @@ export default function ApiPage() {
         </p>
         <p>
           The bundled files in <code className="bg-muted px-1 rounded">app/fixtures/</code> are
-          copies of the ETL&apos;s committed canonical files. A test pins the SHA-256 of each
-          (the JSON hashed with line endings normalized), and{" "}
+          the canonical files of the {API_BUNDLED_CHAIN} chain, built by the ETL&apos;s code; the
+          ETL&apos;s own committed files hold the {ETL_CANONICAL_CHAIN} chain, so the two
+          folders hold different data. A test pins the SHA-256 of each bundled file (the JSON
+          hashed with line endings normalized), the platform rebuilds both chains&apos; files
+          from the sim and compares each with its own committed copy, and{" "}
           <code className="bg-muted px-1 rounded">scripts/check_etl_contract.py</code> checks the
           constants the API copies from the ETL, such as the rule ids and column lists, against
           an ETL checkout. See{" "}
@@ -296,10 +300,10 @@ export default function ApiPage() {
           </Link>{" "}
           and{" "}
           <Link
-            href="/about/decisions#byte-identical-fixtures-across-repos"
+            href="/about/decisions#a-copy-of-the-canonical-files-in-each-repo"
             className="underline hover:text-foreground"
           >
-            Byte-identical fixtures across repos
+            A copy of the canonical files in each repo
           </Link>
           .
         </p>

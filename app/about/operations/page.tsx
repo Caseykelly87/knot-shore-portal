@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DETECTION, caughtText, falsePositiveText, scopeText } from "@/lib/about/detection-figures";
 import { countWord, listOf } from "@/lib/formatters";
 import {
   BACKUP_SCHEDULE_UTC,
@@ -517,8 +518,9 @@ const SECTIONS: OperationsSection[] = [
         heading: "Scoring the value rules",
         body: (
           <p>
-            Only the three department rules have injected anomalies to be scored against; they
-            catch 295 of 297 injected store-days with no false positives. The six value rules
+            Only the three department rules have injected anomalies to be scored against; for{" "}
+            {scopeText()} they catch {caughtText(DETECTION.training)} and flag{" "}
+            {falsePositiveText(DETECTION.training)}. The six value rules
             (revenue, labor cost, average ticket, transactions, year-over-year and z-score)
             have nothing injected to find, so their flags are reported as unlabelled outliers.
             Scoring them needs injected store-day value anomalies in the sim (a sales drop, a
@@ -540,8 +542,11 @@ const SECTIONS: OperationsSection[] = [
             Every band is set from the sim&apos;s clean store-days at 0.1% tails, using the
             injection log to know which days are clean. So the scored figures are a regression
             check on this sim, not an estimate for new data. A holdout seed (43) is scored on
-            the bands fitted on the training seed (42): the scored rules catch 313 of 313
-            injected store-days and flag none of its 5,535 clean store-days. That tests
+            the bands fitted on the training seed (42)
+            {DETECTION.holdout
+              ? `: for ${scopeText()} the scored rules catch ${caughtText(DETECTION.holdout)} and flag ${falsePositiveText(DETECTION.holdout)}`
+              : ""}
+            . That tests
             against fitting to specific injected rows, and it does not test other anomaly
             types, rates or size ranges, because the sim draws those from the same
             configuration for every seed. The honest next step is an evaluation set whose
