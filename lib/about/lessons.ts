@@ -24,7 +24,7 @@ export const LESSONS: LessonEntry[] = [
     howIHandledIt: [
       "First, I added an `app/global-error.tsx` boundary that logs the actual error to the console with a `useEffect`-deferred `console.error`. Without this, Vercel's logs showed only the opaque digest. The boundary turned \"mystery error\" into \"TypeError: Cannot read properties of null (reading 'get')\", a fast pivot from \"what's broken\" to \"I know exactly what's broken.\"",
       "Then I had a choice: patch the immediate issue with try/catch around `headers()`, or restructure the fetcher modules so the bug couldn't exist. I picked the second. Each fetcher branches on `getApiMode()`. The offline branch directly imports JSON fixtures via dynamic `import()`, skipping `headers()` entirely. The online branch preserves the original fetch logic. The transform logic is unchanged across both branches.",
-      "The side effect: the homepage and `/exceptions` page changed from `ƒ (Dynamic)` to `○ (Static)` in the production build output. Without `headers()` in the data path, Next.js can statically prerender these pages at build time. They now serve from the CDN edge instead of invoking server functions per request.",
+      "The side effect: the homepage and `/exceptions` page changed from `ƒ (Dynamic)` to `○ (Static)` in the production build output. Without `headers()` in the data path, Next.js can statically prerender these pages at build time. Both were then served from the CDN edge instead of invoking server functions per request. `/exceptions` has since become dynamic again, on purpose: its filters and page are in the URL, so it renders per request from cached API answers.",
     ],
     whatItTaught: [
       "Two things, separately important.",
