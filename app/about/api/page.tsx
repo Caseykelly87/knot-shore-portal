@@ -14,17 +14,21 @@ graph LR
   M1 --> M2[Bind contextvars<br/>structlog]
   M2 --> R[FastAPI router]
   R --> SVC[Service layer<br/>app/services/grocery.py]
-  SVC --> SRC{DATABASE_URL set<br/>and landing tables<br/>have rows?}
-  SRC -->|yes| DB[Postgres]
-  SRC -->|no or unreachable| FX[Bundled files<br/>app/fixtures/]
+  SVC --> SRC{DATABASE_URL<br/>set?}
+  SRC -->|no| FX[Bundled files<br/>app/fixtures/]
+  SRC -->|yes| SERVING{database serving<br/>with landing rows?}
+  SERVING -->|yes| DB[Postgres]
+  SERVING -->|no| RANGE{range ends inside<br/>the files?}
+  RANGE -->|yes| FX
+  RANGE -->|no| UNAV[503 with the last file date<br/>and Retry-After]
   DB --> MART{summary: mart<br/>current?}
   MART -->|yes| M[one statement<br/>on the mart]
   MART -->|no| L[same figures from<br/>the landing tables]
   DB --> ROWS[row endpoints:<br/>filter and page in SQL]
   FX --> FF[filter + paginate<br/>in memory]
-  M --> C[summary result cached<br/>per pipeline run]
-  L --> C
-  C --> SCHEMA[Pydantic v2 serialize]
+  M --> CACHE[summary result cached<br/>per pipeline run]
+  L --> CACHE
+  CACHE --> SCHEMA[Pydantic v2 serialize]
   ROWS --> SCHEMA
   FF --> SCHEMA
   SCHEMA --> RESP[JSON response]
@@ -55,7 +59,8 @@ export default function ApiPage() {
         <p className="text-lg text-muted-foreground">
           The HTTP service layer: FastAPI endpoints for the grocery data and the macro series.
           Grocery figures come from Postgres, summaries from dbt marts, and from bundled files
-          when the database is unreachable.
+          when no database is configured or, for dates inside those files, when the database is
+          not serving.
         </p>
         <p className="text-sm text-muted-foreground">
           For the reasoning behind the choices this layer relies on, see the{" "}
@@ -85,9 +90,12 @@ export default function ApiPage() {
           tables have rows. Each <code className="bg-muted px-1 rounded">/summary/*</code>{" "}
           request is answered with one statement against the matching dbt mart; if that mart
           is missing or behind the latest load, the same figures are computed from the landing
-          tables. Row endpoints filter and page in SQL. Only when the database is
-          unreachable, empty or in error does the API serve five bundled files: four parquet
-          files and the detection-quality JSON (which it always reads from the file). The
+          tables. Row endpoints filter and page in SQL. With no database configured the API
+          serves five bundled files: four parquet files and the detection-quality JSON (which
+          it always reads from the file). When a configured database is unreachable, empty or
+          in error, it serves those files only for a request whose date range ends inside them,
+          and answers any other grocery request 503 with the files&apos; last date and a
+          Retry-After, so an outage never reads as zero sales. The
           macro side reads the ETL&apos;s Postgres marts through SQLAlchemy and is optional:
           without database settings the macro endpoints answer 503 and everything else works.
           Both sides share one FastAPI app for middleware, logging and metrics. The public
@@ -340,7 +348,8 @@ export default function ApiPage() {
         <h2 className="text-2xl font-semibold tracking-tight">Endpoints</h2>
         <p>
           Grocery endpoints read Postgres (summaries from the dbt marts) and fall back to the
-          bundled files when the database is unreachable; macro endpoints read Postgres. All
+          bundled files for dates inside them when the database is not serving; macro endpoints
+          read Postgres. All
           are GET.
         </p>
         <h3 className="text-lg font-semibold">Grocery</h3>
@@ -439,9 +448,14 @@ export default function ApiPage() {
           <code className="bg-muted px-1 rounded">422</code> for a parameter that fails
           validation (an unknown <code className="bg-muted px-1 rounded">rule_id</code>, a limit
           above 200), and <code className="bg-muted px-1 rounded">503</code> when a dependency
-          is missing: a macro endpoint with no database configured, or a grocery file that does
-          not exist. The portal relays these as they are; it falls back to its own fixtures
-          only when the upstream cannot be reached at all.
+          is missing: a macro endpoint with no database configured, a grocery file that does
+          not exist, or a grocery request whose range runs past the bundled files while a
+          configured database is not serving (body{" "}
+          <code className="bg-muted px-1 rounded">detail</code>,{" "}
+          <code className="bg-muted px-1 rounded">reason</code>,{" "}
+          <code className="bg-muted px-1 rounded">data_through</code>). The portal relays these
+          as they are; it falls back to its own fixtures only when the upstream cannot be
+          reached at all, and only for a range its copy holds.
         </p>
       </section>
 
