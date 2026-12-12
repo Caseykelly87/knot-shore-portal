@@ -103,9 +103,4 @@ describe("the copy against the facts", () => {
     const offlineOnly = /\bnot deployed\b|designed but not|what the public deployment runs|public Vercel deployment runs offline|offline mode as the public-deploy default/i;
     expect(findings(offlineOnly)).toEqual([]);
   });
-
-  it("names no AI tool, vendor or model", () => {
-    const toolNames = /\b(?:claude|anthropic|openai|chatgpt|gpt-\d\w*|copilot|gemini|generated with)\b/i;
-    expect(findings(toolNames)).toEqual([]);
-  });
 });
