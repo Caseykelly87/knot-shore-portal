@@ -6,7 +6,7 @@ import {
   loadAnomaliesFixture,
   loadDetectionQualityFixture,
 } from "@/lib/fixture-loader";
-import { queryExceptionsSnapshot } from "@/lib/exceptions-data";
+import { queryExceptionsSnapshot, withAllFlags } from "@/lib/exceptions-data";
 import { EXCEPTIONS_PAGE_SIZE } from "@/lib/exceptions-query";
 import { RULE_CATALOG } from "@/lib/rule-catalog";
 import type { ExceptionsSummaryPayload } from "@/lib/api-types";
@@ -51,6 +51,21 @@ describe("API -> portal contract", () => {
       const total = (severity: "critical" | "warning" | "info") =>
         queryExceptionsSnapshot(snapshot, { page: 1, severity }).total;
       expect([total("critical"), total("warning"), total("info")]).toEqual([117, 632, 251]);
+    });
+
+    it("has every flag of the snapshot's window in the flag file, the newest of them equal to the snapshot's rows", () => {
+      // The offline page answers from the flag file (withAllFlags), so it
+      // must be the same flags as the snapshot, not another run or chain.
+      const snapshot = readSnapshot<ExceptionsSummaryPayload>("summary/exceptions.json");
+      const flags = loadAnomaliesFixture();
+      expect(flags.total).toBe(snapshot.total);
+      expect(flags.items).toHaveLength(snapshot.total);
+      const counts = { info: 0, warning: 0, critical: 0 };
+      for (const f of flags.items) counts[f.severity_level as keyof typeof counts] += 1;
+      expect(counts).toEqual(snapshot.severity_counts);
+
+      const named = withAllFlags(snapshot, flags, new Map(snapshot.items.map((i) => [i.store_id, i.store_name ?? ""])));
+      expect(named.items.slice(0, snapshot.items.length)).toEqual(snapshot.items);
     });
   });
 

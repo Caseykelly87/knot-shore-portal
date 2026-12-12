@@ -286,9 +286,10 @@ export default function PortalPage() {
           summary for one page of 50 flags with the view&apos;s filters, and each view&apos;s
           answer is cached under the data tag. The API&apos;s severity counts and its lists of
           rules and stores cover the whole window, so the filter controls keep every option
-          while the rows narrow. Offline, the same query is answered from the API&apos;s
-          snapshot in the same shape; the snapshot is one answer, so it holds the newest flags
-          only, and the page says how many. See{" "}
+          while the rows narrow. Offline, and when the API fails, the same query is answered
+          in the same shape from the API&apos;s snapshot with every flag of its window put in
+          from the bundled flag file, so a dated filter counts every flag in its range. A range
+          outside the copy&apos;s dates is called unavailable, not zero. See{" "}
           <Link
             href="/about/decisions#server-side-filters-and-paging-for-exceptions"
             className="underline hover:text-foreground"

@@ -114,17 +114,46 @@ describe("/exceptions explains what its rows are", () => {
   });
 });
 
-describe("/exceptions from an offline copy that holds only the newest flags", () => {
-  it("says what the table, filters and pages cover and what the counts cover", async () => {
-    await renderPage(pageData({ offlineCopy: { held: 1000, of: 1289 } }));
-    const notice = screen.getByTestId("exceptions-offline-copy");
-    expect(notice).toHaveAttribute("role", "status");
-    expect(notice).toHaveTextContent(
-      "The offline copy holds the newest 1,000 of 1,289 flags. The table, filters and pages below cover those 1,000; the severity counts cover all 1,289.",
+const COPY = { start: "2024-01-01", end: "2025-12-31", held: 1289, of: 1289 } as const;
+
+describe("/exceptions from the offline copy", () => {
+  it("adds nothing when the copy holds every flag of the range", async () => {
+    await renderPage(pageData({ offlineCopy: { ...COPY, range: "inside" } }));
+    expect(screen.queryByTestId("exceptions-offline-copy")).toBeNull();
+  });
+
+  it("calls a range outside the copy unavailable and shows no count for it", async () => {
+    await renderPage(
+      pageData(
+        { rows: [], total: 0, query: { page: 1, dateFrom: "2026-12-01", dateTo: "2026-12-07" }, offlineCopy: { ...COPY, range: "outside" } },
+        { total: 0, severityCounts: { info: 0, warning: 0, critical: 0 }, start: null, end: null, storeDays: null },
+      ),
+    );
+    expect(screen.getByTestId("exceptions-unavailable")).toHaveTextContent("Exceptions for this range are unavailable.");
+    expect(screen.getByTestId("exceptions-offline-copy")).toHaveTextContent(
+      "This range is not in the offline copy, which covers Jan 1, 2024 to Dec 31, 2025. Its flags are unknown here, not zero.",
+    );
+    expect(screen.queryByText(/0 exceptions flagged/)).toBeNull();
+    expect(screen.queryByTestId("exceptions-context")).toBeNull();
+  });
+
+  it("says which part of a range the rows and counts cover when the rest is outside the copy", async () => {
+    await renderPage(
+      pageData({ query: { page: 1, dateFrom: "2025-12-01", dateTo: "2026-01-31" }, offlineCopy: { ...COPY, range: "partly-outside" } }),
+    );
+    expect(screen.getByTestId("exceptions-offline-copy")).toHaveTextContent(
+      "Part of this range is not in the offline copy, which covers Jan 1, 2024 to Dec 31, 2025. The rows and counts below cover Dec 1, 2025 to Dec 31, 2025 only; flags outside that span are unknown here.",
     );
   });
 
-  it("shows no such notice for an API answer, where every flag can be paged to", async () => {
+  it("says what a copy of only the newest flags covers", async () => {
+    await renderPage(pageData({ offlineCopy: { start: "2024-06-08", end: "2025-12-31", held: 1000, of: 1289, range: "inside" } }));
+    expect(screen.getByTestId("exceptions-offline-copy")).toHaveTextContent(
+      "The offline copy holds the newest 1,000 of 1,289 flags, from Jun 8, 2024 to Dec 31, 2025. The table, filters and pages below cover those 1,000; the severity counts cover all 1,289.",
+    );
+  });
+
+  it("shows no such notice for an API answer", async () => {
     await renderPage(pageData());
     expect(screen.queryByTestId("exceptions-offline-copy")).toBeNull();
   });

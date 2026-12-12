@@ -7,14 +7,23 @@
  * cached once under the data tag and cleared with the rest after a
  * pipeline run. /summary/stores, which the /stores page caches under the
  * same tag, names the stores in the filter. Offline, and when the API
- * fails, the same view is answered from the API's snapshots
- * (queryExceptionsSnapshot), so both paths give one shape.
+ * fails, the same view is answered from the API's snapshots with every
+ * flag of their window (withAllFlags, queryExceptionsSnapshot), so both
+ * paths give one shape; offlineCopy says which dates that copy covers.
  *
  * The browser receives one page of rows. Nothing here filters rows for
  * the client.
  */
 
-import { queryExceptionsSnapshot, toExceptionRow, type ExceptionRow, type ExceptionsBody } from "@/lib/exceptions-data";
+import {
+  offlineCopyOf,
+  queryExceptionsSnapshot,
+  toExceptionRow,
+  withAllFlags,
+  type ExceptionRow,
+  type ExceptionsBody,
+  type OfflineCopy,
+} from "@/lib/exceptions-data";
 import {
   EXCEPTIONS_PAGE_SIZE,
   MAX_EXCEPTIONS_PAGE,
@@ -25,7 +34,7 @@ import { loadPageData } from "@/lib/page-data";
 import { fetchUpstreamJson } from "@/lib/upstream";
 import { validateExceptionsSummary, validateStoresSummary } from "@/lib/summary-validate";
 import { summaryFreshness, type PageFreshness } from "@/lib/data-source-state";
-import { loadExceptionsSnapshot, loadStoresSnapshot } from "@/lib/api-snapshots";
+import { loadAllFlags, loadExceptionsSnapshot, loadStoresSnapshot } from "@/lib/api-snapshots";
 import type { ExceptionsSummaryPayload, StoresSummaryPayload, SummaryBody } from "@/lib/api-types";
 
 /** The whole date window, whatever the severity, rule or store filter. */
@@ -53,17 +62,17 @@ export interface ExceptionsPageData {
   ruleOptions: string[];
   /** Values for the store filter, with names. */
   storeOptions: Array<{ id: number; name: string }>;
-  /** Set when the answer came from a snapshot that holds only the newest flags of its window. */
-  offlineCopy: { held: number; of: number } | null;
+  /** Set when the answer came from the portal's copy: what it holds and how the URL's range sits against it. */
+  offlineCopy: OfflineCopy | null;
   freshness: PageFreshness;
 }
 
 type StoreNames = Map<number, string>;
 
-function storeNamesFrom(stores: SummaryBody<StoresSummaryPayload>, page: ExceptionsBody): StoreNames {
+function storeNamesFrom(stores: SummaryBody<StoresSummaryPayload>, page?: ExceptionsBody): StoreNames {
   const names: StoreNames = new Map();
   for (const s of stores.stores) if (s.store_name) names.set(s.store_id, s.store_name);
-  for (const i of page.items) if (i.store_name && !names.has(i.store_id)) names.set(i.store_id, i.store_name);
+  for (const i of page?.items ?? []) if (i.store_name && !names.has(i.store_id)) names.set(i.store_id, i.store_name);
   return names;
 }
 
@@ -116,11 +125,16 @@ export async function fetchExceptionsPage(query: ExceptionsQuery): Promise<Excep
       };
     },
     offline: async (freshness) => {
-      const [snapshot, stores] = await Promise.all([loadExceptionsSnapshot(), loadStoresSnapshot()]);
-      const body = queryExceptionsSnapshot(snapshot, query);
+      const [snapshot, flags, stores] = await Promise.all([
+        loadExceptionsSnapshot(),
+        loadAllFlags(),
+        loadStoresSnapshot(),
+      ]);
+      const copy = withAllFlags(snapshot, flags, storeNamesFrom(stores, snapshot));
+      const body = queryExceptionsSnapshot(copy, query);
       return {
         ...shapeExceptionsPage(body, query, storeNamesFrom(stores, body)),
-        offlineCopy: snapshot.total > snapshot.items.length ? { held: snapshot.items.length, of: snapshot.total } : null,
+        offlineCopy: offlineCopyOf(copy, query),
         freshness,
       };
     },

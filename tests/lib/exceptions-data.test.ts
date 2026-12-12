@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { flagRate, queryExceptionsSnapshot, toExceptionRow, type ExceptionsBody } from "@/lib/exceptions-data";
+import { flagRate, offlineCopyOf, queryExceptionsSnapshot, toExceptionRow, withAllFlags, type ExceptionsBody } from "@/lib/exceptions-data";
 import { EXCEPTIONS_PAGE_SIZE } from "@/lib/exceptions-query";
 
 type Item = ExceptionsBody["items"][number];
@@ -166,5 +166,41 @@ describe("flagRate", () => {
     expect(flagRate(5, 0)).toBeNull();
     expect(flagRate(5, null)).toBeNull();
     expect(flagRate(5, undefined)).toBeNull();
+  });
+});
+
+describe("withAllFlags and offlineCopyOf", () => {
+  const NAMES = new Map([[1, "Store name 1"], [2, "Store name 2"], [3, "Store name 3"]]);
+  const flagsOf = (items: Item[]) => ({ total: items.length, items: items.map(({ store_name: _name, ...rest }) => rest) });
+  const newest = snapshot({ items: ITEMS.slice(0, 4), returned: 4, truncated: true });
+
+  it("puts every flag of the window in, named and newest first, when the flag file holds the snapshot's total", () => {
+    const copy = withAllFlags(newest, flagsOf([...ITEMS].reverse()), NAMES);
+    expect(keys(copy)).toEqual(keys(snapshot()));
+    expect(copy.items.map((i) => i.store_name)).toEqual(ITEMS.map((i) => i.store_name));
+    expect(copy.truncated).toBe(false);
+    expect(offlineCopyOf(copy, { page: 1 })).toEqual({ start: "2025-01-02", end: "2025-03-31", held: 6, of: 6, range: "inside" });
+  });
+
+  it("keeps the snapshot when the flag file holds a different number of flags", () => {
+    expect(withAllFlags(newest, flagsOf(ITEMS.slice(0, 5)), NAMES)).toBe(newest);
+  });
+
+  it("dates a copy of only the newest flags from its oldest flag", () => {
+    expect(offlineCopyOf(newest, { page: 1 })).toEqual({ start: "2025-02-01", end: "2025-03-31", held: 4, of: 6, range: "inside" });
+    expect(offlineCopyOf(newest, { page: 1, dateFrom: "2025-01-01" })?.range).toBe("partly-outside");
+    expect(offlineCopyOf(newest, { page: 1, dateTo: "2025-01-31" })?.range).toBe("outside");
+  });
+
+  it("places a range against the copy's dates", () => {
+    const copy = snapshot();
+    expect(offlineCopyOf(copy, { page: 1, dateFrom: "2025-02-01", dateTo: "2025-03-31" })?.range).toBe("inside");
+    expect(offlineCopyOf(copy, { page: 1, dateFrom: "2025-03-01", dateTo: "2025-04-30" })?.range).toBe("partly-outside");
+    expect(offlineCopyOf(copy, { page: 1, dateFrom: "2025-04-01" })?.range).toBe("outside");
+    expect(offlineCopyOf(copy, { page: 1, dateTo: "2024-12-31" })?.range).toBe("outside");
+  });
+
+  it("has nothing to describe for a copy without a window", () => {
+    expect(offlineCopyOf(snapshot({ window: null }), { page: 1 })).toBeNull();
   });
 });

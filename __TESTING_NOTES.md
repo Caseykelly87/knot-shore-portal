@@ -65,8 +65,12 @@ the ids.
 **The contract test** (`tests/contract/api-portal-contract.test.ts`) answers
 the exceptions page's queries from the snapshot on the frozen window: the
 newest 1,000 of 1,289 flags (117 critical, 632 warning, 251 info in those
-1,000) across all nine rules and every store, in the API's order. It also
-checks the detection report describes the same dataset as the flags.
+1,000) across all nine rules and every store, in the API's order, and checks
+that `fixtures/anomalies.json` holds all 1,289 flags with the snapshot's rows
+as its newest. It also checks the detection report describes the same
+dataset as the flags. `exceptions-data-offline.test.ts` runs the offline and
+fallback page on the real fixtures with dates before 2024-06-08, where the
+snapshot alone holds no flags.
 `exceptions-data.test.ts` covers the offline query (filters, window counts,
 paging) with small inline inputs, and `exceptions-query.test.ts` the
 mapping from the URL to the API query.

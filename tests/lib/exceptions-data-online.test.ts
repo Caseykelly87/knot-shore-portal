@@ -114,28 +114,28 @@ describe("fetchExceptionsPage in online mode", () => {
 describe("fetchExceptionsPage in offline mode", () => {
   beforeEach(() => vi.stubEnv("API_MODE", "offline"));
 
-  it("pages the snapshot and says it holds only the newest flags of the window", async () => {
+  it("pages every flag of the window and says the copy holds all of them", async () => {
     const data = await fetchExceptionsPage({ page: 1 });
     expect(data.rows).toHaveLength(EXCEPTIONS_PAGE_SIZE);
-    expect(data.total).toBe(1000);
-    expect(data.offlineCopy).toEqual({ held: 1000, of: 1289 });
+    expect(data.total).toBe(1289);
+    expect(data.offlineCopy).toEqual({ start: "2024-01-01", end: "2025-12-31", held: 1289, of: 1289, range: "inside" });
     expect(data.window.total).toBe(1289);
     expect(data.window.storeDays).toBe(16081);
     expect(data.storeOptions).toHaveLength(24);
     expect(data.storeOptions.every((s) => !s.name.startsWith("Store "))).toBe(true);
   });
 
-  it("filters the snapshot by severity: the 1,000 held rows split 117 / 632 / 251", async () => {
+  it("filters by severity with the window's own counts: 158 / 791 / 340", async () => {
     const totals = await Promise.all(
       (["critical", "warning", "info"] as const).map(async (severity) => (await fetchExceptionsPage({ page: 1, severity })).total),
     );
-    expect(totals).toEqual([117, 632, 251]);
+    expect(totals).toEqual([158, 791, 340]);
   });
 
   it("returns a page past the end as empty, with the total and page count intact", async () => {
     const data = await fetchExceptionsPage({ page: 500 });
     expect(data.rows).toEqual([]);
-    expect(data.total).toBe(1000);
-    expect(data.pageCount).toBe(1000 / EXCEPTIONS_PAGE_SIZE);
+    expect(data.total).toBe(1289);
+    expect(data.pageCount).toBe(Math.ceil(1289 / EXCEPTIONS_PAGE_SIZE));
   });
 });
