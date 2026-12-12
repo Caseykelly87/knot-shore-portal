@@ -1,5 +1,7 @@
 import { SOURCE_LABELS, type PageFreshness } from "@/lib/data-source-state";
 import { formatIsoDate } from "@/lib/formatters";
+import { SNAPSHOT_DATA_START, SNAPSHOT_DATA_THROUGH } from "@/lib/api-snapshots";
+import { API_BUNDLED_CHAIN } from "@/lib/about/platform-facts";
 
 /**
  * The source and coverage of the data on a page, read from the page's
@@ -11,15 +13,18 @@ import { formatIsoDate } from "@/lib/formatters";
  * left out when the page does not know it.
  */
 
+/** What the bundled copies hold: the API's chain over the snapshots' frozen window. */
+const FROZEN_WINDOW = `the ${API_BUNDLED_CHAIN} chain's frozen window, ${formatIsoDate(SNAPSHOT_DATA_START)} to ${formatIsoDate(SNAPSHOT_DATA_THROUGH)}`;
+
 function note(freshness: PageFreshness): string | null {
   if (freshness.source === "api-fixture") {
-    return "The API's database is not available, so it is serving its bundled fixtures.";
+    return `The API is serving its bundled files instead of its database: ${FROZEN_WINDOW}.`;
   }
   if (freshness.portalReason === "upstream_failed") {
-    return "The API could not be reached when this page was built; it is built again from the API within the hour.";
+    return `The API could not be reached when this page was built, so it shows the portal's copy of ${FROZEN_WINDOW}; it is built again from the API within the hour.`;
   }
   if (freshness.portalReason === "offline") {
-    return "Demo mode: the bundled reference data.";
+    return `Demo mode: ${FROZEN_WINDOW}.`;
   }
   return null;
 }
