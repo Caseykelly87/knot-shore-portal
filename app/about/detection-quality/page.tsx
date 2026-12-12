@@ -3,6 +3,7 @@ import { fetchDetectionQualityPage } from "@/lib/detection-quality-data";
 import { countWord, formatCount, formatIsoDate, formatPercent } from "@/lib/formatters";
 import type { PageFreshness } from "@/lib/data-source-state";
 import { ruleLabel } from "@/lib/rule-catalog";
+import { DataFreshness } from "@/components/DataFreshness";
 import type {
   DetectionQuality,
   DetectionQualityScoredRule,
@@ -59,6 +60,7 @@ export default async function DetectionQualityPage() {
           log of injected anomalies, how those rules do, and what the
           other rules flag when there is nothing injected for them to find.
         </p>
+        <DataFreshness freshness={freshness} />
       </header>
 
       <EvaluationWindow window={data.scope.window ?? null} freshness={freshness} />
