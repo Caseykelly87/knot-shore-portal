@@ -176,10 +176,9 @@ branches there is the one likely to trip it.
 - Charts and most presentational components have no rendering tests;
   assertions on Recharts SVG are brittle, so the data they draw is
   asserted at the mapper instead.
-- `logger.test.ts` and `metrics.test.ts` each keep one structural test
-  (the logger's methods exist, the registry exports Prometheus text).
-  Observability is not a data hot path; the other tests in those files
-  assert behaviour.
+- `logger.test.ts` keeps one structural test (the logger's methods
+  exist). Observability is not a data hot path; the metrics are tested
+  through the `/api/metrics` route (`tests/api/metrics-route.test.ts`).
 - Next's caching itself (static pages, tag revalidation, the 5 minute
   fallback lifetime) is not covered by the suite; it was checked by hand
   against a production build and a stub API, as the README describes.
