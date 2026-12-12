@@ -7,9 +7,9 @@ import { formatCount, formatIsoDate } from "@/lib/formatters";
 import { DataFreshness } from "@/components/DataFreshness";
 
 // The view (filters and page) is in the URL, so the page renders per
-// request; each view's API answer is cached under the data tag and
-// cleared with the rest after a pipeline run. The hourly ceiling matches
-// the other data pages for the stale badge.
+// request and judges the stale badge on each render; each view's API
+// answer is cached under the data tag and cleared with the rest after a
+// pipeline run.
 export const revalidate = 3600;
 
 interface ExceptionsPageProps {

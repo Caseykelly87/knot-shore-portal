@@ -201,8 +201,10 @@ export default function PortalPage() {
           a page should be rendered once a day, not on every visit. In online mode every API
           response a page is built from is cached by Next under one tag,{" "}
           <code className="bg-muted px-1 rounded">knot-shore-data</code>, and the dashboard,
-          indexes, exceptions and detection-quality pages are prerendered, as is the drilldown
-          of every store and department in the captured responses. They stay cached
+          indexes and detection-quality pages are prerendered, as is the drilldown of every
+          store and department in the captured responses. The exceptions page reads its view
+          from the URL, so it renders on each request from the cached answer for that view.
+          They stay cached
           until the daily job calls{" "}
           <code className="bg-muted px-1 rounded">POST /api/revalidate</code> with a shared
           secret; the next visit to each page then renders it again from the API. Repeat

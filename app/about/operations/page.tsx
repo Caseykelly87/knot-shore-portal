@@ -217,9 +217,11 @@ const SECTIONS: OperationsSection[] = [
         heading: "CDN-level caching for the portal",
         body: (
           <p>
-            The dashboard, the indexes, the exceptions page, the detection-quality page and
-            every store and department drilldown are static in both modes, and in online mode they
-            are revalidated on demand when the pipeline job calls{" "}
+            The dashboard, the indexes, the detection-quality page and every store and
+            department drilldown are static in both modes; the exceptions page renders on each
+            request because its view is in the URL, and the API answer for each view is cached.
+            In online mode the pages and those answers are revalidated on demand when the
+            pipeline job calls{" "}
             <code className="bg-muted px-1 rounded">/api/revalidate</code>. After a 200 the job
             must request each of them (the five index pages, then a drilldown for every store
             and department the API lists at that moment, so a store that opened after the build
