@@ -27,19 +27,24 @@ describe("DataFreshness", () => {
   it("says the API is serving its own fixtures", () => {
     const el = renderWith({ source: "api-fixture", dataThrough: "2025-12-31", stale: false, portalReason: null });
     expect(el).toHaveTextContent("Source: API fixtures");
-    expect(el).toHaveTextContent(/database is not available/i);
+    expect(el).toHaveTextContent(
+      "The API is serving its bundled files instead of its database: the knot-shore chain's frozen window, Jan 1, 2024 to Dec 31, 2025.",
+    );
   });
 
   it("says the page fell back to the portal fixtures because the API failed", () => {
     const el = renderWith({ source: "portal-fixture", dataThrough: "2025-12-31", stale: false, portalReason: "upstream_failed" });
     expect(el).toHaveTextContent("Source: Portal fixtures");
-    expect(el).toHaveTextContent(/could not be reached/i);
+    expect(el).toHaveTextContent(
+      "The API could not be reached when this page was built, so it shows the portal's copy of the knot-shore chain's frozen window, Jan 1, 2024 to Dec 31, 2025; it is built again from the API within the hour.",
+    );
   });
 
   it("describes offline mode as the bundled demo data", () => {
     const el = renderWith({ source: "portal-fixture", dataThrough: "2025-12-31", stale: false, portalReason: "offline" });
     expect(el).toHaveTextContent("Source: Portal fixtures");
-    expect(el).toHaveTextContent(/demo mode/i);
+    expect(el).toHaveTextContent("Demo mode: the knot-shore chain's frozen window, Jan 1, 2024 to Dec 31, 2025.");
+    expect(el).not.toHaveTextContent(/reference data/i);
     expect(el).not.toHaveTextContent(/could not be reached/i);
   });
 
