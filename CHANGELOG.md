@@ -5,7 +5,35 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Offline and on fallback, `/exceptions` answers from every flag of the
+  frozen window (`fixtures/anomalies.json`), so a date filter before June 2024
+  counts its flags instead of showing none. A range outside the copy is shown
+  as unavailable, and one that runs past it says which part the counts cover.
+- During an outage the `/api/*` proxies answer from their fixture only a
+  range it holds every row of, with `served_from` and `data_through` in the
+  body; any other request is a 503 with `reason`, `data_through` and
+  `Retry-After`. An upstream 503 stays a 503.
+- A labor average or margin the API reports as null shows as "n/a", not 0,
+  and has no change against it.
+- The detection-quality page shows the freshness line; the fixture banners
+  name the knot-shore chain and the frozen window; the stale mark shows when
+  the API says its files stand in for a database that is not serving.
+- The about pages read detection figures from the bundled report and name its
+  chain and window, no longer call the ETL's and the API's files the same,
+  say a dropped department moves store sales and labor share, describe
+  `/exceptions` as rendered per request, and name both chains. The API
+  request diagram draws its client box again.
+- Recent Exceptions on a store lists the newest flags first.
+
 ### Changed
+
+- CI fails on a high or critical production advisory not listed with a reason
+  in `audit-allowlist.json` (README, Dependency advisories); the workflow has a
+  read-only token and actions pinned to commits. The image optimizer is off.
+- Types regenerated from the API's OpenAPI document with the source fields
+  and the 503 body.
 
 - `/exceptions` is filtered and paged by the API. The filters (severity,
   rule, store, dates) and the page number are in the URL; the server asks

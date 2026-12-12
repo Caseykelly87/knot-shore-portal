@@ -196,7 +196,7 @@ cp /path/to/economic-data-api/openapi.json openapi/economic-data-api.json
 pnpm api-types
 ```
 
-`pnpm api-types:check` exits 1 when the committed types differ from a fresh generation. `lib/api-types.ts` names the summary schemas the loaders use and makes `served_from` optional.
+`pnpm api-types:check` exits 1 when the committed types differ from a fresh generation. `lib/api-types.ts` names the summary schemas the loaders use and makes `served_from` and the top-level `data_through` optional.
 
 ## Frontend architecture
 
