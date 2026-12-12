@@ -29,6 +29,7 @@ import { getRequestLogger } from "@/lib/logger";
 import {
   OUTAGE_RETRY_AFTER_SECONDS,
   coversRequest,
+  offlineUnavailableBody,
   unavailableBody,
   type FixtureCoverage,
 } from "@/lib/fallback-coverage";
@@ -121,7 +122,18 @@ export function makeProxyRoute<T>(
 
     let response: NextResponse;
     if (mode === "offline") {
-      response = fixtureAnswer(req.nextUrl.searchParams);
+      const params = req.nextUrl.searchParams;
+      if (
+        coverage &&
+        !coversRequest(coverage(), params, "offline") &&
+        (!offlineResponse || offlineResponse(params).status === 200)
+      ) {
+        // The copy lacks some of the rows asked for: unknown, not zero.
+        response = NextResponse.json(offlineUnavailableBody(coverage()), { status: 503 });
+        setFixtureHeaders(response);
+      } else {
+        response = fixtureAnswer(params);
+      }
     } else {
       const upstream = `${getUpstreamBaseUrl()}${upstreamPath}${req.nextUrl.search}`;
       try {

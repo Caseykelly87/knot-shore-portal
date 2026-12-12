@@ -412,7 +412,10 @@ export default function PortalPage() {
           <code className="bg-muted px-1 rounded">/api/store-metrics</code> and{" "}
           <code className="bg-muted px-1 rounded">/api/department-metrics</code> hold only
           the last 28 days of the 2024 to 2025 window (2025-12-04 to 2025-12-31: 672 store-day
-          rows and 6,718 department rows). Their totals count those rows, and every answer
+          rows and 6,718 department rows). They answer only a range that starts inside that
+          window, offline as on the fallback; an earlier range gets a 503 with the
+          window&apos;s dates instead of an empty page. Their totals count the rows held, and
+          every answer
           from the fixture, offline or as the fallback, says so in an{" "}
           <code className="bg-muted px-1 rounded">X-Fixture-Window</code> header. When the API
           cannot be reached, a route answers from its fixture only a date range the fixture

@@ -29,7 +29,7 @@ describe("store-metrics route handler", () => {
 
   it("serves the first default page of the fixture when API_MODE is offline", async () => {
     vi.stubEnv("API_MODE", "offline");
-    const req = new NextRequest("http://localhost/api/store-metrics");
+    const req = new NextRequest("http://localhost/api/store-metrics?start_date=2025-12-04");
     const res = await GET(req);
     const data = await res.json();
 

@@ -56,13 +56,13 @@ describe.each(ROUTES)("offline $name", (route) => {
 
   it("states the window in X-Fixture-Window, derived from the rows", async () => {
     const range = dateRange(route.rows())!;
-    const { res } = await get(route.GET);
+    const { res } = await get(route.GET, `?start_date=${range.start}`);
     expect(res.headers.get(FIXTURE_WINDOW_HEADER)).toBe(`${range.start}/${range.end}`);
   });
 
   it("reports a total that counts the trimmed rows, with the paging envelope unchanged", async () => {
     const rows = route.rows();
-    const { body } = await get(route.GET, "?limit=7&offset=3");
+    const { body } = await get(route.GET, `?start_date=${dateRange(rows)!.start}&limit=7&offset=3`);
     expect(Object.keys(body)).toEqual(["total", "limit", "offset", "items", "served_from", "data_through"]);
     expect(body.served_from).toBe("fixture");
     expect(body.data_through).toBe(manifest.data_window.end);
@@ -72,16 +72,15 @@ describe.each(ROUTES)("offline $name", (route) => {
     expect(body.items).toEqual(rows.slice(3, 10));
   });
 
-  it("answers a range that starts before the window with the rows inside it", async () => {
-    const rows = route.rows();
-    const { body } = await get(route.GET, `?start_date=2024-01-01&limit=200`);
-    expect(body.total).toBe(rows.length);
+  it("answers a range that starts before the window as unknown, not with the rows inside it", async () => {
+    const { res } = await get(route.GET, `?start_date=2024-01-01&limit=200`);
+    expect(res.status).toBe(503);
   });
 
-  it("answers a range wholly before the window with an empty page, not an error", async () => {
+  it("answers a range wholly before the window as unknown, not as an empty page", async () => {
     const { res, body } = await get(route.GET, "?start_date=2024-01-01&end_date=2024-01-31");
-    expect(res.status).toBe(200);
-    expect(body).toMatchObject({ total: 0, limit: 50, offset: 0, items: [] });
+    expect(res.status).toBe(503);
+    expect(body.reason).toBe("not_in_offline_copy");
     expect(res.headers.get(FIXTURE_WINDOW_HEADER)).not.toBeNull();
   });
 

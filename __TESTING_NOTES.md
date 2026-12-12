@@ -91,7 +91,8 @@ rule filters, and the 422 and 400 responses.
 `tests/api/offline-row-window.test.ts` covers the two routes whose fixture is
 trimmed to the last 28 days: the window ends on the snapshot manifest's last
 date and has every day in it, `total` counts the trimmed rows, a range
-before the window is an empty 200 offline, and `X-Fixture-Window` is set offline and
+that starts before the window, or has no start, is a 503 offline as on the
+fallback (`offline-coverage.test.ts`), and `X-Fixture-Window` is set offline and
 on the online fallback and absent on a live answer.
 `tests/lib/fixture-size.test.ts` fails when a file under `fixtures/` is over
 1 MB.

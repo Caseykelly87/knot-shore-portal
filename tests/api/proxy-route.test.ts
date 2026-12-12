@@ -142,7 +142,7 @@ describe("proxy route handlers (parameterized)", () => {
   describe.each(ROUTES)("$name", (route) => {
     it("serves the bundled fixture when API_MODE is offline", async () => {
       vi.stubEnv("API_MODE", "offline");
-      const req = new NextRequest(`http://localhost${route.path}`);
+      const req = new NextRequest(`http://localhost${route.path}${route.fallbackQuery ?? ""}`);
       const res = await route.GET(req);
       const data = await res.json();
 
