@@ -53,7 +53,7 @@ USER nextjs
 
 EXPOSE 3000
 
-# Use 127.0.0.1 rather than localhost — Node may resolve "localhost" to ::1 (IPv6)
+# Use 127.0.0.1 rather than localhost; Node may resolve "localhost" to ::1 (IPv6)
 # while the server binds to 0.0.0.0 (IPv4 only), which makes the healthcheck fail
 # intermittently. The orchestration repo's docker/portal.Dockerfile already does this.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

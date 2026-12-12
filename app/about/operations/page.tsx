@@ -410,7 +410,7 @@ const SECTIONS: OperationsSection[] = [
         heading: "Environment promotion",
         body: (
           <p>
-            Currently main = production. A real deploy would have main → staging →
+            Currently main = production. A real deploy would promote from main to staging to
             production with explicit promotion gates. Staging would be the place to verify
             canonical regenerations before they hit production.
           </p>
@@ -493,7 +493,7 @@ const SECTIONS: OperationsSection[] = [
             landing tables to each page&apos;s figures. It does not cover the macro pipeline,
             whose marts are built by{" "}
             <code className="bg-muted px-1 rounded">src/marts.py</code>. The flow across
-            repos, sim engine → ETL → API → portal, is documented but not machine-tracked. A
+            repos, from the sim engine through the ETL and the API to the portal, is documented but not machine-tracked. A
             lineage tool that spanned them (dbt docs over a warehouse the API reads, or
             OpenLineage) would surface &quot;if I change column X in the sim engine, what
             downstream artifacts need to update?&quot;

@@ -16,7 +16,7 @@
  * upstream path, and fixture loader.
  *
  * The /api/health route doesn't degrade to the bundled fixture when
- * the upstream is unreachable — health is operational signal, not data
+ * the upstream is unreachable; health is operational signal, not data
  * that should be silently substituted. Routes that need the alternative
  * pass `onUpstreamFailure` to override the default fallback body and
  * status; the X-Data-Source: fallback header is suppressed in that case

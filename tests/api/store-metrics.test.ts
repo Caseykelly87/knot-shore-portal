@@ -6,7 +6,7 @@ import { loadStoreMetricsFixture } from "@/lib/fixture-loader";
 /**
  * The route handler is imported statically, once, at module evaluation.
  * It reads API_MODE and API_BASE_URL only at request time (inside GET),
- * so there is no need to re-import it per test — and re-importing it was
+ * so there is no need to re-import it per test; and re-importing it was
  * the source of a cross-test race. The dynamic import pulled the route's
  * transitive fixture graph (including the multi-megabyte department
  * metrics JSON) inside the test body; under parallel file execution

@@ -38,7 +38,7 @@ export function DepartmentHeader({
 }: DepartmentHeaderProps) {
   const windowText =
     windowStart && windowEnd
-      ? `${formatLongDate(windowStart)} – ${formatLongDate(windowEnd)}`
+      ? `${formatLongDate(windowStart)} to ${formatLongDate(windowEnd)}`
       : null;
 
   return (

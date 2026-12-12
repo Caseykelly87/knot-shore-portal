@@ -15,7 +15,7 @@
  *   route_completed log event's duration_ms field.
  *
  * - portalUpstreamUnreachableTotal: counter that increments whenever a
- *   portal route in online mode can't reach the upstream API — the
+ *   portal route in online mode can't reach the upstream API; the
  *   /api/health route returns 503 in that case, while the data routes
  *   degrade to bundled fixtures and set X-Data-Source: fallback.
  *   Pairs with the upstream_unreachable log event.

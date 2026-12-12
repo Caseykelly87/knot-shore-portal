@@ -3,7 +3,7 @@
  *
  * Hardcoded because departments are stable known values. The sim
  * engine's dim_departments.csv has 10 entries; the api doesn't expose
- * them via a /dim-departments endpoint — small enough to embed
+ * them via a /dim-departments endpoint; small enough to embed
  * client-side, and adding an endpoint is a downstream concern if the
  * list ever grows beyond a fixed taxonomy.
  *

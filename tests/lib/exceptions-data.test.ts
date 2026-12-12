@@ -142,7 +142,7 @@ describe("toExceptionRow", () => {
       storeName: "Store name 1",
       ruleId: "labor_pct_band",
       severity: "critical",
-      description: "Actual 18.0% (expected 8.0%–13.0%)",
+      description: "Actual 18.0% (expected 8.0% to 13.0%)",
     });
   });
 
