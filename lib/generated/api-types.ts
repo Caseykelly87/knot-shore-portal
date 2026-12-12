@@ -103,6 +103,11 @@ export interface paths {
          *     - ``base_daily_revenue``: simulation engine baseline parameter
          *     - ``address``: the street, kept for clients written before
          *       ``street`` existed
+         *
+         *     The body is a list, so the source is in two headers:
+         *     ``X-Served-From`` (``landing`` or ``fixture``) and ``X-Data-Through``
+         *     (the latest date of the store data, ``YYYY-MM-DD``, empty when there
+         *     is none).
          */
         get: operations["list_dim_stores_dim_stores_get"];
         put?: never;
@@ -608,6 +613,11 @@ export interface components {
         DashboardOut: {
             /** Daily Trend */
             daily_trend: components["schemas"]["DailyPoint"][];
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
             freshness: components["schemas"]["FreshnessOut"];
             periods: components["schemas"]["StorePeriods"] | null;
             /**
@@ -631,12 +641,23 @@ export interface components {
             /** Daily Sales Trend */
             daily_sales_trend: components["schemas"]["DailySalesPoint"][];
             /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
+            /**
              * End Date
              * Format: date
              */
             end_date: string;
             /** Exception Count By Severity */
             exception_count_by_severity: components["schemas"]["SeverityCount"][];
+            /**
+             * Served From
+             * @description What answered: 'landing' (the database's landing tables) or 'fixture' (the bundled files, or live files when no database is configured).
+             * @enum {string}
+             */
+            served_from: "landing" | "fixture";
             /**
              * Start Date
              * Format: date
@@ -717,6 +738,11 @@ export interface components {
             by_store: components["schemas"]["DepartmentStoreEntry"][];
             /** Daily Trend */
             daily_trend: components["schemas"]["DepartmentDailyPoint"][];
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
             data_window: components["schemas"]["DateWindow"];
             deduplication: components["schemas"]["Deduplication"];
             /** Department Id */
@@ -838,6 +864,11 @@ export interface components {
         };
         /** DepartmentsOut */
         DepartmentsOut: {
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
             deduplication: components["schemas"]["Deduplication"];
             /** Departments */
             departments: components["schemas"]["DepartmentIndexEntry"][];
@@ -930,6 +961,11 @@ export interface components {
         };
         /** ExceptionsOut */
         ExceptionsOut: {
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
             freshness: components["schemas"]["FreshnessOut"];
             /** Items */
             items: components["schemas"]["ExceptionRowOut"][];
@@ -984,7 +1020,7 @@ export interface components {
             source: "database" | "fixture";
             /**
              * Stale
-             * @description Database mode only: data_through is more than 2 days before today's date in America/Chicago. Always false for the bundled files.
+             * @description True when the data cannot be current: in database mode, data_through is more than 2 days before today's date in America/Chicago; with a database configured but not serving (reason set), always. False for files with no database configured.
              */
             stale: boolean;
         };
@@ -1063,7 +1099,10 @@ export interface components {
              * @enum {string}
              */
             served_from: "mart" | "landing" | "fixture";
-            /** Stale */
+            /**
+             * Stale
+             * @description True when the data cannot be current: the database's data is more than 2 days behind today in America/Chicago, or a database is configured but not serving (reason says why). False for files with no database configured.
+             */
             stale: boolean;
             /**
              * Status
@@ -1237,23 +1276,45 @@ export interface components {
         };
         /** PaginatedAnomaliesOut */
         PaginatedAnomaliesOut: {
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
             /** Items */
             items: components["schemas"]["AnomalyFlagOut"][];
             /** Limit */
             limit: number;
             /** Offset */
             offset: number;
+            /**
+             * Served From
+             * @description What answered: 'landing' (the database's landing tables) or 'fixture' (the bundled files, or live files when no database is configured).
+             * @enum {string}
+             */
+            served_from: "landing" | "fixture";
             /** Total */
             total: number;
         };
         /** PaginatedDepartmentMetricsOut */
         PaginatedDepartmentMetricsOut: {
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
             /** Items */
             items: components["schemas"]["DepartmentMetricOut"][];
             /** Limit */
             limit: number;
             /** Offset */
             offset: number;
+            /**
+             * Served From
+             * @description What answered: 'landing' (the database's landing tables) or 'fixture' (the bundled files, or live files when no database is configured).
+             * @enum {string}
+             */
+            served_from: "landing" | "fixture";
             /** Total */
             total: number;
         };
@@ -1270,12 +1331,23 @@ export interface components {
         };
         /** PaginatedStoreMetricsOut */
         PaginatedStoreMetricsOut: {
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
             /** Items */
             items: components["schemas"]["StoreMetricOut"][];
             /** Limit */
             limit: number;
             /** Offset */
             offset: number;
+            /**
+             * Served From
+             * @description What answered: 'landing' (the database's landing tables) or 'fixture' (the bundled files, or live files when no database is configured).
+             * @enum {string}
+             */
+            served_from: "landing" | "fixture";
             /** Total */
             total: number;
         };
@@ -1400,6 +1472,26 @@ export interface components {
             /** Source */
             source: string | null;
         };
+        /**
+         * ServiceUnavailableOut
+         * @description The 503 body when a configured database is not serving and the
+         *     request reaches past the bundled files, or the database is busy.
+         */
+        ServiceUnavailableOut: {
+            /**
+             * Data Through
+             * @description Last date the bundled files cover; null when they cannot be read.
+             */
+            data_through: string | null;
+            /** Detail */
+            detail: string;
+            /**
+             * Reason
+             * @description 'unreachable': no connection; 'error': the database answered with an error; 'empty': it has no grocery rows; 'busy': it is starting up, full or slow.
+             * @enum {string}
+             */
+            reason: "unreachable" | "error" | "empty" | "busy";
+        };
         /** SeverityCount */
         SeverityCount: {
             /** Count */
@@ -1441,6 +1533,11 @@ export interface components {
             /** Current Year */
             current_year: number | null;
             current_year_window: components["schemas"]["DateWindow"] | null;
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
             deduplication: components["schemas"]["Deduplication"];
             /** Departments */
             departments: components["schemas"]["StoreDepartmentShare"][];
@@ -1654,6 +1751,11 @@ export interface components {
         };
         /** StoresOut */
         StoresOut: {
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics of the source that answered; null when it has no rows. A range past this date has no rows in this response because the source ends here.
+             */
+            data_through: string | null;
             freshness: components["schemas"]["FreshnessOut"];
             /**
              * Served From
@@ -1818,6 +1920,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
+                };
+            };
         };
     };
     get_dashboard_summary_dashboard_summary_get: {
@@ -1850,6 +1961,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
                 };
             };
         };
@@ -1894,6 +2014,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
+                };
+            };
         };
     };
     list_dim_stores_dim_stores_get: {
@@ -1912,6 +2041,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreDimensionOut"][];
+                };
+            };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
                 };
             };
         };
@@ -2241,6 +2379,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
+                };
+            };
         };
     };
     get_dashboard_summary_dashboard_get: {
@@ -2261,6 +2408,15 @@ export interface operations {
                     "application/json": components["schemas"]["DashboardOut"];
                 };
             };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
+                };
+            };
         };
     };
     get_departments_summary_departments_get: {
@@ -2279,6 +2435,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DepartmentsOut"];
+                };
+            };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
                 };
             };
         };
@@ -2310,6 +2475,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
                 };
             };
         };
@@ -2356,6 +2530,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
+                };
+            };
         };
     };
     get_stores_summary_stores_get: {
@@ -2374,6 +2557,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoresOut"];
+                };
+            };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
                 };
             };
         };
@@ -2405,6 +2597,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
                 };
             };
         };
