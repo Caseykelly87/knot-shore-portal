@@ -283,7 +283,8 @@ const SECTIONS: OperationsSection[] = [
             <code className="bg-muted px-1 rounded">page_upstream_fallback</code> with the page
             and the reason, and the <code className="bg-muted px-1 rounded">/api/*</code>{" "}
             routes mark a fallback body with{" "}
-            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code> and log{" "}
+            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code>, answer 503
+            for a range their fixture does not hold, and log{" "}
             <code className="bg-muted px-1 rounded">upstream_unreachable</code>. What is
             missing is an alert on those log lines.
           </p>

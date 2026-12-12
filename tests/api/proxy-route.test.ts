@@ -43,6 +43,8 @@ interface RouteCase {
   upstreamUrlMatch: string;
   loadFixture: () => unknown;
   hasFallback: boolean;
+  // During an outage the fixture stands in only for a range it holds.
+  fallbackQuery?: string;
   // Offline, the paginated routes answer the first default page, as the API does.
   paginated?: boolean;
   fallbackBodyOverride?: { status: number; bodyMatch: (body: unknown) => void };
@@ -57,6 +59,7 @@ const ROUTES: RouteCase[] = [
     upstreamUrlMatch: "/anomalies",
     loadFixture: loadAnomaliesFixture,
     hasFallback: true,
+    fallbackQuery: "?end_date=2025-12-31",
   },
   {
     name: "dashboard-summary",
@@ -65,6 +68,7 @@ const ROUTES: RouteCase[] = [
     upstreamUrlMatch: "/dashboard-summary",
     loadFixture: loadDashboardSummaryFixture,
     hasFallback: true,
+    fallbackQuery: "?start_date=2025-01-01&end_date=2025-12-31",
   },
   {
     name: "department-metrics",
@@ -74,6 +78,7 @@ const ROUTES: RouteCase[] = [
     upstreamUrlMatch: "/department-metrics",
     loadFixture: loadDepartmentMetricsFixture,
     hasFallback: true,
+    fallbackQuery: "?start_date=2025-12-04&end_date=2025-12-31",
   },
   {
     name: "dim-stores",
@@ -81,7 +86,13 @@ const ROUTES: RouteCase[] = [
     path: "/api/dim-stores",
     upstreamUrlMatch: "/dim-stores",
     loadFixture: loadDimStoresFixture,
-    hasFallback: true,
+    hasFallback: false,
+    fallbackBodyOverride: {
+      status: 503,
+      bodyMatch: (body) => {
+        expect(body).toMatchObject({ reason: "upstream_unreachable", data_through: "2025-12-31" });
+      },
+    },
   },
   {
     name: "store-metrics",
@@ -91,6 +102,7 @@ const ROUTES: RouteCase[] = [
     upstreamUrlMatch: "/store-metrics",
     loadFixture: loadStoreMetricsFixture,
     hasFallback: true,
+    fallbackQuery: "?start_date=2025-12-04&end_date=2025-12-31",
   },
   {
     name: "insights/detection-quality",
@@ -142,7 +154,11 @@ describe("proxy route handlers (parameterized)", () => {
           limit: 50,
           offset: 0,
           items: fixture.items.slice(0, 50),
+          served_from: "fixture",
+          data_through: "2025-12-31",
         });
+      } else if (route.fallbackQuery) {
+        expect(data).toEqual({ ...(route.loadFixture() as object), served_from: "fixture", data_through: "2025-12-31" });
       } else {
         expect(data).toEqual(route.loadFixture());
       }
@@ -181,8 +197,8 @@ describe("proxy route handlers (parameterized)", () => {
         const fetchMock = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"));
         vi.stubGlobal("fetch", fetchMock);
 
-        const req = new NextRequest(`http://localhost${route.path}`);
-        const res = await route.GET(req);
+        const url = `http://localhost${route.path}${route.fallbackQuery ?? ""}`;
+        const res = await route.GET(new NextRequest(url));
         const data = await res.json();
 
         expect(fetchMock).toHaveBeenCalledOnce();
@@ -190,11 +206,11 @@ describe("proxy route handlers (parameterized)", () => {
         expect(res.headers.get("X-Data-Source")).toBe("fallback");
         // The fallback answers the query as offline mode would.
         vi.stubEnv("API_MODE", "offline");
-        const offline = await route.GET(new NextRequest(`http://localhost${route.path}`));
+        const offline = await route.GET(new NextRequest(url));
         expect(data).toEqual(await offline.json());
       });
     } else {
-      it("returns the structured upstream_unreachable body when the upstream is unreachable", async () => {
+      it("returns a 503 with a structured body when the upstream is unreachable", async () => {
         vi.stubEnv("API_MODE", "online");
         vi.stubEnv("API_BASE_URL", "http://upstream.test");
         const fetchMock = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"));
@@ -267,7 +283,7 @@ describe("proxy route handlers (parameterized)", () => {
             }),
         ),
       );
-      const res = await anomaliesGET(new NextRequest("http://localhost/api/anomalies"));
+      const res = await anomaliesGET(new NextRequest("http://localhost/api/anomalies?end_date=2025-12-31"));
 
       expect(res.status).toBe(200);
       expect(res.headers.get("X-Data-Source")).toBe("fallback");

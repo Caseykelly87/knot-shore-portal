@@ -119,3 +119,11 @@ describe("an unreachable API and a range the bundled copy holds", () => {
     expect(body).toEqual(loadDetectionQualityFixture());
   });
 });
+
+describe("an unreachable API and a malformed query", () => {
+  it("answers the caller's error first, as the API does", async () => {
+    unreachable();
+    const { res } = await get(storeMetricsGET, "/api/store-metrics?limit=500");
+    expect(res.status).toBe(422);
+  });
+});

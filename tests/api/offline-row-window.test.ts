@@ -63,7 +63,9 @@ describe.each(ROUTES)("offline $name", (route) => {
   it("reports a total that counts the trimmed rows, with the paging envelope unchanged", async () => {
     const rows = route.rows();
     const { body } = await get(route.GET, "?limit=7&offset=3");
-    expect(Object.keys(body)).toEqual(["total", "limit", "offset", "items"]);
+    expect(Object.keys(body)).toEqual(["total", "limit", "offset", "items", "served_from", "data_through"]);
+    expect(body.served_from).toBe("fixture");
+    expect(body.data_through).toBe(manifest.data_window.end);
     expect(body.total).toBe(rows.length);
     expect(body.limit).toBe(7);
     expect(body.offset).toBe(3);
@@ -79,14 +81,14 @@ describe.each(ROUTES)("offline $name", (route) => {
   it("answers a range wholly before the window with an empty page, not an error", async () => {
     const { res, body } = await get(route.GET, "?start_date=2024-01-01&end_date=2024-01-31");
     expect(res.status).toBe(200);
-    expect(body).toEqual({ total: 0, limit: 50, offset: 0, items: [] });
+    expect(body).toMatchObject({ total: 0, limit: 50, offset: 0, items: [] });
     expect(res.headers.get(FIXTURE_WINDOW_HEADER)).not.toBeNull();
   });
 
   it("states the window on the online fallback, which answers from the same fixture", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     const range = dateRange(route.rows())!;
-    const { res, body } = await get(route.GET, "?limit=2", "online");
+    const { res, body } = await get(route.GET, `?start_date=${range.start}&end_date=${range.end}&limit=2`, "online");
     expect(res.headers.get("X-Data-Source")).toBe("fallback");
     expect(res.headers.get(FIXTURE_WINDOW_HEADER)).toBe(`${range.start}/${range.end}`);
     expect(body.items).toEqual(route.rows().slice(0, 2));

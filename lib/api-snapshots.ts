@@ -24,7 +24,8 @@ import type {
 } from "@/lib/api-types";
 import type { PaginatedAnomalies } from "@/lib/types";
 
-/** Last business date the snapshots cover. */
+/** First and last business date the snapshots cover. */
+export const SNAPSHOT_DATA_START: string = manifest.data_window.start;
 export const SNAPSHOT_DATA_THROUGH: string = manifest.data_window.end;
 
 function body<T>(mod: { default: unknown }): SummaryBody<T> {

@@ -79,6 +79,11 @@ mapping from the URL to the API query.
 `/api/*` routes built from `makeProxyRoute`: offline fixture, online
 success, online failure (fixture fallback, or the 503 body for health),
 timeout, 400 pass-through and request-id validation.
+`tests/api/proxy-outage.test.ts` covers an outage: the API's own 503 passed
+on with its `Retry-After`, a 503 for every range a fixture does not hold
+(after its last date, without an end date, before a trimmed fixture's first
+date), and the fixture with `served_from` and `data_through` for a range it
+holds.
 `tests/api/offline-pagination.test.ts` and `tests/lib/offline-query.test.ts`
 cover the offline answers of the three paginated routes: the API's envelope,
 `limit` capped at 200, `offset`, the date, store, department, severity and
@@ -86,7 +91,7 @@ rule filters, and the 422 and 400 responses.
 `tests/api/offline-row-window.test.ts` covers the two routes whose fixture is
 trimmed to the last 28 days: the window ends on the snapshot manifest's last
 date and has every day in it, `total` counts the trimmed rows, a range
-before the window is an empty 200, and `X-Fixture-Window` is set offline and
+before the window is an empty 200 offline, and `X-Fixture-Window` is set offline and
 on the online fallback and absent on a live answer.
 `tests/lib/fixture-size.test.ts` fails when a file under `fixtures/` is over
 1 MB.

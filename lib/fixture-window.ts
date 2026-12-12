@@ -8,6 +8,9 @@
  * X-Fixture-Window header, as "<first date>/<last date>".
  */
 
+import { SNAPSHOT_DATA_START, SNAPSHOT_DATA_THROUGH } from "@/lib/api-snapshots";
+import type { FixtureCoverage } from "@/lib/fallback-coverage";
+
 export const FIXTURE_WINDOW_HEADER = "X-Fixture-Window";
 export const ROW_FIXTURE_WINDOW_DAYS = 28;
 
@@ -47,6 +50,16 @@ export function trimToLastDays<T extends Dated>(rows: readonly T[], days: number
   if (range === null) return [];
   const first = windowStart(range.end, days);
   return rows.filter((r) => r.date >= first);
+}
+
+/**
+ * The dates a row fixture holds, for the online fallback: from its first
+ * row, or from the start of the data when it is not trimmed, to its last.
+ */
+export function rowCoverage(rows: readonly Dated[]): FixtureCoverage {
+  const range = dateRange(rows);
+  if (range === null) return { start: null, end: SNAPSHOT_DATA_THROUGH, never: true };
+  return { start: range.start <= SNAPSHOT_DATA_START ? null : range.start, end: range.end };
 }
 
 /** The X-Fixture-Window value for a fixture's rows, "none" when it has no rows. */
