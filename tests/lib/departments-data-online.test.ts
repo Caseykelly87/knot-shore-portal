@@ -55,7 +55,7 @@ describe("fetchDepartmentsIndexData in online mode", () => {
     expect(data.entries[0].avgGrossMarginPct).toBe(0.42);
   });
 
-  it("shows a zero margin for a department without sales, as offline", async () => {
+  it("keeps the margin of a department without sales unknown, not 0", async () => {
     const routes = sampleRoutes();
     routes["/summary/departments"] = {
       ...departmentsSummary,
@@ -63,7 +63,7 @@ describe("fetchDepartmentsIndexData in online mode", () => {
     };
     vi.stubGlobal("fetch", stubApi(routes).fetchMock);
     const data = await fetchDepartmentsIndexData();
-    expect(data.entries[0].avgGrossMarginPct).toBe(0);
+    expect(data.entries[0].avgGrossMarginPct).toBeNull();
   });
 
   it("falls back to the portal fixtures, unchanged, when the API fails", async () => {
@@ -118,7 +118,7 @@ describe("fetchDepartmentData in online mode", () => {
     ]);
   });
 
-  it("shows a zero margin when the department has no sales", async () => {
+  it("keeps the margin unknown, not 0, when the department has no sales", async () => {
     const routes = sampleRoutes();
     routes["/summary/departments/3"] = {
       ...departmentSummary,
@@ -126,7 +126,7 @@ describe("fetchDepartmentData in online mode", () => {
     };
     vi.stubGlobal("fetch", stubApi(routes).fetchMock);
     const data = await fetchDepartmentData(3);
-    expect(data.avgGrossMarginPct).toBe(0);
+    expect(data.avgGrossMarginPct).toBeNull();
   });
 
   it.each([404, 422])("treats a %i for the department as not found", async (status) => {

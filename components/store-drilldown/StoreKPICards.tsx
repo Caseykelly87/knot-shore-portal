@@ -1,12 +1,12 @@
 import { KPICard } from "@/components/dashboard/KPICard";
-import { formatCurrency, formatCount, formatPercent } from "@/lib/formatters";
+import { formatCurrency, formatCount, formatPercentOrBlank } from "@/lib/formatters";
 
 interface StoreKPICardsProps {
   periodLabel: string;
   totalSales: number;
   totalTransactions: number;
   activeExceptions: number;
-  avgLaborCostPct: number;
+  avgLaborCostPct: number | null;
 }
 
 export function StoreKPICards({
@@ -38,7 +38,7 @@ export function StoreKPICards({
       />
       <KPICard
         label="Avg Labor Cost Pct"
-        value={formatPercent(avgLaborCostPct)}
+        value={formatPercentOrBlank(avgLaborCostPct)}
         helperText={`Daily average, ${periodLabel}`}
         accent="deep-navy"
       />

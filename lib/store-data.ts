@@ -62,7 +62,8 @@ export interface StoreView {
 
   totalSales: number;
   totalTransactions: number;
-  avgLaborCostPct: number;
+  /** Null when the API could not compute it; shown as a blank mark, never 0. */
+  avgLaborCostPct: number | null;
   activeExceptions: number;
 
   yoyTrend: Array<{
@@ -148,7 +149,7 @@ export function shapeStoreSummary(summary: SummaryBody<StoreSummaryPayload>): St
     ),
     totalSales: summary.totals.total_sales,
     totalTransactions: summary.totals.total_transactions,
-    avgLaborCostPct: summary.totals.avg_labor_cost_pct ?? 0,
+    avgLaborCostPct: summary.totals.avg_labor_cost_pct,
     activeExceptions: summary.exception_count,
     yoyTrend: summary.yoy_trend.map((p) => ({
       monthDay: formatMonthDay(p.date),

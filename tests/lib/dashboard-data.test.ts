@@ -24,17 +24,20 @@ describe("shapeDashboardSummary: period deltas", () => {
     expect(shapeDashboardSummary(body).kpiDeltas.activeExceptions.yoyDelta).toBeNull();
   });
 
-  it("reads a period with no labor values as 0 and its change as none", () => {
+  it("keeps a period with no labor values unknown, with no change against it", () => {
     // The year-earlier quarter's avg_labor_cost_pct is null in the sample.
     const labor = shapeDashboardSummary(body).kpiDeltas.avgLaborCostPct;
-    expect(labor.yoy).toBe(0);
+    expect(labor.yoy).toBeNull();
     expect(labor.yoyDelta).toBeNull();
     expect(labor.popDelta).toBeCloseTo(-0.5, 10);
   });
 
-  it("reads a missing recent labor average as 0, so the card shows 0, not a blank", () => {
+  it("keeps a missing recent labor average unknown, with no change from it", () => {
     const periods = { ...body.periods!, recent: { ...body.periods!.recent, avg_labor_cost_pct: null } };
-    expect(shapeDashboardSummary({ ...body, periods }).kpiDeltas.avgLaborCostPct.recent).toBe(0);
+    const labor = shapeDashboardSummary({ ...body, periods }).kpiDeltas.avgLaborCostPct;
+    expect(labor.recent).toBeNull();
+    expect(labor.popDelta).toBeNull();
+    expect(labor.yoyDelta).toBeNull();
   });
 
   it("has no comparison when the data does not reach back a quarter or a year", () => {
@@ -53,7 +56,7 @@ describe("shapeDashboardSummary: period deltas", () => {
     const view = shapeDashboardSummary({ ...body, periods: null });
     expect(view.periods).toBeNull();
     for (const kpi of Object.values(view.kpiDeltas)) {
-      expect(kpi).toEqual({ recent: 0, pop: null, yoy: null, popDelta: null, yoyDelta: null });
+      expect(kpi).toEqual({ recent: null, pop: null, yoy: null, popDelta: null, yoyDelta: null });
     }
   });
 });
@@ -71,9 +74,9 @@ describe("shapeDashboardSummary: totals and window", () => {
     expect([view.windowStartDate, view.windowEndDate]).toEqual(["2024-01-01", "2026-03-31"]);
   });
 
-  it("reads a window-wide labor average the API could not compute as 0", () => {
+  it("keeps a window-wide labor average the API could not compute unknown, not 0", () => {
     const totals = { ...body.totals, avg_labor_cost_pct: null };
-    expect(shapeDashboardSummary({ ...body, totals }).avgLaborCostPct).toBe(0);
+    expect(shapeDashboardSummary({ ...body, totals }).avgLaborCostPct).toBeNull();
   });
 
   it("has no window dates for an empty database", () => {

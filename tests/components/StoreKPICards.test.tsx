@@ -18,3 +18,19 @@ describe("StoreKPICards", () => {
     expect(screen.getAllByText("Jan to Mar 2026").length).toBeGreaterThan(0);
   });
 });
+
+describe("a labor average the API could not compute", () => {
+  it("is shown as the blank mark, not as 0.0%", () => {
+    render(
+      <StoreKPICards
+        periodLabel="Jan to Mar 2026"
+        totalSales={1}
+        totalTransactions={1}
+        activeExceptions={3}
+        avgLaborCostPct={null}
+      />,
+    );
+    expect(screen.getByText("n/a")).toBeInTheDocument();
+    expect(screen.queryByText("0.0%")).toBeNull();
+  });
+});

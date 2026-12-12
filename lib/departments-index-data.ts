@@ -29,7 +29,7 @@ export interface DepartmentsIndexEntry {
   totalTransactions: number;
   totalUnitsSold: number;
   storeCoverage: number;
-  avgGrossMarginPct: number;
+  avgGrossMarginPct: number | null;
 }
 
 export interface DepartmentsIndexView {
@@ -61,11 +61,13 @@ export function shapeDepartmentsSummary(
     return {
       departmentId: id,
       departmentName: getDepartmentName(id),
+      // A department the API does not list sold nothing in the window: its
+      // sums are zero, but it has no margin, and a null margin stays null.
       totalSales: d?.net_sales ?? 0,
       totalTransactions: d?.transactions ?? 0,
       totalUnitsSold: d?.units_sold ?? 0,
       storeCoverage: d?.store_count ?? 0,
-      avgGrossMarginPct: d?.gross_margin_pct ?? 0,
+      avgGrossMarginPct: d ? d.gross_margin_pct : null,
     };
   });
   return {
