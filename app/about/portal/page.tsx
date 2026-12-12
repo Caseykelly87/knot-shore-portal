@@ -108,7 +108,7 @@ export default function PortalPage() {
         <ul className="list-disc list-inside space-y-2 text-sm">
           <li>
             <strong>A store manager</strong> checks yesterday&apos;s exceptions for their
-            store: a focused view filtered to one store, sorted by severity, with the
+            store: a focused view filtered to one store, newest first, with the
             actual-vs-expected band visible on each flag.
           </li>
           <li>
