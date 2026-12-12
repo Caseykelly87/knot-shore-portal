@@ -261,7 +261,7 @@ pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm build
 pnpm test:coverage
 ```
 
-These are the steps CI runs (`.github/workflows/test.yml`, Node 22, pnpm 9), with `pnpm api-types:check` and `pnpm chain-pages:check`, which fail when a generated file is out of date. `pnpm test:coverage` runs the suite with `@vitest/coverage-v8` over `lib/` and `app/api/` and fails below 90% of lines, statements or functions or 89.6% of branches (`vitest.config.ts`); pages and components are covered by render tests but not measured. A second CI job runs install, lint, type-check and the tests on Windows. The suite is Vitest with jsdom and Testing Library; [__TESTING_NOTES.md](__TESTING_NOTES.md) describes its conventions.
+These are the steps CI runs (`.github/workflows/test.yml`, Node 22, pnpm 9), with the dependency audit gate ([Dependency advisories](#dependency-advisories)), `pnpm api-types:check` and `pnpm chain-pages:check`, which fail when a generated file is out of date. `pnpm test:coverage` runs the suite with `@vitest/coverage-v8` over `lib/` and `app/api/` and fails below 90% of lines, statements or functions or 89.6% of branches (`vitest.config.ts`); pages and components are covered by render tests but not measured. A second CI job runs install, lint, type-check and the tests on Windows. The suite is Vitest with jsdom and Testing Library; [__TESTING_NOTES.md](__TESTING_NOTES.md) describes its conventions.
 
 The tests that matter most are:
 - **The snapshots** (`tests/lib/api-snapshots.test.ts`): every file in `fixtures/api-snapshots` matches its manifest entry (size and SHA-256), nothing is unlisted, and the ids equal those in the stores and departments responses. `tests/lib/chain-pages.test.ts` checks that the generated ids and warm list are what the script writes from them.
@@ -323,6 +323,17 @@ Every setting is listed in [.env.example](.env.example).
 | `HOSTNAME` | `0.0.0.0` in the Docker image | Interface for the standalone server. |
 | `NEXT_TELEMETRY_DISABLED` | `1` in the Docker image | Next.js telemetry. |
 | `API_REPO` | unset | Read only by `scripts/regenerate_offline_fixtures.py`: path to an API checkout. |
+
+## Dependency advisories
+
+The app runs Next.js 14.2.35. `pnpm audit --prod` reports 3 critical and 17 high advisories in the production dependencies; the upgrade to Next.js 15.5, which fixes them, is planned as its own piece of work. Until then CI runs `pnpm audit --prod --json | pnpm tsx scripts/check-audit.ts`, which fails on any high or critical advisory that `audit-allowlist.json` does not list with a reason, and on a listed one the audit no longer reports.
+
+- **The three critical ones are not reachable here.** One is remote code execution on Windows-hosted servers; the portal runs on Vercel's Linux runtime and in the `node:22-alpine` image. Two need the image optimization API; the app uses no `next/image`, and `next.config.mjs` sets `images.unoptimized`.
+- **Three apply:** denial of service against Server Components, which every page uses. They are accepted until the upgrade and were not assessed further.
+- **Six do not apply to this app:** they need Server Actions, a custom server, WebSocket upgrade handling, rewrites, or the Pages Router with i18n and middleware, and the app has none of these.
+- **Eight are in packages Next uses only during `next build`** (postcss, nanoid, source-map-js, browserslist), on the repo's own CSS and config.
+
+Moderate and low advisories, and the development dependencies (test and lint tooling, not shipped), are not gated.
 
 ## Tech stack
 

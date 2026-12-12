@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // The app uses no next/image. With the optimizer off, /_next/image has
+  // nothing to optimize, which keeps the image-optimization advisories in
+  // audit-allowlist.json out of reach.
+  images: { unoptimized: true },
   experimental: {
     // Externalize: pino-pretty ships a worker-thread transport that webpack rewriting
     // breaks, and prom-client relies on a singleton Registry whose module identity

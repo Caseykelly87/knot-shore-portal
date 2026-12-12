@@ -1,0 +1,126 @@
+{
+  "description": "High and critical advisories in the production dependencies (pnpm audit --prod) that are accepted until the Next.js 15.5 upgrade, each with the reason. scripts/check-audit.ts fails CI on any high or critical advisory not listed here, and on an entry that no longer appears in the audit, so the list stays current. The README's Dependency advisories section says the same.",
+  "reviewed": "2026-12-11",
+  "advisories": [
+    {
+      "id": "GHSA-p293-qw3h-jr36",
+      "package": "next",
+      "severity": "critical",
+      "reason": "Not reachable: remote code execution only on Windows-hosted servers. The portal runs on Vercel's Linux runtime and in the node:22-alpine image."
+    },
+    {
+      "id": "GHSA-2xp9-vwfh-vxw4",
+      "package": "next",
+      "severity": "critical",
+      "reason": "Not reachable: needs the image optimization API. The app uses no next/image and next.config.mjs sets images.unoptimized, so /_next/image optimizes nothing."
+    },
+    {
+      "id": "GHSA-2464-fhr4-w9xw",
+      "package": "next",
+      "severity": "critical",
+      "reason": "Not reachable: needs the image optimization API. The app uses no next/image and next.config.mjs sets images.unoptimized, so /_next/image optimizes nothing."
+    },
+    {
+      "id": "GHSA-h25m-26qc-wcjf",
+      "package": "next",
+      "severity": "high",
+      "reason": "Applies: denial of service against Server Components, which every page uses. Accepted until the Next 15.5 upgrade; not assessed further."
+    },
+    {
+      "id": "GHSA-q4gf-8mx6-v5v3",
+      "package": "next",
+      "severity": "high",
+      "reason": "Applies: denial of service against Server Components, which every page uses. Accepted until the Next 15.5 upgrade; not assessed further."
+    },
+    {
+      "id": "GHSA-8h8q-6873-q5fj",
+      "package": "next",
+      "severity": "high",
+      "reason": "Applies: denial of service against Server Components, which every page uses. Accepted until the Next 15.5 upgrade; not assessed further."
+    },
+    {
+      "id": "GHSA-c4j6-fc7j-m34r",
+      "package": "next",
+      "severity": "high",
+      "reason": "Not applicable as far as checked: needs WebSocket upgrade handling; the app has no custom server and handles no WebSocket upgrades."
+    },
+    {
+      "id": "GHSA-36qx-fr4f-26g5",
+      "package": "next",
+      "severity": "high",
+      "reason": "Not applicable: needs the Pages Router with i18n and middleware; the app uses the App Router only and has no middleware or i18n config."
+    },
+    {
+      "id": "GHSA-m99w-x7hq-7vfj",
+      "package": "next",
+      "severity": "high",
+      "reason": "Not applicable: needs Server Actions; the app defines none (no \"use server\")."
+    },
+    {
+      "id": "GHSA-p3m5-59mp-jv5r",
+      "package": "next",
+      "severity": "high",
+      "reason": "Not applicable: needs Server Actions; the app defines none (no \"use server\")."
+    },
+    {
+      "id": "GHSA-89xv-2m56-2m9x",
+      "package": "next",
+      "severity": "high",
+      "reason": "Not applicable: needs Server Actions on a custom server; the app has neither."
+    },
+    {
+      "id": "GHSA-p9j2-gv94-2wf4",
+      "package": "next",
+      "severity": "high",
+      "reason": "Not applicable: needs rewrites to an attacker-controlled host; next.config.mjs defines no rewrites."
+    },
+    {
+      "id": "GHSA-6g55-p6wh-862q",
+      "package": "postcss",
+      "severity": "high",
+      "reason": "Build time only: Next's bundled postcss reads the repo's own CSS during next build; no request reaches it."
+    },
+    {
+      "id": "GHSA-r28c-9q8g-f849",
+      "package": "postcss",
+      "severity": "high",
+      "reason": "Build time only: Next's bundled postcss reads the repo's own CSS during next build; no request reaches it."
+    },
+    {
+      "id": "GHSA-68fv-2mgg-jv7q",
+      "package": "source-map-js",
+      "severity": "high",
+      "reason": "Build time only: used by postcss on the repo's own CSS during next build."
+    },
+    {
+      "id": "GHSA-28wg-ghj8-5hjv",
+      "package": "nanoid",
+      "severity": "high",
+      "reason": "Build time only: used by postcss during next build with fixed sizes; no caller passes a size."
+    },
+    {
+      "id": "GHSA-2v37-7h3g-55p8",
+      "package": "nanoid",
+      "severity": "high",
+      "reason": "Build time only: used by postcss during next build with fixed sizes; no caller passes a size."
+    },
+    {
+      "id": "GHSA-xwg4-73v4-xw9w",
+      "package": "nanoid",
+      "severity": "high",
+      "reason": "Build time only: used by postcss during next build with fixed sizes; no caller passes a size."
+    },
+    {
+      "id": "GHSA-c83g-rgw3-j3cx",
+      "package": "browserslist",
+      "severity": "high",
+      "reason": "Build time only: read by Babel inside styled-jsx during next build, with the repo's own query."
+    },
+    {
+      "id": "GHSA-73wf-gq98-2v4g",
+      "package": "browserslist",
+      "severity": "high",
+      "reason": "Build time only: read by Babel inside styled-jsx during next build; the repo has no custom stats file."
+    }
+  ]
+}
