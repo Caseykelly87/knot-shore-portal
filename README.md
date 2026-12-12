@@ -56,7 +56,7 @@ Descriptions are built from `lib/rule-catalog.ts`, which holds each rule's label
 - detection quality
 - operations
 
-`/about/detection-quality` renders the ETL's detection report. The report evaluates the fixed 2024 to 2025 reference window and is not refreshed by the daily pipeline; the page says so, and when the data runs past that window it says the other pages run through the data-through date. It separates the three department rules that can be scored against the injected anomalies from the six value rules that have nothing injected to find. It shows the regression-floor verdict only next to the scope it covers.
+`/about/detection-quality` renders the detection report the API serves, which the ETL's evaluation script wrote for the knot-shore chain. The report evaluates that chain's fixed 2024 to 2025 window and is not refreshed by the daily pipeline; the page says so, and when the data runs past that window it says the other pages run through the data-through date. It separates the three department rules that can be scored against the injected anomalies from the six value rules that have nothing injected to find, though a dropped department does move their values. It shows the regression-floor verdict only next to the scope it covers.
 
 ## Quick start
 

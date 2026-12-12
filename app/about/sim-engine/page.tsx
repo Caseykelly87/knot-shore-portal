@@ -219,9 +219,11 @@ export default function SimEnginePage() {
         </ul>
         <p>
           All four are structural: they break how the department rows relate to each other or
-          to the store total. None is a change in store-day sales, traffic or labor, so the
-          ETL&apos;s value rules have nothing injected to find, and only its three department
-          rules can be scored against this log. The{" "}
+          to the store total. None is injected as a store-day sales, traffic or labor anomaly,
+          so the ETL&apos;s value rules have nothing labelled to find, and only its three
+          department rules can be scored against this log. They still move store-day values: a
+          dropped department is taken out of the store total, which lowers the day&apos;s sales
+          and raises its labor share, so the value rules can fire on those days. The{" "}
           <Link href="/about/detection-quality" className="underline hover:text-foreground">
             detection-quality page
           </Link>{" "}
