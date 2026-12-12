@@ -76,7 +76,9 @@ function daysBetween(fromIso: string, toIso: string): number {
  * Staleness is computed here, at render time, from data_through and
  * today's Chicago date: a page cached for hours or days must still show
  * the badge once its data falls behind. The API's own flag is kept as
- * well. The API's frozen fixtures are never stale.
+ * well. The API's files are not judged by their age (a demo API has no
+ * database), but they are stale when the API says so: its database is
+ * configured and not serving.
  */
 export function freshnessFromApi(block: unknown, today: string = chicagoToday()): PageFreshness {
   if (!block || typeof block !== "object") {
@@ -91,7 +93,7 @@ export function freshnessFromApi(block: unknown, today: string = chicagoToday())
   return {
     source: b.source === "database" ? "database" : "api-fixture",
     dataThrough,
-    stale: b.source === "database" && (b.stale === true || behind),
+    stale: b.stale === true || (b.source === "database" && behind),
     portalReason: null,
   };
 }
