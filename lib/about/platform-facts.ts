@@ -17,6 +17,7 @@ export const ETL_MIGRATIONS = [
   { id: "0003", adds: "a date index on the department table" },
   { id: "0004", adds: "the run log's trigger column" },
   { id: "0005", adds: "the chain's store places and the chain id on each run" },
+  { id: "0006", adds: "how often each macro series is published" },
 ] as const;
 
 /**
