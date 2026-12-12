@@ -33,6 +33,7 @@ import StorePage from "@/app/stores/[id]/page";
 import DepartmentsIndexPage from "@/app/departments/page";
 import DepartmentPage from "@/app/departments/[id]/page";
 import ExceptionsPage from "@/app/exceptions/page";
+import DetectionQualityPage from "@/app/about/detection-quality/page";
 import { API_BASE, sampleRoutes, stubApi } from "../support/summary-samples";
 
 const PAGES: Array<[string, () => Promise<ReactElement>]> = [
@@ -42,6 +43,7 @@ const PAGES: Array<[string, () => Promise<ReactElement>]> = [
   ["departments index", () => DepartmentsIndexPage()],
   ["department drilldown", () => DepartmentPage({ params: { id: "3" } })],
   ["exceptions", () => ExceptionsPage({ searchParams: {} })],
+  ["detection quality", () => DetectionQualityPage()],
 ];
 
 afterEach(() => {
