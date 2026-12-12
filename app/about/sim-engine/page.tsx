@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { formatIsoDate } from "@/lib/formatters";
+import { API_BUNDLED_CHAIN, ETL_CANONICAL_CHAIN, LIVE_CHAIN_SINCE } from "@/lib/about/platform-facts";
 import { describeChain, SNAPSHOT_CHAIN } from "@/lib/about/chain";
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 
@@ -54,8 +56,9 @@ export default function SimEnginePage() {
         <p className="text-sm text-muted-foreground">
           The chain is an input file: each store&apos;s profile, size, base revenue and opening
           date, with names and streets in a separate places file applied only when the dimension
-          files are written. Two chains ship with it: the reference chain, the original stores,
-          and the live Knot Shore chain, whose frozen window has {describeChain(SNAPSHOT_CHAIN)}{" "}
+          files are written. Two chains ship with it: {ETL_CANONICAL_CHAIN}, the original stores,
+          and {API_BUNDLED_CHAIN}, the live chain since {formatIsoDate(LIVE_CHAIN_SINCE)}, whose
+          frozen window has {describeChain(SNAPSHOT_CHAIN)}{" "}
           A store has rows only from its opening date.
         </p>
         <p className="text-sm text-muted-foreground">

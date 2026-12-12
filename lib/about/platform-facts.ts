@@ -45,5 +45,12 @@ export const FAILED_RUN_ISSUE_TITLE = "Daily pipeline failed";
 export const ETL_CANONICAL_CHAIN = "reference-8";
 export const API_BUNDLED_CHAIN = "knot-shore";
 
+/**
+ * The day the live database switched to the knot-shore chain, which the
+ * live site has shown since.
+ * Check: the live-chain section of the platform README.
+ */
+export const LIVE_CHAIN_SINCE = "2026-12-10";
+
 /** The service repos written in Python, each with structured JSON logs. */
 export const PYTHON_SERVICE_REPOS = ["simulator", "ETL", "API"] as const;

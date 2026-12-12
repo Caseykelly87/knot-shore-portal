@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { formatIsoDate } from "@/lib/formatters";
+import { API_BUNDLED_CHAIN, ETL_CANONICAL_CHAIN, LIVE_CHAIN_SINCE } from "@/lib/about/platform-facts";
 import { describeChain, SNAPSHOT_CHAIN } from "@/lib/about/chain";
 
 export const metadata = {
@@ -152,9 +154,11 @@ export default function AboutPage() {
         <p data-testid="chain-as-data">
           The chain is data, not code: a chain file in the simulator lists each store&apos;s
           profile, size and opening date, and a separate places file gives its name and street.
-          This portal shows the live chain, whose offline copy holds{" "}
-          {describeChain(SNAPSHOT_CHAIN)} It adds two more each year through 2030. The original
-          stores remain as the reference chain, which the ETL keeps as its regression baseline.
+          This portal shows the live chain, {API_BUNDLED_CHAIN}, which the live database has held
+          since {formatIsoDate(LIVE_CHAIN_SINCE)}. Its offline copy, the frozen 2024 to 2025
+          window, holds {describeChain(SNAPSHOT_CHAIN)} It adds two more each year through 2030.
+          The original stores remain as the {ETL_CANONICAL_CHAIN} chain, which the ETL keeps as
+          its regression baseline.
         </p>
         <p>
           Each page below covers a different scope. Start with{" "}
