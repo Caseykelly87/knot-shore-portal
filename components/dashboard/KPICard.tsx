@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { BLANK_MARK } from "@/lib/formatters";
 
 export type KPIAccent = "deep-navy" | "kelp-green" | "sea-glass" | "shore-rust";
 
@@ -51,7 +52,7 @@ function DeltaIndicator({
   if (value === null || value === undefined) {
     return (
       <span className="text-muted-foreground/70 tabular-nums">
-        <span className="font-medium">{label}:</span> —
+        <span className="font-medium">{label}:</span> {BLANK_MARK}
       </span>
     );
   }

@@ -16,7 +16,9 @@ import {
 // same filters, the same envelope, a page size capped at 200. Each
 // assertion is derived from the fixture rather than a hard-coded count.
 // (store-metrics and department-metrics hold the last 28 days of the
-// window; see offline-row-window.test.ts.)
+// window and answer only a range that starts inside it; see
+// offline-row-window.test.ts and offline-coverage.test.ts.)
+const IN_COPY = "start_date=2025-12-04";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -35,7 +37,7 @@ describe("offline store-metrics", () => {
   const fixture = loadStoreMetricsFixture().items;
 
   it("returns one store's rows for store_id", async () => {
-    const { body } = await get(storeMetricsGET, "?store_id=3&limit=200");
+    const { body } = await get(storeMetricsGET, `?${IN_COPY}&store_id=3&limit=200`);
     const expected = fixture.filter((r) => r.store_id === 3);
     expect(body.total).toBe(expected.length);
     expect(body.items).toEqual(expected.slice(0, 200));
@@ -44,9 +46,9 @@ describe("offline store-metrics", () => {
   it("returns only rows inside the date window", async () => {
     const { body } = await get(
       storeMetricsGET,
-      "?start_date=2025-06-01&end_date=2025-06-30&limit=200",
+      "?start_date=2025-12-10&end_date=2025-12-20&limit=200",
     );
-    const expected = fixture.filter((r) => r.date >= "2025-06-01" && r.date <= "2025-06-30");
+    const expected = fixture.filter((r) => r.date >= "2025-12-10" && r.date <= "2025-12-20");
     expect(body.total).toBe(expected.length);
     expect(body.items).toEqual(expected.slice(0, 200));
   });
@@ -54,7 +56,7 @@ describe("offline store-metrics", () => {
   it("walks every row through pages of 200 without gaps or repeats", async () => {
     const seen: unknown[] = [];
     for (let offset = 0; ; offset += 200) {
-      const { body } = await get(storeMetricsGET, `?limit=200&offset=${offset}`);
+      const { body } = await get(storeMetricsGET, `?${IN_COPY}&limit=200&offset=${offset}`);
       expect(body.limit).toBe(200);
       expect(body.items.length).toBeLessThanOrEqual(200);
       seen.push(...body.items);
@@ -77,15 +79,15 @@ describe("offline department-metrics", () => {
   const fixture = loadDepartmentMetricsFixture().items;
 
   it("filters on store_id and department_id together", async () => {
-    const { body } = await get(departmentMetricsGET, "?store_id=2&department_id=5&limit=200");
+    const { body } = await get(departmentMetricsGET, `?${IN_COPY}&store_id=2&department_id=5&limit=200`);
     const expected = fixture.filter((r) => r.store_id === 2 && r.department_id === 5);
     expect(body.total).toBe(expected.length);
     expect(body.items).toEqual(expected.slice(0, 200));
   });
 
   it("serves a different page for a different offset", async () => {
-    const a = await get(departmentMetricsGET, "?limit=3&offset=0");
-    const b = await get(departmentMetricsGET, "?limit=3&offset=3");
+    const a = await get(departmentMetricsGET, `?${IN_COPY}&limit=3&offset=0`);
+    const b = await get(departmentMetricsGET, `?${IN_COPY}&limit=3&offset=3`);
     expect(a.body.items).toEqual(fixture.slice(0, 3));
     expect(b.body.items).toEqual(fixture.slice(3, 6));
     expect(b.body.offset).toBe(3);

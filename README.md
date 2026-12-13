@@ -24,7 +24,7 @@ economic-data-api                     ->  FastAPI service over the canonical fil
 knot-shore-portal                     ->  this repo
 ```
 
-**Where the logic lives.** The portal computes no business figure. Every flag, threshold and severity comes from the ETL through the API, and so does the detection-quality report. Every aggregate on a page (KPI totals, labor and margin percentages with margin weighted by net sales, the comparison periods, store and department rankings, trade-area summaries, duplicate department rows dropped first) comes from the API's `/summary/*` endpoints, which in database mode read the ETL's dbt marts. Online, the pages call those endpoints. Offline, and when a page falls back because the API failed, they replay the same responses captured for the frozen 2024 to 2025 window in `fixtures/api-snapshots` (`lib/api-snapshots.ts`). Both go through the same mapping into the page's view model. The only arithmetic left in the portal is the proportional change between two periods the API reports.
+**Where the logic lives.** The portal computes no business figure. Every flag, threshold and severity comes from the ETL through the API, and so does the detection-quality report. Every aggregate on a page (KPI totals, labor and margin percentages with margin weighted by net sales, the comparison periods, store and department rankings, trade-area summaries, duplicate department rows dropped first) comes from the API's `/summary/*` endpoints, which in database mode read the ETL's dbt marts. Online, the pages call those endpoints. Offline, and when a page falls back because the API failed, they replay the same responses captured for the frozen 2024 to 2025 window in `fixtures/api-snapshots` (`lib/api-snapshots.ts`). Both go through the same mapping into the page's view model. The only arithmetic left in the portal is the proportional change between two periods the API reports and, on the exceptions page, flags per 100 store-days over the API's store-day count.
 
 **Freshness on every data page.** Each data page shows where its numbers came from (live database, API fixtures or portal fixtures), the latest business date in them, a stale badge when the data is more than two days behind today's date in America/Chicago (judged each time the page is rendered, at least hourly), and a note when the page fell back to the portal's fixtures because the API could not be reached. The line is rendered from the page's own data (`components/DataFreshness.tsx`), so it is true for that page. Its element carries `data-source`, `data-through` and `data-stale`, and online also `data-served-from`: the summary's `served_from`, which says whether the API answered from its mart, its landing tables or its own files. That last one is for acceptance checks and is not shown; it is left out when the API does not send it, so the portal works with an API release that predates it. The footer only shows the configured mode, "Demo Mode" or "Live Mode": it is rendered by the root layout before a page has read its data.
 
@@ -56,7 +56,7 @@ Descriptions are built from `lib/rule-catalog.ts`, which holds each rule's label
 - detection quality
 - operations
 
-`/about/detection-quality` renders the ETL's detection report. The report evaluates the fixed 2024 to 2025 reference window and is not refreshed by the daily pipeline; the page says so, and when the data runs past that window it says the other pages run through the data-through date. It separates the three department rules that can be scored against the injected anomalies from the six value rules that have nothing injected to find. It shows the regression-floor verdict only next to the scope it covers.
+`/about/detection-quality` renders the detection report the API serves, which the ETL's evaluation script wrote for the knot-shore chain. The report evaluates that chain's fixed 2024 to 2025 window and is not refreshed by the daily pipeline; the page says so, and when the data runs past that window it says the other pages run through the data-through date. It separates the three department rules that can be scored against the injected anomalies from the six value rules that have nothing injected to find, though a dropped department does move their values. It shows the regression-floor verdict only next to the scope it covers.
 
 ## Quick start
 
@@ -144,7 +144,7 @@ The route reads `/freshness` first because Next 14.2 discards a page as soon as 
 
 **Failure behaviour.** If the API cannot be reached, answers with an error (including a second 503) or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is not kept: it is rendered again from the API within the hour (the hourly ceiling; usually after 5 minutes, which Next applies to every page except `/` on `next start`, where 14.2.35 records the time under `/index` and reads it under `/`), and at the next revalidation. The job's warming check makes such a page visible right away. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it.
 
-The `/api/*` proxy routes keep their behaviour for external callers: they relay the API's status and body, and serve the offline answer to the same query (limit, offset and filters applied), marked `X-Data-Source: fallback`, only when the API cannot be reached, returns something other than JSON, or takes longer than `API_TIMEOUT_MS`. `/api/health` never falls back: it returns a 503 body that says the upstream is unreachable. One request id follows each `/api/*` request into the API's logs.
+The `/api/*` proxy routes serve external callers. They relay the API's status and body, a 503 included with its `Retry-After`. When the API cannot be reached, returns something other than JSON with a success status, or takes longer than `API_TIMEOUT_MS`, a route serves the offline answer to the same query (limit, offset and filters applied), marked `X-Data-Source: fallback` and with `served_from: "fixture"` and `data_through` in the body, but only for a request its fixture holds every row of: a date range with an end date on or before the fixture's last date and, for a trimmed fixture, a start date inside it; for `/api/dashboard-summary`, exactly the fixture's range. Any other request, and every `/api/dim-stores` request, gets a 503 with `detail`, `reason: "upstream_unreachable"` and the fixture's `data_through`, never an empty page that would read as zero. `/api/insights/detection-quality` is a fixed report and always falls back. `/api/health` never falls back: it returns a 503 body that says the upstream is unreachable. One request id follows each `/api/*` request into the API's logs.
 
 ## Health
 
@@ -160,7 +160,7 @@ In online mode it relays the API's body with any `*_path` field removed. In offl
 
 There are two kinds of captured API output, both for the frozen 2024 to 2025 window.
 
-**Summary snapshots** (`fixtures/api-snapshots`), what the pages show offline and after a fallback. They are the 22 `/summary/*` responses the pages request, without their `freshness` block and `served_from`, written with a manifest of SHA-256s by the API's own script, from an API checkout with its Python environment:
+**Summary snapshots** (`fixtures/api-snapshots`), what the pages show offline and after a fallback. They are the `/summary/*` responses the pages request, one file each and every one listed in `manifest.json`, without their `freshness` block and `served_from`, written with a manifest of SHA-256s by the API's own script, from an API checkout with its Python environment:
 
 ```bash
 python scripts/export_summary_snapshots.py --out /path/to/knot-shore-portal/fixtures/api-snapshots
@@ -185,7 +185,7 @@ The script uses the API's `TestClient`, so no server needs to be running. It pag
 - the last 28 days of department-metrics: 6,718 rows over the same dates, 5 of them exact duplicates the simulator injects on purpose
 - all 1,289 flags
 
-**The trim.** No fixture the app loads is over 1 MB; 90 days of the chain's department rows are 2.9 MB, so the window is 28 days (913 KB). `/api/store-metrics` and `/api/department-metrics` therefore answer offline, and as the fallback when the upstream is unreachable, from the last 28 calendar days counted back from the newest row. `total` is the count of the rows the fixture holds (672 and 6,718), and `limit`, `offset`, the filters and the 200-row cap work as before. A `start_date` before 2025-12-04 is clipped to the window, and a range wholly before it gives an empty page. Every such answer carries `X-Fixture-Window: 2025-12-04/2025-12-31`; the value is read from the fixture's rows, and a live upstream answer has no such header. The full rows are not in this repository: the script reads them from the API checkout's canonical files through the API, so there is no second copy to keep in step. `tests/lib/fixture-size.test.ts` fails when any file under `fixtures/` is over 1 MB. The two trimmed files are written without indentation, because indented the department rows are 1.4 MB.
+**The trim.** No fixture the app loads is over 1 MB; 90 days of the chain's department rows are 2.9 MB, so the window is 28 days (913 KB). `/api/store-metrics` and `/api/department-metrics` therefore answer offline, and as the fallback when the upstream is unreachable, from the last 28 calendar days counted back from the newest row. `total` is the count of the rows the fixture holds in the range (672 and 6,718 for the whole window), and `limit`, `offset`, the filters and the 200-row cap work as before. These two routes answer only a range that starts on or after 2025-12-04: a request with an earlier `start_date`, or none, gets a 503 with the window's dates (`reason: "not_in_offline_copy"` offline, the outage body above on the fallback), never an empty or short page. Every such answer carries `X-Fixture-Window: 2025-12-04/2025-12-31`; the value is read from the fixture's rows, and a live upstream answer has no such header. The full rows are not in this repository: the script reads them from the API checkout's canonical files through the API, so there is no second copy to keep in step. `tests/lib/fixture-size.test.ts` fails when any file under `fixtures/` is over 1 MB. The two trimmed files are written without indentation, because indented the department rows are 1.4 MB.
 
 It also captures `/dashboard-summary` for calendar 2025 and `/insights/detection-quality`. It never captures `/health`. Rerunning it against the same API commit reproduces the committed files byte for byte. `scripts/capture-fixtures.ts` does the same against a running API over HTTP. [scripts/README.md](scripts/README.md) has the verification steps.
 
@@ -196,7 +196,7 @@ cp /path/to/economic-data-api/openapi.json openapi/economic-data-api.json
 pnpm api-types
 ```
 
-`pnpm api-types:check` exits 1 when the committed types differ from a fresh generation. `lib/api-types.ts` names the summary schemas the loaders use and makes `served_from` optional.
+`pnpm api-types:check` exits 1 when the committed types differ from a fresh generation. `lib/api-types.ts` names the summary schemas the loaders use and makes `served_from` and the top-level `data_through` optional.
 
 ## Frontend architecture
 
@@ -261,11 +261,11 @@ pnpm lint && pnpm tsc --noEmit && pnpm test && pnpm build
 pnpm test:coverage
 ```
 
-These are the steps CI runs (`.github/workflows/test.yml`, Node 22, pnpm 9), with `pnpm api-types:check` and `pnpm chain-pages:check`, which fail when a generated file is out of date. `pnpm test:coverage` runs the suite with `@vitest/coverage-v8` over `lib/` and `app/api/` and fails below 90% of lines, statements or functions or 89.6% of branches (`vitest.config.ts`); pages and components are covered by render tests but not measured. A second CI job runs install, lint, type-check and the tests on Windows. The suite is Vitest with jsdom and Testing Library; [__TESTING_NOTES.md](__TESTING_NOTES.md) describes its conventions.
+These are the steps CI runs (`.github/workflows/test.yml`, Node 22, pnpm 9), with the dependency audit gate ([Dependency advisories](#dependency-advisories)), `pnpm api-types:check` and `pnpm chain-pages:check`, which fail when a generated file is out of date. `pnpm test:coverage` runs the suite with `@vitest/coverage-v8` over `lib/` and `app/api/` and fails below 90% of lines, statements or functions or 89.6% of branches (`vitest.config.ts`); pages and components are covered by render tests but not measured. A second CI job runs install, lint, type-check and the tests on Windows. The suite is Vitest with jsdom and Testing Library; [__TESTING_NOTES.md](__TESTING_NOTES.md) describes its conventions.
 
 The tests that matter most are:
 - **The snapshots** (`tests/lib/api-snapshots.test.ts`): every file in `fixtures/api-snapshots` matches its manifest entry (size and SHA-256), nothing is unlisted, and the ids equal those in the stores and departments responses. `tests/lib/chain-pages.test.ts` checks that the generated ids and warm list are what the script writes from them.
-- **The contract test** (`tests/contract/api-portal-contract.test.ts`): the exceptions queries answered from the snapshot on the frozen window (the newest 1,000 of 1,289 flags, nine rules, every store, the API's order and the severity filter), and the detection report describing the same dataset as the flags. `tests/contract/live-api-schema.test.ts`, opt-in with `LIVE_API_BASE_URL`, checks every summary request the pages make against a running API, including the exceptions page's paged and filtered requests: status 200, exactly the fields of its schema in the committed OpenAPI document, a known `served_from`, a body the runtime checks accept, and filtered answers whose rows match the filter and whose window counts do not change. To run it against an API: `LIVE_API_BASE_URL=http://127.0.0.1:8000 pnpm vitest run tests/contract/live-api-schema.test.ts`.
+- **The contract test** (`tests/contract/api-portal-contract.test.ts`): the exceptions queries answered from the snapshot on the frozen window (nine rules, every store, the API's order and the severity filter), the flag file holding all 1,289 flags of that window with the snapshot's newest 1,000 among them, and the detection report describing the same dataset as the flags. `tests/contract/live-api-schema.test.ts`, opt-in with `LIVE_API_BASE_URL`, checks every summary request the pages make against a running API, including the exceptions page's paged and filtered requests: status 200, exactly the fields of its schema in the committed OpenAPI document, a known `served_from`, a body the runtime checks accept, and filtered answers whose rows match the filter and whose window counts do not change. To run it against an API: `LIVE_API_BASE_URL=http://127.0.0.1:8000 pnpm vitest run tests/contract/live-api-schema.test.ts`.
 - **Business rules**, with one test file per rule:
   - the change between two periods (`dashboard-periods.test.ts`)
   - every rule's rendered description (`anomaly-format.test.ts`)
@@ -323,6 +323,17 @@ Every setting is listed in [.env.example](.env.example).
 | `HOSTNAME` | `0.0.0.0` in the Docker image | Interface for the standalone server. |
 | `NEXT_TELEMETRY_DISABLED` | `1` in the Docker image | Next.js telemetry. |
 | `API_REPO` | unset | Read only by `scripts/regenerate_offline_fixtures.py`: path to an API checkout. |
+
+## Dependency advisories
+
+The app runs Next.js 14.2.35. `pnpm audit --prod` reports 3 critical and 17 high advisories in the production dependencies; the upgrade to Next.js 15.5, which fixes them, is planned as its own piece of work. Until then CI runs `pnpm audit --prod --json | pnpm tsx scripts/check-audit.ts`, which fails on any high or critical advisory that `audit-allowlist.json` does not list with a reason, and on a listed one the audit no longer reports.
+
+- **The three critical ones are not reachable here.** One is remote code execution on Windows-hosted servers; the portal runs on Vercel's Linux runtime and in the `node:22-alpine` image. Two need the image optimization API; the app uses no `next/image`, and `next.config.mjs` sets `images.unoptimized`.
+- **Three apply:** denial of service against Server Components, which every page uses. They are accepted until the upgrade and were not assessed further.
+- **Six do not apply to this app:** they need Server Actions, a custom server, WebSocket upgrade handling, rewrites, or the Pages Router with i18n and middleware, and the app has none of these.
+- **Eight are in packages Next uses only during `next build`** (postcss, nanoid, source-map-js, browserslist), on the repo's own CSS and config.
+
+Moderate and low advisories, and the development dependencies (test and lint tooling, not shipped), are not gated.
 
 ## Tech stack
 

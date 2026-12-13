@@ -33,10 +33,11 @@ function formatDate(dateStr: string): string {
 }
 
 export function StoreAnomaliesCard({ storeId, anomalies }: StoreAnomaliesCardProps) {
+  // Newest first, as the title says; severity orders flags of one day.
   const sorted = [...anomalies].sort((a, b) => {
-    const sevDiff = (SEVERITY_ORDER[a.severity] ?? 99) - (SEVERITY_ORDER[b.severity] ?? 99);
-    if (sevDiff !== 0) return sevDiff;
-    return b.date.localeCompare(a.date);
+    const byDate = b.date.localeCompare(a.date);
+    if (byDate !== 0) return byDate;
+    return (SEVERITY_ORDER[a.severity] ?? 99) - (SEVERITY_ORDER[b.severity] ?? 99);
   });
 
   const display = sorted.slice(0, 10);

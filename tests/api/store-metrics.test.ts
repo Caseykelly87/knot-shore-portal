@@ -6,7 +6,7 @@ import { loadStoreMetricsFixture } from "@/lib/fixture-loader";
 /**
  * The route handler is imported statically, once, at module evaluation.
  * It reads API_MODE and API_BASE_URL only at request time (inside GET),
- * so there is no need to re-import it per test — and re-importing it was
+ * so there is no need to re-import it per test; and re-importing it was
  * the source of a cross-test race. The dynamic import pulled the route's
  * transitive fixture graph (including the multi-megabyte department
  * metrics JSON) inside the test body; under parallel file execution
@@ -29,7 +29,7 @@ describe("store-metrics route handler", () => {
 
   it("serves the first default page of the fixture when API_MODE is offline", async () => {
     vi.stubEnv("API_MODE", "offline");
-    const req = new NextRequest("http://localhost/api/store-metrics");
+    const req = new NextRequest("http://localhost/api/store-metrics?start_date=2025-12-04");
     const res = await GET(req);
     const data = await res.json();
 
@@ -43,6 +43,8 @@ describe("store-metrics route handler", () => {
       limit: 50,
       offset: 0,
       items: fixture.items.slice(0, 50),
+      served_from: "fixture",
+      data_through: "2025-12-31",
     });
     expect(data.total).toBe(fixture.items.length);
     expect(res.headers.get("X-Data-Source")).toBeNull();
@@ -77,7 +79,7 @@ describe("store-metrics route handler", () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"));
     vi.stubGlobal("fetch", fetchMock);
 
-    const req = new NextRequest("http://localhost/api/store-metrics");
+    const req = new NextRequest("http://localhost/api/store-metrics?start_date=2025-12-04&end_date=2025-12-31");
     const res = await GET(req);
     const data = await res.json();
 
@@ -94,7 +96,9 @@ describe("store-metrics route handler", () => {
     vi.stubEnv("API_BASE_URL", "http://upstream.test");
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ECONNREFUSED")));
 
-    const res = await GET(new NextRequest("http://localhost/api/store-metrics?limit=1&store_id=3"));
+    const res = await GET(
+      new NextRequest("http://localhost/api/store-metrics?limit=1&store_id=3&start_date=2025-12-04&end_date=2025-12-31"),
+    );
     const data = await res.json();
 
     expect(res.headers.get("X-Data-Source")).toBe("fallback");

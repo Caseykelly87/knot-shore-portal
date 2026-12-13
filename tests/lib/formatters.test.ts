@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import manifest from "@/fixtures/api-snapshots/manifest.json";
-import { countWord, formatMonthRange, listOf } from "@/lib/formatters";
+import { BLANK_MARK, countWord, formatMonthRange, formatPercentOrBlank, listOf } from "@/lib/formatters";
 
 describe("formatMonthRange", () => {
   it("labels the canonical window from the snapshots' own first and last dates", () => {
@@ -42,5 +42,14 @@ describe("listOf", () => {
     expect(listOf(["ETL"])).toBe("ETL");
     expect(listOf(["ETL", "API"])).toBe("ETL and API");
     expect(listOf(["simulator", "ETL", "API"])).toBe("simulator, ETL and API");
+  });
+});
+
+describe("formatPercentOrBlank", () => {
+  it("shows an unknown value as the blank mark and a real zero as 0.0%", () => {
+    expect(formatPercentOrBlank(null)).toBe(BLANK_MARK);
+    expect(BLANK_MARK).toBe("n/a");
+    expect(formatPercentOrBlank(0)).toBe("0.0%");
+    expect(formatPercentOrBlank(0.1194)).toBe("11.9%");
   });
 });

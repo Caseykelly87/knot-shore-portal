@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BLANK_MARK } from "@/lib/formatters";
 
 interface SalesTrendChartProps {
   data: Array<{ date: string; totalSales: number }>;
@@ -61,7 +62,7 @@ function formatTickValue(value: number): string {
 }
 
 function formatTooltipValue(value: number | null): string {
-  if (value === null) return "—";
+  if (value === null) return BLANK_MARK;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",

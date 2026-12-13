@@ -21,7 +21,8 @@ import type { DashboardSummaryPayload, SummaryBody, SummaryPeriodKpis } from "@/
 import { computeDelta, type DashboardPeriods } from "@/lib/dashboard-periods";
 
 export interface KPIDeltaInfo {
-  recent: number;
+  /** The recent period's value; null when the API reports it as unknown. */
+  recent: number | null;
   pop: number | null;
   yoy: number | null;
   popDelta: number | null;
@@ -47,7 +48,8 @@ export interface DashboardView {
   totalSales: number;
   totalTransactions: number;
   activeExceptions: number;
-  avgLaborCostPct: number;
+  /** Null when the API could not compute it (no labor values); shown as a blank mark, never 0. */
+  avgLaborCostPct: number | null;
   dailyTrend: Array<{ date: string; totalSales: number }>;
   topStores: Array<{ storeId: string; storeName: string; totalSales: number }>;
   exceptionSeverityCounts: { info: number; warning: number; critical: number };
@@ -63,7 +65,7 @@ export interface DashboardData extends DashboardView {
 }
 
 function buildKpiDelta(
-  recent: number,
+  recent: number | null,
   pop: number | null,
   yoy: number | null,
 ): KPIDeltaInfo {
@@ -71,12 +73,12 @@ function buildKpiDelta(
     recent,
     pop,
     yoy,
-    popDelta: computeDelta(recent, pop),
-    yoyDelta: computeDelta(recent, yoy),
+    popDelta: recent === null ? null : computeDelta(recent, pop),
+    yoyDelta: recent === null ? null : computeDelta(recent, yoy),
   };
 }
 
-const NO_DELTA: KPIDeltaInfo = { recent: 0, pop: null, yoy: null, popDelta: null, yoyDelta: null };
+const NO_DELTA: KPIDeltaInfo = { recent: null, pop: null, yoy: null, popDelta: null, yoyDelta: null };
 
 /** Maps the API's /summary/dashboard response, or its snapshot, onto the view model. */
 export function shapeDashboardSummary(summary: SummaryBody<DashboardSummaryPayload>): DashboardView {
@@ -89,9 +91,9 @@ export function shapeDashboardSummary(summary: SummaryBody<DashboardSummaryPaylo
       }
     : null;
 
-  // A period with no labor values has a null average; the page shows 0.
-  const labor = (p: SummaryPeriodKpis | null) =>
-    p === null ? null : (p.avg_labor_cost_pct ?? 0);
+  // A period with no labor values has a null average: unknown, so it has
+  // no change against it and the card shows the blank mark.
+  const labor = (p: SummaryPeriodKpis | null) => (p === null ? null : p.avg_labor_cost_pct);
   const kpiDeltas: KPIDeltas = periodsPayload
     ? {
         totalSales: buildKpiDelta(
@@ -110,7 +112,7 @@ export function shapeDashboardSummary(summary: SummaryBody<DashboardSummaryPaylo
           periodsPayload.yoy?.exception_count ?? null,
         ),
         avgLaborCostPct: buildKpiDelta(
-          labor(periodsPayload.recent) ?? 0,
+          labor(periodsPayload.recent),
           labor(periodsPayload.pop),
           labor(periodsPayload.yoy),
         ),
@@ -126,7 +128,7 @@ export function shapeDashboardSummary(summary: SummaryBody<DashboardSummaryPaylo
     totalSales: summary.totals.total_sales,
     totalTransactions: summary.totals.total_transactions,
     activeExceptions: summary.totals.exception_count,
-    avgLaborCostPct: summary.totals.avg_labor_cost_pct ?? 0,
+    avgLaborCostPct: summary.totals.avg_labor_cost_pct,
     dailyTrend: summary.daily_trend.map((p) => ({ date: p.date, totalSales: p.total_sales })),
     topStores: summary.top_stores.map((s) => ({
       storeId: String(s.store_id),

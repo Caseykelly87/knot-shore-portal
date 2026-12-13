@@ -1,5 +1,5 @@
 import { KPICard } from "./KPICard";
-import { formatCurrency, formatCount, formatMonthRange, formatPercent } from "@/lib/formatters";
+import { formatCurrency, formatCount, formatMonthRange, formatPercentOrBlank } from "@/lib/formatters";
 import type { DashboardData } from "@/lib/dashboard-data";
 
 interface KPICardsRowProps {
@@ -39,7 +39,7 @@ export function KPICardsRow({ data }: KPICardsRowProps) {
       />
       <KPICard
         label="Avg Labor Cost Pct"
-        value={formatPercent(data.avgLaborCostPct)}
+        value={formatPercentOrBlank(data.avgLaborCostPct)}
         helperText="Average across stores"
         accent="deep-navy"
         popDelta={kpiDeltas.avgLaborCostPct.popDelta}

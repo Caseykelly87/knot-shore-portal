@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DETECTION, caughtText, falsePositiveText, scopeText } from "@/lib/about/detection-figures";
 import { countWord, listOf } from "@/lib/formatters";
 import {
   BACKUP_SCHEDULE_UTC,
@@ -216,9 +217,11 @@ const SECTIONS: OperationsSection[] = [
         heading: "CDN-level caching for the portal",
         body: (
           <p>
-            The dashboard, the indexes, the exceptions page, the detection-quality page and
-            every store and department drilldown are static in both modes, and in online mode they
-            are revalidated on demand when the pipeline job calls{" "}
+            The dashboard, the indexes, the detection-quality page and every store and
+            department drilldown are static in both modes; the exceptions page renders on each
+            request because its view is in the URL, and the API answer for each view is cached.
+            In online mode the pages and those answers are revalidated on demand when the
+            pipeline job calls{" "}
             <code className="bg-muted px-1 rounded">/api/revalidate</code>. After a 200 the job
             must request each of them (the five index pages, then a drilldown for every store
             and department the API lists at that moment, so a store that opened after the build
@@ -283,7 +286,8 @@ const SECTIONS: OperationsSection[] = [
             <code className="bg-muted px-1 rounded">page_upstream_fallback</code> with the page
             and the reason, and the <code className="bg-muted px-1 rounded">/api/*</code>{" "}
             routes mark a fallback body with{" "}
-            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code> and log{" "}
+            <code className="bg-muted px-1 rounded">X-Data-Source: fallback</code>, answer 503
+            for a range their fixture does not hold, and log{" "}
             <code className="bg-muted px-1 rounded">upstream_unreachable</code>. What is
             missing is an alert on those log lines.
           </p>
@@ -406,7 +410,7 @@ const SECTIONS: OperationsSection[] = [
         heading: "Environment promotion",
         body: (
           <p>
-            Currently main = production. A real deploy would have main → staging →
+            Currently main = production. A real deploy would promote from main to staging to
             production with explicit promotion gates. Staging would be the place to verify
             canonical regenerations before they hit production.
           </p>
@@ -489,7 +493,7 @@ const SECTIONS: OperationsSection[] = [
             landing tables to each page&apos;s figures. It does not cover the macro pipeline,
             whose marts are built by{" "}
             <code className="bg-muted px-1 rounded">src/marts.py</code>. The flow across
-            repos, sim engine → ETL → API → portal, is documented but not machine-tracked. A
+            repos, from the sim engine through the ETL and the API to the portal, is documented but not machine-tracked. A
             lineage tool that spanned them (dbt docs over a warehouse the API reads, or
             OpenLineage) would surface &quot;if I change column X in the sim engine, what
             downstream artifacts need to update?&quot;
@@ -516,8 +520,9 @@ const SECTIONS: OperationsSection[] = [
         heading: "Scoring the value rules",
         body: (
           <p>
-            Only the three department rules have injected anomalies to be scored against; they
-            catch 295 of 297 injected store-days with no false positives. The six value rules
+            Only the three department rules have injected anomalies to be scored against; for{" "}
+            {scopeText()} they catch {caughtText(DETECTION.training)} and flag{" "}
+            {falsePositiveText(DETECTION.training)}. The six value rules
             (revenue, labor cost, average ticket, transactions, year-over-year and z-score)
             have nothing injected to find, so their flags are reported as unlabelled outliers.
             Scoring them needs injected store-day value anomalies in the sim (a sales drop, a
@@ -539,8 +544,11 @@ const SECTIONS: OperationsSection[] = [
             Every band is set from the sim&apos;s clean store-days at 0.1% tails, using the
             injection log to know which days are clean. So the scored figures are a regression
             check on this sim, not an estimate for new data. A holdout seed (43) is scored on
-            the bands fitted on the training seed (42): the scored rules catch 313 of 313
-            injected store-days and flag none of its 5,535 clean store-days. That tests
+            the bands fitted on the training seed (42)
+            {DETECTION.holdout
+              ? `: for ${scopeText()} the scored rules catch ${caughtText(DETECTION.holdout)} and flag ${falsePositiveText(DETECTION.holdout)}`
+              : ""}
+            . That tests
             against fitting to specific injected rows, and it does not test other anomaly
             types, rates or size ranges, because the sim draws those from the same
             configuration for every seed. The honest next step is an evaluation set whose

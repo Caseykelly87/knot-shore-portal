@@ -13,7 +13,14 @@
  * Decisions are grouped into categories for navigability.
  */
 
-import { BACKUP_SCHEDULE_UTC, DAILY_DISPATCH_UTC, FAILED_RUN_ISSUE_TITLE } from "@/lib/about/platform-facts";
+import {
+  API_BUNDLED_CHAIN,
+  BACKUP_SCHEDULE_UTC,
+  DAILY_DISPATCH_UTC,
+  ETL_CANONICAL_CHAIN,
+  FAILED_RUN_ISSUE_TITLE,
+} from "@/lib/about/platform-facts";
+import { DETECTION, caughtText, falsePositiveText, scopeText } from "@/lib/about/detection-figures";
 
 export interface DecisionEntry {
   title: string;
@@ -57,7 +64,7 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "In the live setup the data changes once a day, when the pipeline job loads the previous day. The API on Cloud Run scales to zero, so a page that calls it on every visit pays a cold start on many of them, and a page that renders per request has nothing to show when the API is down.",
         decision:
-          "Online, page loaders call the API's aggregate endpoints directly (one or two requests per page) and cache each validated result under one tag with `unstable_cache`; a malformed answer or one the API served from its own fixtures is not cached. The dashboard, indexes, exceptions and detection-quality pages and every store and department drilldown are prerendered, re-rendered at least hourly from the cached results without calling the API, and rendered from the API again when the daily job calls `POST /api/revalidate` with a shared secret. The route checks the API's `/freshness` first and leaves the cache alone when the API is down, serving its own fixtures, or mid-run; otherwise it calls `revalidateTag()` and answers 200, and the job must then request each prerendered page and check that it came from the database with the new date. A page load waits at most 7 seconds for the API; on failure it is built from the captured API responses, says so on the page, and is rendered from the API again within the hour. Each data page shows its source, its data-through date and a stale badge judged at render time against the Chicago date.",
+          "Online, page loaders call the API's aggregate endpoints directly (one or two requests per page) and cache each validated result under one tag with `unstable_cache`; a malformed answer or one the API served from its own fixtures is not cached. The dashboard, indexes and detection-quality pages and every store and department drilldown are prerendered, re-rendered at least hourly from the cached results without calling the API, and rendered from the API again when the daily job calls `POST /api/revalidate` with a shared secret. The exceptions page renders on each request, because its view is in the URL; each view's API answer is cached under the same tag. The route checks the API's `/freshness` first and leaves the cache alone when the API is down, serving its own fixtures, or mid-run; otherwise it calls `revalidateTag()` and answers 200, and the job must then request each prerendered page and check that it came from the database with the new date. A page load waits at most 7 seconds for the API; on failure it is built from the captured API responses, says so on the page, and is rendered from the API again within the hour. Each data page shows its source, its data-through date and a stale badge judged at render time against the Chicago date.",
         rejected:
           "Rendering every request against the API (`no-store`), which made every visit depend on a cold API. Time-based revalidation every few minutes, which renders pages that cannot have changed and still shows stale data for up to the interval after a run. Calling the portal's own `/api/*` routes from the loaders, which needs the request's host and so stops pages from prerendering. A footer badge for fallback, which cannot work because the layout renders before the page reads its data.",
         cost:
@@ -119,7 +126,7 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Static-band rules over ML for detection",
         problem:
-          "Anomaly detection on retail data invites ML: seasonal baselines, fitted per-store distributions, multivariate outlier scores. The actual constraints were narrower: every flag has to answer \"why was this flagged\" with a range an operator can read, and the data is 8 synthetic stores over two years.",
+          `Anomaly detection on retail data invites ML: seasonal baselines, fitted per-store distributions, multivariate outlier scores. The actual constraints were narrower: every flag has to answer "why was this flagged" with a range an operator can read, and the bands were derived on the ${ETL_CANONICAL_CHAIN} chain: 8 synthetic stores over two years.`,
         decision:
           "Detection is nine rules with thresholds in `config/detection_rules.yaml`, not a model. Six read store-day metrics: revenue, labor cost share, average ticket and transactions against bands (labor and ticket per store profile), sales against the same weekday 364 days earlier, and a z-score against the store's previous 28 days. Three read the department grain: exactly 10 department rows with no repeats, every department margin inside its band (promoted and regular rows have separate bands), and department sales adding up to the store total within $1. Every band is derived by `scripts/derive_thresholds.py` from the store-days with no injected anomaly, at 0.1% tails, so the values in the file are reproducible. All nine write the same `anomaly_flags` schema with the value and band edges that triggered them.",
         rejected:
@@ -136,11 +143,11 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "The detection layer needs a pass/fail bar that `scripts/evaluate_detection.py` can check on every regeneration, so that a change which quietly halves recall fails instead of passing unnoticed.",
         decision:
-          "A regression floor: recall at least 0.35 and false-positive rate at most 0.10, both required. It applies only to the three department rules that have injected anomalies to be scored against (coverage, reconciliation, margin); the API returns it with `covers`, `rule_ids` and a description saying it is not a measure of overall accuracy. The six value rules have no injected counterpart, so they get flag counts, not recall. On the current canonical the scored rules catch 295 of 297 injected store-days with no false positives, and [the detection-quality page](/about/detection-quality) shows the verdict only next to that scope.",
+          `A regression floor: recall at least 0.35 and false-positive rate at most 0.10, both required. It applies only to the three department rules that have injected anomalies to be scored against (coverage, reconciliation, margin); the API returns it with \`covers\`, \`rule_ids\` and a description saying it is not a measure of overall accuracy. The six value rules have no injected counterpart, so they get flag counts, not recall. On ${scopeText()}, the report this portal shows, scored with the bands fitted for that chain in its own rules file, the scored rules catch ${caughtText(DETECTION.training)} and flag ${falsePositiveText(DETECTION.training)}, and [the detection-quality page](/about/detection-quality) shows the verdict only next to that scope.`,
         rejected:
           "Tighter numbers, which would mean nothing while the thresholds are fitted to the same data. A single-number bar, which is gameable: flag everything for perfect recall or nothing for a perfect false-positive rate. Applying the floor to all nine rules, which would mix rules that can be scored with rules that cannot and read as overall accuracy.",
         cost:
-          "The floor is far below what the scored rules achieve, and because the bands were derived from this sim's clean store-days, clearing it says the detector still works on this sim, not that it would work on real data. The same thresholds also score 313 of 313 injected store-days with no false positives on a holdout seed, but the floor is computed from the training seed only, and the holdout draws its anomalies from the same configuration.",
+          `The floor is far below what the scored rules achieve, and because the bands were derived from this sim's clean store-days, clearing it says the detector still works on this sim, not that it would work on real data.${DETECTION.holdout ? ` On a holdout seed (${DETECTION.holdout.seed}) of the same chain and window the same thresholds catch ${caughtText(DETECTION.holdout)} and flag ${falsePositiveText(DETECTION.holdout)},` : ""} but the floor is computed from the training seed only, and the holdout draws its anomalies from the same configuration.`,
         revisitWhen:
           "When the evaluation uses a sim configuration with a different anomaly mix, rate or size range, or real data: then the floor can rise to reflect measured performance. A second seed alone does not change that, because every seed shares the configuration.",
         honestNote:
@@ -165,19 +172,19 @@ export const DECISIONS: DecisionCategory[] = [
       "Decisions that govern how data flows through the platform without losing identity or coherence.",
     entries: [
       {
-        title: "Byte-identical fixtures across repos",
+        title: "A copy of the canonical files in each repo",
         problem:
           "A demo of the API needs working data. Three options: bundle test data and treat the API as standalone; require the user to run the full upstream pipeline first; keep data out of git and require a separate data-loading step.",
         decision:
-          "The ETL's `data/processed/canonical/` and the API's `app/fixtures/` hold the same five files, byte for byte: four parquet files and `detection_quality.json`. The API pins each file's SHA-256 in `test_bundled_fixture_matches_canonical_sha256`, and the orchestration repo checks the two copies match. The portal holds no parquet: its `fixtures/api-snapshots/` are the API's summary responses with a manifest of SHA-256s, its other `fixtures/` are row responses captured from the API for the `/api/*` routes, plus a hand-written `health.json`. Each repo carries a copy so it can be cloned and run alone.",
+          `Each repo carries the files it needs, so it can be cloned and run alone. The ETL's \`data/processed/canonical/\` holds five files for the ${ETL_CANONICAL_CHAIN} chain: four parquet files and \`detection_quality.json\`. The API's \`app/fixtures/\` holds the same five files built for the ${API_BUNDLED_CHAIN} chain, so the two folders hold different data. Each is reproducible on its own: the platform's byte-identity check rebuilds both chains' files from the sim with the ETL's build script and compares each with the copy committed for that chain, and a test in the API pins the SHA-256 of each of its files. The portal holds no parquet: its \`fixtures/api-snapshots/\` are the API's summary responses with a manifest of SHA-256s, its other \`fixtures/\` are row responses captured from the API for the \`/api/*\` routes, plus a hand-written \`health.json\`.`,
         rejected:
           "Storing in S3 or a database that the API populates on startup: too much infra for a demo. Generating fixtures on API boot from a checked-in sim engine seed: would couple the API to the sim engine as a runtime dependency. Keeping them out of git entirely: the canonical state would be invisible in PR diffs.",
         cost:
-          "Parquet does not diff in PRs, and a regeneration must be copied through three repos in order: ETL, then API with new hash pins, then the portal's snapshots and captured JSON. At about 790KB for the canonical, the disk cost is negligible.",
+          "Parquet does not diff in PRs, and a regenerated chain reaches the portal in order: its parquet files, then the API's hash pins, then the portal's snapshots and captured JSON. The ETL's five files total about 790KB and the API's about 2MB, so the disk cost is small.",
         revisitWhen:
-          "When the canonical grows past a few MB, or a sixth repo needs the data. The largest file, department_daily_metrics.parquet, is about 640KB.",
+          "When a chain's files grow past a few tens of MB, or a sixth repo needs the data. The largest file is the API's department_daily_metrics.parquet, about 1.6MB.",
         honestNote:
-          "The checks are what make this work, not discipline: the API's hash test fails on a stale copy, the ETL's test fails if fresh detection differs from the committed flags, the portal's snapshot test fails on a file that does not match its manifest, and the portal's contract test fails if the detection report and the flags describe different datasets.",
+          "The checks are what make this work, not discipline: the platform's rebuild fails on a copy that the sim and the ETL's code no longer produce, the API's hash test fails on a changed file, the ETL's test fails if fresh detection differs from the committed flags, the portal's snapshot test fails on a file that does not match its manifest, and the portal's contract test fails if the detection report and the flags describe different datasets.",
       },
       {
         title: "Anomaly_log boundary",
@@ -381,11 +388,11 @@ export const DECISIONS: DecisionCategory[] = [
         problem:
           "The exceptions table is a triage view over every flag in the window. The API caps one answer at 1,000 flags, and the live chain had more than that on its first day, so a page that fetched one answer and filtered it in the browser could not reach the older flags, and sent every row it had in the HTML.",
         decision:
-          "The page asks `/summary/exceptions` for one page of 50 flags with the severity, rule, store and date filters as query parameters. Each view's answer is cached under the data tag, so the pipeline's revalidation clears it with the rest. The API's severity counts and its rule and store values cover the whole window, so the filter controls keep every option. Offline, and when the API fails, `queryExceptionsSnapshot` answers the same query from the API's snapshot in the same shape and order.",
+          "The page asks `/summary/exceptions` for one page of 50 flags with the severity, rule, store and date filters as query parameters. Each view's answer is cached under the data tag, so the pipeline's revalidation clears it with the rest. The API's severity counts and its rule and store values cover the whole window, so the filter controls keep every option. Offline, and when the API fails, `queryExceptionsSnapshot` answers the same query in the same shape and order from the API's snapshot, with every flag of its window taken from the bundled flag file. A date range outside the copy's dates is shown as unavailable, never as zero flags.",
         rejected:
           "Client-side filtering after one fetch: what the page did before, wrong once the flags outgrow one answer. Fetching every page on the server and filtering there: as many requests as pages, on every render. Hybrid (paginate on server, filter on client within the page): the filters would silently cover one page.",
         cost:
-          "A filter change is a server render instead of an instant re-filter, and the first visit to a view can wait for the API. The table keeps the API's order instead of sorting by column, because a sort would order one page. Counts by rule or by month are not in the API's answer, so the page no longer shows them. The offline snapshot is one API answer, so offline the filters cover its newest 1,000 flags; the page says so.",
+          "A filter change is a server render instead of an instant re-filter, and the first visit to a view can wait for the API. The table keeps the API's order instead of sorting by column, because a sort would order one page. Counts by rule or by month are not in the API's answer, so the page no longer shows them. The offline copy covers the frozen window only, so during an outage a range after it has no answer; the page says so.",
         revisitWhen:
           "When the counts by rule or month are wanted back (they need facets in the API's answer), or when offset paging gets slow on a much larger flag table (then keyset paging on date, store and rule).",
       },

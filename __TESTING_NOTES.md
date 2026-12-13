@@ -65,8 +65,12 @@ the ids.
 **The contract test** (`tests/contract/api-portal-contract.test.ts`) answers
 the exceptions page's queries from the snapshot on the frozen window: the
 newest 1,000 of 1,289 flags (117 critical, 632 warning, 251 info in those
-1,000) across all nine rules and every store, in the API's order. It also
-checks the detection report describes the same dataset as the flags.
+1,000) across all nine rules and every store, in the API's order, and checks
+that `fixtures/anomalies.json` holds all 1,289 flags with the snapshot's rows
+as its newest. It also checks the detection report describes the same
+dataset as the flags. `exceptions-data-offline.test.ts` runs the offline and
+fallback page on the real fixtures with dates before 2024-06-08, where the
+snapshot alone holds no flags.
 `exceptions-data.test.ts` covers the offline query (filters, window counts,
 paging) with small inline inputs, and `exceptions-query.test.ts` the
 mapping from the URL to the API query.
@@ -75,6 +79,11 @@ mapping from the URL to the API query.
 `/api/*` routes built from `makeProxyRoute`: offline fixture, online
 success, online failure (fixture fallback, or the 503 body for health),
 timeout, 400 pass-through and request-id validation.
+`tests/api/proxy-outage.test.ts` covers an outage: the API's own 503 passed
+on with its `Retry-After`, a 503 for every range a fixture does not hold
+(after its last date, without an end date, before a trimmed fixture's first
+date), and the fixture with `served_from` and `data_through` for a range it
+holds.
 `tests/api/offline-pagination.test.ts` and `tests/lib/offline-query.test.ts`
 cover the offline answers of the three paginated routes: the API's envelope,
 `limit` capped at 200, `offset`, the date, store, department, severity and
@@ -82,7 +91,8 @@ rule filters, and the 422 and 400 responses.
 `tests/api/offline-row-window.test.ts` covers the two routes whose fixture is
 trimmed to the last 28 days: the window ends on the snapshot manifest's last
 date and has every day in it, `total` counts the trimmed rows, a range
-before the window is an empty 200, and `X-Fixture-Window` is set offline and
+that starts before the window, or has no start, is a 503 offline as on the
+fallback (`offline-coverage.test.ts`), and `X-Fixture-Window` is set offline and
 on the online fallback and absent on a live answer.
 `tests/lib/fixture-size.test.ts` fails when a file under `fixtures/` is over
 1 MB.
@@ -133,6 +143,13 @@ is not plain digits (`1abc`, `1e3`, `-1`) answers 404 without a lookup; `drilldo
 and data-through date, offline and after a fallback, and online carries the
 API's `served_from` in `data-served-from` without showing it; `about-anchor-links.test.ts` checks every link to
 a decision, lesson or operations item points at an anchor that exists.
+`copy-facts.test.ts` checks the copy (pages, about texts, READMEs) against
+facts kept once in `lib/about/platform-facts.ts`: no store count, the
+schedule times, the migration count, no sentence that calls the ETL's and
+the API's files the same, and no detection figure written into the copy.
+The about pages render detection figures from `lib/about/detection-figures.ts`,
+which reads the one report the portal holds and names its chain and window
+(`tests/lib/detection-figures.test.ts`).
 `drilldown-prerender.test.ts` checks the drilldowns are built for every store
 and department in the snapshots, and `tests/lib/warm-pages.test.ts` reads the warm list from the
 source the way the platform does.
@@ -160,10 +177,9 @@ branches there is the one likely to trip it.
 - Charts and most presentational components have no rendering tests;
   assertions on Recharts SVG are brittle, so the data they draw is
   asserted at the mapper instead.
-- `logger.test.ts` and `metrics.test.ts` each keep one structural test
-  (the logger's methods exist, the registry exports Prometheus text).
-  Observability is not a data hot path; the other tests in those files
-  assert behaviour.
+- `logger.test.ts` keeps one structural test (the logger's methods
+  exist). Observability is not a data hot path; the metrics are tested
+  through the `/api/metrics` route (`tests/api/metrics-route.test.ts`).
 - Next's caching itself (static pages, tag revalidation, the 5 minute
   fallback lifetime) is not covered by the suite; it was checked by hand
   against a production build and a stub API, as the README describes.

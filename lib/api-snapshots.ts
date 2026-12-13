@@ -22,8 +22,10 @@ import type {
   StoresSummaryPayload,
   SummaryBody,
 } from "@/lib/api-types";
+import type { PaginatedAnomalies } from "@/lib/types";
 
-/** Last business date the snapshots cover. */
+/** First and last business date the snapshots cover. */
+export const SNAPSHOT_DATA_START: string = manifest.data_window.start;
 export const SNAPSHOT_DATA_THROUGH: string = manifest.data_window.end;
 
 function body<T>(mod: { default: unknown }): SummaryBody<T> {
@@ -62,4 +64,14 @@ export async function loadDepartmentSnapshot(
 
 export async function loadExceptionsSnapshot(): Promise<SummaryBody<ExceptionsSummaryPayload>> {
   return body(await import("@/fixtures/api-snapshots/summary/exceptions.json"));
+}
+
+/**
+ * Every flag of the snapshots' window, as the API's /anomalies rows
+ * (fixtures/anomalies.json). The exceptions snapshot is one API answer
+ * and holds at most the API's page cap of the newest flags; this file
+ * holds all of them, so the offline copy can answer any date range.
+ */
+export async function loadAllFlags(): Promise<PaginatedAnomalies> {
+  return (await import("@/fixtures/anomalies.json")).default as PaginatedAnomalies;
 }

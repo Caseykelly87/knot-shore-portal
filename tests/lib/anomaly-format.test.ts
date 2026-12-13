@@ -32,31 +32,31 @@ function row(rule_id: string, actual: number, low: number, high: number, score =
 describe("describeAnomaly", () => {
   it("revenue_band: daily sales in whole dollars", () => {
     expect(describeAnomaly(row("revenue_band", 21_480.4, 19_200, 76_800))).toBe(
-      "Actual $21,480 (expected $19,200–$76,800)",
+      "Actual $21,480 (expected $19,200 to $76,800)",
     );
   });
 
   it("avg_ticket_band: basket size in dollars and cents", () => {
     expect(describeAnomaly(row("avg_ticket_band", 47.126, 30.4, 45.6))).toBe(
-      "Actual $47.13 (expected $30.40–$45.60)",
+      "Actual $47.13 (expected $30.40 to $45.60)",
     );
   });
 
   it("labor_pct_band: labor cost as a percent of sales", () => {
     expect(describeAnomaly(row("labor_pct_band", 0.18, 0.055, 0.155))).toBe(
-      "Actual 18.0% (expected 5.5%–15.5%)",
+      "Actual 18.0% (expected 5.5% to 15.5%)",
     );
   });
 
   it("transactions_band: a whole number of transactions", () => {
     expect(describeAnomaly(row("transactions_band", 2512, 945.3125, 2492.1875))).toBe(
-      "Actual 2,512 (expected 945–2,492)",
+      "Actual 2,512 (expected 945 to 2,492)",
     );
   });
 
   it("yoy_comp: a sales ratio against the same day last year", () => {
     expect(describeAnomaly(row("yoy_comp", 1.426564, 0.55, 1.4))).toBe(
-      "Actual 1.43x (expected 0.55x–1.40x)",
+      "Actual 1.43x (expected 0.55x to 1.40x)",
     );
   });
 
@@ -70,7 +70,7 @@ describe("describeAnomaly", () => {
     // The ETL emits one flag per store-day carrying the department
     // furthest outside its band; the flag does not say which department.
     expect(describeAnomaly(row("gross_margin_band", -0.1618, 0.15, 0.62))).toBe(
-      "Most extreme department margin -16.2% (expected 15.0%–62.0%)",
+      "Most extreme department margin -16.2% (expected 15.0% to 62.0%)",
     );
   });
 
@@ -88,7 +88,7 @@ describe("describeAnomaly", () => {
 
   it("an unknown rule renders plain numbers rather than guessing dollars", () => {
     expect(describeAnomaly(row("some_new_rule", 3.14159, 1, 2))).toBe(
-      "Actual 3.14 (expected 1–2)",
+      "Actual 3.14 (expected 1 to 2)",
     );
   });
 });

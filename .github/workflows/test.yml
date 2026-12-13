@@ -20,30 +20,33 @@ on:
       - "scripts/README.md"
       - ".github/PULL_REQUEST_TEMPLATE.md"
 
+# The jobs only read the repository.
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # The pnpm version comes from packageManager in package.json.
-      - uses: pnpm/action-setup@v3
+      - uses: pnpm/action-setup@a3252b78c470c02df07e9d59298aecedc3ccdd6d # v3.0.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
 
-      # Supply-chain hygiene signal. Reports advisories against the
-      # installed dependency tree. Scoped to high/critical with
-      # --audit-level=high and non-blocking for now (continue-on-error) so
-      # a transitive advisory doesn't wall the build on day one; the result
-      # is still visible as its own step.
-      - name: Dependency scan (pnpm audit)
-        continue-on-error: true
-        run: pnpm audit --audit-level=high
+      # Fails on a high or critical advisory in the production dependencies
+      # that audit-allowlist.json does not list with a reason, and on a
+      # listed one the audit no longer reports. pnpm audit itself exits
+      # non-zero on any finding, so its JSON goes to the check script, whose
+      # exit status is the step's (the default shell sets no pipefail).
+      - name: Dependency audit (production, high and critical)
+        run: pnpm audit --prod --json | pnpm -s tsx scripts/check-audit.ts
 
       - run: pnpm lint
 
@@ -67,12 +70,12 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # The pnpm version comes from packageManager in package.json.
-      - uses: pnpm/action-setup@v3
+      - uses: pnpm/action-setup@a3252b78c470c02df07e9d59298aecedc3ccdd6d # v3.0.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm

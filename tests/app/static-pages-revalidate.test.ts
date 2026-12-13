@@ -8,7 +8,6 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_
 import * as dashboardPage from "@/app/(dashboard)/page";
 import * as storesPage from "@/app/stores/page";
 import * as departmentsPage from "@/app/departments/page";
-import * as exceptionsPage from "@/app/exceptions/page";
 import * as detectionQualityPage from "@/app/about/detection-quality/page";
 
 /**
@@ -21,7 +20,6 @@ describe.each([
   ["/", dashboardPage],
   ["/stores", storesPage],
   ["/departments", departmentsPage],
-  ["/exceptions", exceptionsPage],
   ["/about/detection-quality", detectionQualityPage],
 ])("%s", (_path, mod) => {
   it("is re-rendered at least every hour", () => {

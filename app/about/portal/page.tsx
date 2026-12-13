@@ -108,7 +108,7 @@ export default function PortalPage() {
         <ul className="list-disc list-inside space-y-2 text-sm">
           <li>
             <strong>A store manager</strong> checks yesterday&apos;s exceptions for their
-            store: a focused view filtered to one store, sorted by severity, with the
+            store: a focused view filtered to one store, newest first, with the
             actual-vs-expected band visible on each flag.
           </li>
           <li>
@@ -201,8 +201,10 @@ export default function PortalPage() {
           a page should be rendered once a day, not on every visit. In online mode every API
           response a page is built from is cached by Next under one tag,{" "}
           <code className="bg-muted px-1 rounded">knot-shore-data</code>, and the dashboard,
-          indexes, exceptions and detection-quality pages are prerendered, as is the drilldown
-          of every store and department in the captured responses. They stay cached
+          indexes and detection-quality pages are prerendered, as is the drilldown of every
+          store and department in the captured responses. The exceptions page reads its view
+          from the URL, so it renders on each request from the cached answer for that view.
+          They stay cached
           until the daily job calls{" "}
           <code className="bg-muted px-1 rounded">POST /api/revalidate</code> with a shared
           secret; the next visit to each page then renders it again from the API. Repeat
@@ -286,9 +288,10 @@ export default function PortalPage() {
           summary for one page of 50 flags with the view&apos;s filters, and each view&apos;s
           answer is cached under the data tag. The API&apos;s severity counts and its lists of
           rules and stores cover the whole window, so the filter controls keep every option
-          while the rows narrow. Offline, the same query is answered from the API&apos;s
-          snapshot in the same shape; the snapshot is one answer, so it holds the newest flags
-          only, and the page says how many. See{" "}
+          while the rows narrow. Offline, and when the API fails, the same query is answered
+          in the same shape from the API&apos;s snapshot with every flag of its window put in
+          from the bundled flag file, so a dated filter counts every flag in its range. A range
+          outside the copy&apos;s dates is called unavailable, not zero. See{" "}
           <Link
             href="/about/decisions#server-side-filters-and-paging-for-exceptions"
             className="underline hover:text-foreground"
@@ -409,9 +412,15 @@ export default function PortalPage() {
           <code className="bg-muted px-1 rounded">/api/store-metrics</code> and{" "}
           <code className="bg-muted px-1 rounded">/api/department-metrics</code> hold only
           the last 28 days of the 2024 to 2025 window (2025-12-04 to 2025-12-31: 672 store-day
-          rows and 6,718 department rows). Their totals count those rows, and every answer
+          rows and 6,718 department rows). They answer only a range that starts inside that
+          window, offline as on the fallback; an earlier range gets a 503 with the
+          window&apos;s dates instead of an empty page. Their totals count the rows held, and
+          every answer
           from the fixture, offline or as the fallback, says so in an{" "}
-          <code className="bg-muted px-1 rounded">X-Fixture-Window</code> header. A script
+          <code className="bg-muted px-1 rounded">X-Fixture-Window</code> header. When the API
+          cannot be reached, a route answers from its fixture only a date range the fixture
+          holds every row of; for any other range it answers 503 with the fixture&apos;s last
+          date, so an outage never reads as zero rows. A script
           regenerates them from the API&apos;s canonical files.{" "}
           <code className="bg-muted px-1 rounded">app/api/revalidate/route.ts</code> is the
           one route that writes: it clears the data cache tag.

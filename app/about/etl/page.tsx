@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
+import { ETL_CANONICAL_CHAIN } from "@/lib/about/platform-facts";
+import { DETECTION, caughtText, falsePositiveText, missesText, scopeText } from "@/lib/about/detection-figures";
+import { formatCount } from "@/lib/formatters";
 
 export const metadata = {
   title: "ETL: Knot Shore Portal",
@@ -110,7 +113,7 @@ export default function EtlPage() {
           after every step passes, so a failed run leaves the existing files untouched.
         </p>
         <p>
-          The committed canonical is the sim&apos;s backfill of the reference chain (seed 42,
+          The committed canonical is the sim&apos;s backfill of the {ETL_CANONICAL_CHAIN} chain (seed 42,
           2024-01-01 to 2025-12-31): 5,848 store-days, 58,421 department rows and 476 anomaly
           flags.
           Net sales are $225,516,853.87 in 2024 and $231,189,103.51 in 2025. The department
@@ -182,8 +185,8 @@ export default function EtlPage() {
         </div>
         <p className="text-sm text-muted-foreground">
           Profile bands are listed suburban-family, urban-dense, value-market. These are the
-          bands derived from the 2024 to 2025 reference window, the ones its flags and the
-          detection evaluation use. Bands can be revised from a date on (
+          bands derived from the {ETL_CANONICAL_CHAIN} chain&apos;s 2024 to 2025 window, the ones
+          its flags and the ETL&apos;s own detection evaluation use. Bands can be revised from a date on (
           <a href="#threshold-revisions" className="underline hover:text-foreground">
             revisions
           </a>
@@ -210,7 +213,8 @@ export default function EtlPage() {
         <h2 className="text-2xl font-semibold tracking-tight">How the thresholds were set</h2>
         <p>
           One method for every band, in <code className={code}>scripts/derive_thresholds.py</code>:
-          take the 5,551 store-days the sim did not inject an anomaly into (for yoy_comp, the day
+          take the 5,551 store-days of the {ETL_CANONICAL_CHAIN} chain&apos;s 2024 to 2025 window
+          that the sim did not inject an anomaly into (for yoy_comp, the day
           364 days earlier must be clean too), compute the rule&apos;s statistic per store-day
           and per profile, take the 0.1st and 99.9th percentiles (the 99.8th percentile of |z|
           for the z-score rule), and set the smallest band of the rule&apos;s own shape that
@@ -255,7 +259,8 @@ export default function EtlPage() {
           which put center-store margin just under the regular floor, so almost every clean
           store-day got a margin flag; food-at-home CPI and average hourly earnings pushed
           baskets and labor share above their bands. The new bands use the same clean-day 0.1%
-          tail method on 2026-01-01 to 2026-11-30 of the seed-42 output. Over those months the
+          tail method on 2026-01-01 to 2026-11-30 of the {ETL_CANONICAL_CHAIN} chain&apos;s
+          seed-42 output. Over those months the
           clean-day margin flags fall from 1,914 to 0, ticket from 109 to 5 and labor from 30 to
           6, and the scored rules still find every injected anomaly. Eleven months is a short
           window: on the holdout seed the ticket band fires on 0.75% of clean store-days, above
@@ -268,16 +273,16 @@ export default function EtlPage() {
         <h2 className="text-2xl font-semibold tracking-tight">What the evaluation measures</h2>
         <p>
           <code className={code}>scripts/evaluate_detection.py</code> compares the flags with the
-          sim&apos;s <code className={code}>anomaly_log.csv</code> by store-day (297 injected
-          store-days). Only the three department rules have an injected counterpart, so only
-          they are scored: together they flag 295 of the 297 and none of the 5,551 clean
-          store-days. The two misses are injected negative margins on promoted rows that sit
-          inside the promotion band, where they look like loss leaders.
+          sim&apos;s <code className={code}>anomaly_log.csv</code> by store-day. Only the three
+          department rules have an injected counterpart, so only they are scored. In the report
+          this portal shows, for {scopeText()}, they catch {caughtText(DETECTION.training)} and
+          flag {falsePositiveText(DETECTION.training)}; {missesText()}.
         </p>
         <p>
           The six value rules have nothing injected to find. Their flags are counted as
-          unlabelled outliers, split by whether the store-day happened to be injected; 61 clean
-          store-days are flagged only by them. Because the thresholds were derived from this
+          unlabelled outliers, split by whether the store-day happened to be injected; in the
+          same report {formatCount(DETECTION.unlabelledClean)} clean store-days are flagged only
+          by them. Because the thresholds were derived from this
           same labelled data, the report carries{" "}
           <code className={code}>scope.thresholds_derived_from_this_data</code> and a{" "}
           <code className={code}>scope.limits</code> sentence: the scored figures are a
@@ -294,10 +299,12 @@ export default function EtlPage() {
           scored unchanged on seed 43 (<code className={code}>--training-seed</code>,{" "}
           <code className={code}>--holdout-sim-output-root</code> and{" "}
           <code className={code}>--holdout-seed</code>), and the report carries the result in a{" "}
-          <code className={code}>holdout</code> block: the three scored rules catch 313 of 313
-          injected store-days and flag none of 5,535 clean store-days. The thresholds come from
-          seed 42&apos;s clean days, so that shows they were not fitted to seed 43&apos;s injected
-          rows or clean days. It does not test other anomaly types, rates or size ranges, because the simulator draws
+          <code className={code}>holdout</code> block.
+          {DETECTION.holdout
+            ? ` For ${scopeText()} at seed ${DETECTION.holdout.seed}, the three scored rules catch ${caughtText(DETECTION.holdout)} and flag ${falsePositiveText(DETECTION.holdout)}.`
+            : ""}{" "}
+          The thresholds come from seed 42&apos;s clean days, so that shows they were not fitted
+          to seed 43&apos;s injected rows or clean days. It does not test other anomaly types, rates or size ranges, because the simulator draws
           those from the same configuration for every seed.
         </p>
       </section>

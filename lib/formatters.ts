@@ -39,6 +39,14 @@ export function formatPercent(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
+/** The mark shown for a value the API reports as unknown (null). Never 0. */
+export const BLANK_MARK = "n/a";
+
+/** A percentage, or the blank mark for a value the API could not compute. */
+export function formatPercentOrBlank(value: number | null): string {
+  return value === null ? BLANK_MARK : formatPercent(value);
+}
+
 const MONTH_ABBREVIATIONS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",

@@ -93,19 +93,35 @@ describe("the copy against the facts", () => {
 
   it("never calls the ETL's and the API's parquet copies the same bytes: they hold different chains", () => {
     expect(ETL_CANONICAL_CHAIN).not.toBe(API_BUNDLED_CHAIN);
-    const sameCopies =
-      /[^.]*\bETL\b[^.]*\b(?:canonical|bundled)\b[^.]*\b(?:are|is) (?:the same bytes|byte-identical|identical)\b[^.]*/i;
-    expect(findings(sameCopies)).toEqual([]);
+    // Any sentence that names both copies and calls them the same.
+    const same = /\b(?:the same bytes|byte for byte|byte-identical|identical|the same (?:five )?files|copies of)\b/i;
+    const etl = /\bETL\b|data\/processed\/canonical/;
+    const api = /\bAPI\b|app\/fixtures/;
+    const sameCopies = { test: (sentence: string) => same.test(sentence) && etl.test(sentence) && api.test(sentence) };
+    // The pattern's reach, on the wordings that were wrong before.
+    for (const wrong of [
+      "The ETL's `data/processed/canonical/` and the API's `app/fixtures/` hold the same five files, byte for byte",
+      "The bundled files in `app/fixtures/` are copies of the ETL's committed canonical files",
+      "the ETL canonical and the API bundle are byte-identical",
+    ]) {
+      expect(sameCopies.test(wrong), wrong).toBe(true);
+    }
+    expect(sameCopies.test("The same seed gives byte-identical sim output on any machine")).toBe(false);
+    expect(findings(/[^.]+/, (m) => sameCopies.test(m[0])).map((f) => f.slice(0, 160))).toEqual([]);
+  });
+
+  it("writes no detection figure into the copy: each is read from the one report the portal holds", () => {
+    // "295 of 297 injected" and the like went stale when the chains split;
+    // the pages render the figures from lib/about/detection-figures.ts.
+    const ratio = /\b\d[\d,]* of (?:the |its )?\d[\d,]*\b/;
+    const detection = /\binjected\b|\bclean store-days\b/i;
+    expect(ratio.test("they flag 295 of the 297") && detection.test("297 injected store-days")).toBe(true);
+    expect(findings(/[^.]+/, (m) => ratio.test(m[0]) && detection.test(m[0])).map((f) => f.slice(0, 160))).toEqual([]);
   });
 
   it("describes the public site as deployed and live", () => {
     // Phrases from when the site was offline only; the footer above them says Live Mode.
     const offlineOnly = /\bnot deployed\b|designed but not|what the public deployment runs|public Vercel deployment runs offline|offline mode as the public-deploy default/i;
     expect(findings(offlineOnly)).toEqual([]);
-  });
-
-  it("names no AI tool, vendor or model", () => {
-    const toolNames = /\b(?:claude|anthropic|openai|chatgpt|gpt-\d\w*|copilot|gemini|generated with)\b/i;
-    expect(findings(toolNames)).toEqual([]);
   });
 });

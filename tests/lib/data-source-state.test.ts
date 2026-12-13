@@ -41,10 +41,19 @@ describe("freshnessFromApi stale flag", () => {
     expect(freshnessFromApi(block({ stale: true }), "2026-12-01").stale).toBe(true);
   });
 
-  it("never marks the API's frozen fixtures as stale", () => {
+  it("does not mark the API's frozen files stale by their age: a demo API has no database", () => {
     expect(
-      freshnessFromApi(block({ source: "fixture", data_through: "2025-12-31" }), "2026-12-02").stale,
+      freshnessFromApi(block({ source: "fixture", data_through: "2025-12-31", stale: false }), "2026-12-02").stale,
     ).toBe(false);
+  });
+
+  it("marks the API's files stale when the API says its configured database is not serving", () => {
+    expect(
+      freshnessFromApi(
+        block({ source: "fixture", reason: "unreachable", data_through: "2025-12-31", stale: true }),
+        "2026-12-02",
+      ).stale,
+    ).toBe(true);
   });
 });
 

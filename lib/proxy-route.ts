@@ -4,17 +4,19 @@
  * Each /api/* route does the same work: read x-request-id (or mint one),
  * read API_MODE, log route_started, branch on mode, serve the fixture
  * in offline mode (the paginated routes apply the request's limit,
- * offset and filters to it) or proxy the upstream in online mode (falling back
- * to that same offline answer and setting X-Data-Source: fallback when the
- * upstream is unreachable), set x-request-id on the response, increment the two
- * prom-client metrics, and log route_completed.
+ * offset and filters to it) or proxy the upstream in online mode (status,
+ * body and a 503's Retry-After passed on; when the upstream is unreachable,
+ * that same offline answer with X-Data-Source: fallback if the fixture holds
+ * every row asked for, else a 503 naming the fixture's last date), set
+ * x-request-id on the response, increment the two prom-client metrics, and
+ * log route_completed.
  *
  * makeProxyRoute returns a GET handler that does exactly that. Each
  * route file becomes a single call to this factory with its path,
  * upstream path, and fixture loader.
  *
  * The /api/health route doesn't degrade to the bundled fixture when
- * the upstream is unreachable — health is operational signal, not data
+ * the upstream is unreachable; health is operational signal, not data
  * that should be silently substituted. Routes that need the alternative
  * pass `onUpstreamFailure` to override the default fallback body and
  * status; the X-Data-Source: fallback header is suppressed in that case
@@ -24,6 +26,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getApiMode, getUpstreamBaseUrl, getUpstreamTimeoutMs } from "@/lib/api-mode";
 import { getRequestLogger } from "@/lib/logger";
+import {
+  OUTAGE_RETRY_AFTER_SECONDS,
+  coversRequest,
+  offlineUnavailableBody,
+  unavailableBody,
+  type FixtureCoverage,
+} from "@/lib/fallback-coverage";
 import {
   portalRequestsTotal,
   portalRequestDurationSeconds,
@@ -47,6 +56,13 @@ export interface ProxyRouteConfig<T> {
   // (offline mode and the online fallback), never on an upstream answer.
   // Used by the routes whose fixture covers only part of the data window.
   fixtureHeaders?: () => Record<string, string>;
+  // The dates the fixture holds. When set, an object answer from the
+  // fixture carries served_from "fixture" and data_through, and the
+  // online fallback answers only a request the fixture holds every row
+  // of; any other request gets a 503 naming the fixture's last date
+  // (lib/fallback-coverage.ts). Unset: the fixture is not dated (a fixed
+  // report) and is always a valid fallback.
+  coverage?: () => FixtureCoverage;
 }
 
 // Canonical UUID format (8-4-4-4-12 lowercase hex). Incoming
@@ -75,6 +91,7 @@ export function makeProxyRoute<T>(
     transformUpstream,
     offlineResponse,
     fixtureHeaders,
+    coverage,
   } = config;
 
   const setFixtureHeaders = (response: NextResponse) => {
@@ -82,6 +99,17 @@ export function makeProxyRoute<T>(
     for (const [name, value] of Object.entries(fixtureHeaders())) {
       response.headers.set(name, value);
     }
+  };
+
+  const fixtureAnswer = (params: URLSearchParams): NextResponse => {
+    const answer = offlineResponse ? offlineResponse(params) : { status: 200, body: loadFixture() };
+    let body = answer.body;
+    if (coverage && answer.status === 200 && body && typeof body === "object" && !Array.isArray(body)) {
+      body = { ...body, served_from: "fixture", data_through: coverage().end };
+    }
+    const response = NextResponse.json(body, { status: answer.status });
+    setFixtureHeaders(response);
+    return response;
   };
 
   return async function GET(req: NextRequest): Promise<NextResponse> {
@@ -94,13 +122,18 @@ export function makeProxyRoute<T>(
 
     let response: NextResponse;
     if (mode === "offline") {
-      if (offlineResponse) {
-        const answer = offlineResponse(req.nextUrl.searchParams);
-        response = NextResponse.json(answer.body, { status: answer.status });
+      const params = req.nextUrl.searchParams;
+      if (
+        coverage &&
+        !coversRequest(coverage(), params, "offline") &&
+        (!offlineResponse || offlineResponse(params).status === 200)
+      ) {
+        // The copy lacks some of the rows asked for: unknown, not zero.
+        response = NextResponse.json(offlineUnavailableBody(coverage()), { status: 503 });
+        setFixtureHeaders(response);
       } else {
-        response = NextResponse.json(loadFixture());
+        response = fixtureAnswer(params);
       }
-      setFixtureHeaders(response);
     } else {
       const upstream = `${getUpstreamBaseUrl()}${upstreamPath}${req.nextUrl.search}`;
       try {
@@ -114,9 +147,19 @@ export function makeProxyRoute<T>(
           signal: AbortSignal.timeout(getUpstreamTimeoutMs()),
           headers: { "x-request-id": requestId },
         });
-        const data: unknown = await res.json();
+        let data: unknown;
+        try {
+          data = await res.json();
+        } catch (parseError) {
+          // An error status with a body that is not JSON (a proxy's or the
+          // platform's own page) is still the API's answer: keep the status.
+          if (res.ok) throw parseError;
+          data = { detail: `The API answered ${res.status}.` };
+        }
         const body = transformUpstream ? transformUpstream(data) : data;
         response = NextResponse.json(body, { status: res.status });
+        const retryAfter = res.headers.get("retry-after");
+        if (res.status === 503 && retryAfter !== null) response.headers.set("Retry-After", retryAfter);
       } catch (err) {
         log.error(
           {
@@ -131,17 +174,23 @@ export function makeProxyRoute<T>(
           response = NextResponse.json(onUpstreamFailure.body, {
             status: onUpstreamFailure.status,
           });
+        } else if (
+          coverage &&
+          !coversRequest(coverage(), req.nextUrl.searchParams) &&
+          // A malformed query is still the caller's error (422 or 400), as at the API.
+          (!offlineResponse || offlineResponse(req.nextUrl.searchParams).status === 200)
+        ) {
+          // The copy does not hold every row asked for: its rows would read
+          // as zeros, so the answer is that nothing is known now.
+          response = NextResponse.json(unavailableBody(coverage()), {
+            status: 503,
+            headers: { "Retry-After": String(OUTAGE_RETRY_AFTER_SECONDS) },
+          });
         } else {
           // Answer the request as offline mode would, so a caller that
           // asked for one page of one store does not get the whole fixture.
-          if (offlineResponse) {
-            const answer = offlineResponse(req.nextUrl.searchParams);
-            response = NextResponse.json(answer.body, { status: answer.status });
-          } else {
-            response = NextResponse.json(loadFixture());
-          }
+          response = fixtureAnswer(req.nextUrl.searchParams);
           response.headers.set("X-Data-Source", "fallback");
-          setFixtureHeaders(response);
         }
       }
     }

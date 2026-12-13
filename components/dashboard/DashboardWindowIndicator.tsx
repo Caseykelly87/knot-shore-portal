@@ -25,9 +25,9 @@ function formatRange(period: DashboardPeriod): string {
   const start = parseIso(period.start);
   const end = parseIso(period.end);
   if (start.year === end.year) {
-    return `${MONTHS[start.month - 1]}–${MONTHS[end.month - 1]} ${end.year}`;
+    return `${MONTHS[start.month - 1]} to ${MONTHS[end.month - 1]} ${end.year}`;
   }
-  return `${MONTHS[start.month - 1]} ${start.year} – ${MONTHS[end.month - 1]} ${end.year}`;
+  return `${MONTHS[start.month - 1]} ${start.year} to ${MONTHS[end.month - 1]} ${end.year}`;
 }
 
 export function DashboardWindowIndicator({

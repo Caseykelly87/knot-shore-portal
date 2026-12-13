@@ -18,11 +18,11 @@ afterEach(() => {
 });
 
 describe("detection-quality evaluation window", () => {
-  it("says the evaluation covers the fixed reference window and is not refreshed daily", async () => {
+  it("says the evaluation covers the bundled chain over its fixed window and is not refreshed daily", async () => {
     pageData.mockResolvedValue({ report: loadDetectionQualityFixture(), freshness: freshness("2025-12-31", "portal-fixture") });
     render(await DetectionQualityPage());
     const el = screen.getByTestId("evaluation-window");
-    expect(el).toHaveTextContent("fixed reference window, Jan 1, 2024 to Dec 31, 2025");
+    expect(el).toHaveTextContent("the knot-shore chain over its fixed window, Jan 1, 2024 to Dec 31, 2025");
     expect(el).toHaveTextContent(/not refreshed by the daily pipeline/i);
     expect(el).not.toHaveTextContent(/run through/i);
   });
@@ -31,7 +31,7 @@ describe("detection-quality evaluation window", () => {
     pageData.mockResolvedValue({ report: loadDetectionQualityFixture(), freshness: freshness("2026-12-01") });
     render(await DetectionQualityPage());
     const el = screen.getByTestId("evaluation-window");
-    expect(el).toHaveTextContent("fixed reference window, Jan 1, 2024 to Dec 31, 2025");
+    expect(el).toHaveTextContent("the knot-shore chain over its fixed window, Jan 1, 2024 to Dec 31, 2025");
     expect(el).toHaveTextContent(/sales and flags on the other pages run through Dec 1, 2026/i);
   });
 

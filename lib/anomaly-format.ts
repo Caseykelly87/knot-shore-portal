@@ -75,8 +75,8 @@ export function describeAnomaly(flag: AnomalyValues): string {
   if (flag.rule_id === "gross_margin_band") {
     // One flag per store-day, carrying the department furthest outside
     // its band. The flag has no department id, so it cannot be named.
-    return `Most extreme department margin ${actual} (expected ${low}–${high})`;
+    return `Most extreme department margin ${actual} (expected ${low} to ${high})`;
   }
 
-  return `Actual ${actual} (expected ${low}–${high})`;
+  return `Actual ${actual} (expected ${low} to ${high})`;
 }

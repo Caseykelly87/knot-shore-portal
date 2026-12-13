@@ -3,6 +3,8 @@ import { fetchDetectionQualityPage } from "@/lib/detection-quality-data";
 import { countWord, formatCount, formatIsoDate, formatPercent } from "@/lib/formatters";
 import type { PageFreshness } from "@/lib/data-source-state";
 import { ruleLabel } from "@/lib/rule-catalog";
+import { DataFreshness } from "@/components/DataFreshness";
+import { API_BUNDLED_CHAIN } from "@/lib/about/platform-facts";
 import type {
   DetectionQuality,
   DetectionQualityScoredRule,
@@ -59,6 +61,7 @@ export default async function DetectionQualityPage() {
           log of injected anomalies, how those rules do, and what the
           other rules flag when there is nothing injected for them to find.
         </p>
+        <DataFreshness freshness={freshness} />
       </header>
 
       <EvaluationWindow window={data.scope.window ?? null} freshness={freshness} />
@@ -102,7 +105,10 @@ export default async function DetectionQualityPage() {
           The sim injects no store-day value anomalies, so the {unscored.length} value rules
           below have no true positives to find and get no recall or precision. Their flags are
           unlabelled outliers: store-days in the tails of the ordinary distribution, counted by
-          whether the store-day happened to carry an injected anomaly of some other kind.
+          whether the store-day happened to carry an injected anomaly of some other kind. Such
+          an anomaly can move these values: a dropped department is taken out of the store
+          total, which lowers the day&apos;s sales and raises its labor share, so many labor
+          flags fall on injected store-days.
         </p>
         <UnscoredRulesTable entries={unscored} />
         <p className="text-sm text-muted-foreground" data-testid="unlabelled-summary">
@@ -523,7 +529,7 @@ function SummaryRow({
 }
 
 /**
- * The report evaluates the frozen reference window and the daily
+ * The report evaluates the bundled chain's frozen window and the daily
  * pipeline does not refresh it, while the other pages grow with the
  * data. Say so, with the dates.
  */
@@ -535,8 +541,8 @@ function EvaluationWindow({
   freshness: PageFreshness;
 }) {
   const span = window
-    ? `the fixed reference window, ${formatIsoDate(window.start)} to ${formatIsoDate(window.end)}`
-    : "the fixed reference window";
+    ? `the ${API_BUNDLED_CHAIN} chain over its fixed window, ${formatIsoDate(window.start)} to ${formatIsoDate(window.end)}`
+    : `the ${API_BUNDLED_CHAIN} chain over its fixed window`;
   const runsPast =
     window !== null && freshness.dataThrough !== null && freshness.dataThrough > window.end;
   return (

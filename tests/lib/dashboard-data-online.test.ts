@@ -60,8 +60,8 @@ describe("fetchDashboardData in online mode", () => {
     // A zero baseline has no meaningful proportional change.
     expect(data.kpiDeltas.activeExceptions.yoyDelta).toBeNull();
     expect(data.kpiDeltas.avgLaborCostPct.popDelta).toBeCloseTo(-0.5);
-    // No labor values in the YoY period: same as offline, a zero baseline.
-    expect(data.kpiDeltas.avgLaborCostPct.yoy).toBe(0);
+    // No labor values in the YoY period: unknown, so no change against it.
+    expect(data.kpiDeltas.avgLaborCostPct.yoy).toBeNull();
     expect(data.kpiDeltas.avgLaborCostPct.yoyDelta).toBeNull();
   });
 

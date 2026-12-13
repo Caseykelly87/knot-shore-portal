@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency, formatCount, formatPercent } from "@/lib/formatters";
+import { formatCurrency, formatCount, formatPercentOrBlank } from "@/lib/formatters";
 import type { DepartmentsIndexEntry } from "@/lib/departments-index-data";
 
 interface DepartmentSummaryCardProps {
@@ -46,7 +46,7 @@ export function DepartmentSummaryCard({ entry, totalStores }: DepartmentSummaryC
             <div>
               <p className="text-xs text-muted-foreground">Gross Margin</p>
               <p className="font-medium tabular-nums text-brand-deep-navy">
-                {formatPercent(entry.avgGrossMarginPct)}
+                {formatPercentOrBlank(entry.avgGrossMarginPct)}
               </p>
             </div>
           </div>

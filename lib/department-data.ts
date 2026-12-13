@@ -57,7 +57,7 @@ export interface DepartmentView {
   totalSales: number;
   totalTransactions: number;
   totalUnitsSold: number;
-  avgGrossMarginPct: number;
+  avgGrossMarginPct: number | null;
   storeCoverage: number;
   /** Stores in the chain, from dim_stores. */
   totalStores: number;
@@ -101,7 +101,8 @@ export function shapeDepartmentSummary(summary: SummaryBody<DepartmentSummaryPay
   };
   const deltaFor = (key: keyof DepartmentPeriodAggregate): DepartmentKpiDelta => {
     if (!periods) return { pop: null, yoy: null };
-    const recent = metric(periods.recent, key) ?? 0;
+    const recent = metric(periods.recent, key);
+    if (recent === null) return { pop: null, yoy: null };
     return {
       pop: computeDelta(recent, metric(periods.pop, key)),
       yoy: computeDelta(recent, metric(periods.yoy, key)),
@@ -113,8 +114,8 @@ export function shapeDepartmentSummary(summary: SummaryBody<DepartmentSummaryPay
     totalSales: t.net_sales,
     totalTransactions: t.transactions,
     totalUnitsSold: t.units_sold,
-    // A department without sales has a null margin; the page shows 0.
-    avgGrossMarginPct: t.gross_margin_pct ?? 0,
+    // A department without sales has a null margin: unknown, not 0.
+    avgGrossMarginPct: t.gross_margin_pct,
     storeCoverage: t.store_count,
     totalStores: t.total_stores,
     avgDailySales: t.avg_daily_sales,
