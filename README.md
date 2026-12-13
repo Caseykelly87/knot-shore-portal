@@ -138,9 +138,9 @@ done
 
 The route reads `/freshness` first because Next 14.2 discards a page as soon as its tag is revalidated: there is no older copy left to serve if the next render fails, so revalidating into an outage would swap good pages for fallback ones.
 
-**Time bound.** One page load may wait on the API for at most 7 seconds in total, across all its requests, and each request for at most `API_PAGE_TIMEOUT_MS` (5 seconds by default, capped at 7). A page against an API that does not answer is rendered from the fixtures in about 5 seconds, so a render stays under 8 seconds.
+**Time bound.** One page load may wait on the API for at most 20 seconds in total, across all its requests, and each request for at most `API_PAGE_TIMEOUT_MS` (15 seconds by default, capped at 20). That is long enough for the API on Cloud Run and its Neon database to start from zero: the render that sends the first request after an idle spell is the one that wakes them, and it waits for the answer instead of building the page from the fixtures. A page against an API that does not answer is rendered from the fixtures after 15 to 20 seconds. The data pages set `maxDuration` to 30 seconds so that render can finish.
 
-**Busy database.** The API answers 503 with `Retry-After` when its database is reachable but busy. The loader waits as asked and tries once more if that still fits the 7-second budget. A refusal is never cached.
+**Busy database.** The API answers 503 with `Retry-After` when its database is reachable but busy. The loader waits as asked and tries once more if that still fits the 20-second budget. A refusal is never cached.
 
 **Failure behaviour.** If the API cannot be reached, answers with an error (including a second 503) or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is not kept: it is rendered again from the API within the hour (the hourly ceiling; usually after 5 minutes, which Next applies to every page except `/` on `next start`, where 14.2.35 records the time under `/index` and reads it under `/`), and at the next revalidation. The job's warming check makes such a page visible right away. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it.
 
@@ -314,7 +314,7 @@ Every setting is listed in [.env.example](.env.example).
 |---|---|---|
 | `API_MODE` | `offline` | `offline` serves the bundled fixtures; `online` reads the API. Also a Docker build argument, see Deployment. |
 | `API_BASE_URL` | `http://localhost:8000` | Upstream API, online mode only. |
-| `API_PAGE_TIMEOUT_MS` | `5000` | How long one page-loader request to the API may take; capped at the 7-second page budget. |
+| `API_PAGE_TIMEOUT_MS` | `15000` | How long one page-loader request to the API may take; capped at the 20-second page budget. |
 | `API_TIMEOUT_MS` | `10000` | How long a call through an `/api/*` proxy route may take before the fixture fallback is served. |
 | `REVALIDATE_SECRET` | unset | Bearer token for `POST /api/revalidate`; the route answers 503 while it is unset. |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`. |

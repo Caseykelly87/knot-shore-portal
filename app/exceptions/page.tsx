@@ -12,6 +12,11 @@ import { DataFreshness } from "@/components/DataFreshness";
 // pipeline run.
 export const revalidate = 3600;
 
+// A render that wakes the API may wait up to PAGE_UPSTREAM_BUDGET_MS
+// (lib/api-mode.ts) for it. Next needs a literal here, so the 30 seconds
+// is checked against the budget in tests/app/data-pages-max-duration.test.ts.
+export const maxDuration = 30;
+
 interface ExceptionsPageProps {
   searchParams?: Record<string, string | string[] | undefined>;
 }

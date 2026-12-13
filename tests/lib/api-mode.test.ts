@@ -31,3 +31,27 @@ describe("getApiMode", () => {
     expect(getApiMode()).toBe("offline");
   });
 });
+
+describe("getPageRequestTimeoutMs", () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it("defaults to 15 seconds, enough for the API and its database to start from zero", async () => {
+    delete process.env.API_PAGE_TIMEOUT_MS;
+    const { getPageRequestTimeoutMs } = await import("@/lib/api-mode");
+    expect(getPageRequestTimeoutMs()).toBe(15_000);
+  });
+
+  it("takes API_PAGE_TIMEOUT_MS and caps it at the page budget", async () => {
+    const { getPageRequestTimeoutMs, PAGE_UPSTREAM_BUDGET_MS } = await import("@/lib/api-mode");
+    process.env.API_PAGE_TIMEOUT_MS = "3000";
+    expect(getPageRequestTimeoutMs()).toBe(3000);
+    process.env.API_PAGE_TIMEOUT_MS = "600000";
+    expect(getPageRequestTimeoutMs()).toBe(PAGE_UPSTREAM_BUDGET_MS);
+    process.env.API_PAGE_TIMEOUT_MS = "-1";
+    expect(getPageRequestTimeoutMs()).toBe(15_000);
+  });
+});

@@ -220,8 +220,9 @@ export default function PortalPage() {
           API returns.
         </p>
         <p>
-          So the loaders never throw for an API failure. Each page load has a 7 second budget
-          for the API across all its requests, and each request a 5 second timeout. If the API
+          So the loaders never throw for an API failure. Each page load has a 20 second budget
+          for the API across all its requests, and each request a 15 second timeout, long
+          enough for the API and its database to start from zero after an idle spell. If the API
           fails or runs out of time, the page is built from the captured responses, says so, and
           is not kept: it is rendered from the API again within the hour, and at the next
           revalidation. What is cached is the validated result of each request, never the raw
