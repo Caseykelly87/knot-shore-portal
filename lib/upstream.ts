@@ -77,8 +77,15 @@ class BusyUpstreamError extends UpstreamError {
   }
 }
 
+/**
+ * Retry-After in milliseconds, or null when the header is absent, empty or
+ * not a number of seconds. Number() reads a missing or empty header as 0,
+ * which would retry at once, so the header is checked first.
+ */
 function retryAfterMs(res: Response): number | null {
-  const seconds = Number(res.headers.get("retry-after"));
+  const raw = res.headers.get("retry-after");
+  if (raw === null || raw.trim() === "") return null;
+  const seconds = Number(raw);
   return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : null;
 }
 

@@ -26,6 +26,9 @@ All notable changes to this project are recorded here. The format follows
   `/exceptions` as rendered per request, and name both chains. The API
   request diagram draws its client box again.
 - Recent Exceptions on a store lists the newest flags first.
+- A 503 from the API with no `Retry-After`, or an empty one, is no longer
+  retried at once: `Number()` read the missing header as 0 seconds. Only a 503
+  that asks for a wait in seconds is retried.
 
 ### Changed
 
