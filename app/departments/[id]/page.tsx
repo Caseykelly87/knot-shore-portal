@@ -20,6 +20,11 @@ import { DEPARTMENT_IDS } from "@/lib/generated/chain-ids";
 // call), so the stale badge follows the date between pipeline runs.
 export const revalidate = 3600;
 
+// A render that wakes the API may wait up to PAGE_UPSTREAM_BUDGET_MS
+// (lib/api-mode.ts) for it. Next needs a literal here, so the 30 seconds
+// is checked against the budget in tests/app/data-pages-max-duration.test.ts.
+export const maxDuration = 30;
+
 // Any other id is rendered on its first request (Next's default, stated
 // as on the store page); an id the API does not know is a 404.
 export const dynamicParams = true;

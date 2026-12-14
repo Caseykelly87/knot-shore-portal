@@ -19,6 +19,11 @@ import { STORE_IDS } from "@/lib/generated/chain-ids";
 // the stale badge follows the date between pipeline runs.
 export const revalidate = 3600;
 
+// A render that wakes the API may wait up to PAGE_UPSTREAM_BUDGET_MS
+// (lib/api-mode.ts) for it. Next needs a literal here, so the 30 seconds
+// is checked against the budget in tests/app/data-pages-max-duration.test.ts.
+export const maxDuration = 30;
+
 // Any other id is rendered on its first request and cached under the
 // data tag like the built ones, so a store that opens after the build
 // appears without a rebuild. An id the API does not list (unknown, or a

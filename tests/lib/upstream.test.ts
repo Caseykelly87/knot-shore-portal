@@ -26,7 +26,7 @@ import {
   fetchUpstreamJson,
 } from "@/lib/upstream";
 import { NotFoundError } from "@/lib/errors";
-import { FALLBACK_RETRY_SECONDS } from "@/lib/api-mode";
+import { FALLBACK_RETRY_SECONDS, PAGE_UPSTREAM_BUDGET_MS } from "@/lib/api-mode";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
@@ -177,8 +177,8 @@ describe("fetchUpstreamJson", () => {
     vi.stubGlobal("fetch", hangingFetch());
 
     const pending = fetchUpstreamJson("/x", createUpstreamBudget());
-    const outcome = expect(pending).rejects.toThrow("within 7000 ms");
-    await vi.advanceTimersByTimeAsync(7000);
+    const outcome = expect(pending).rejects.toThrow(`within ${PAGE_UPSTREAM_BUDGET_MS} ms`);
+    await vi.advanceTimersByTimeAsync(PAGE_UPSTREAM_BUDGET_MS);
     await outcome;
   });
 

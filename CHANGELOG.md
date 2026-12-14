@@ -7,6 +7,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- A page render that wakes the API after an idle spell waits for it. Each
+  request may take 15 seconds (was 5) and a page 20 seconds in total (was 7),
+  and the data pages set `maxDuration` to 30 seconds. The shorter wait gave up
+  while Cloud Run and the Neon database were still starting, built the page
+  from the fixtures, and each retry five minutes later met an API that had gone
+  idle again.
 - Offline and on fallback, `/exceptions` answers from every flag of the
   frozen window (`fixtures/anomalies.json`), so a date filter before June 2024
   counts its flags instead of showing none. A range outside the copy is shown
