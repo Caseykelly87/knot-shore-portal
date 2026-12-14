@@ -43,6 +43,8 @@ All notable changes to this project are recorded here. The format follows
   read-only token and actions pinned to commits. The image optimizer is off.
 - Types regenerated from the API's OpenAPI document with the source fields
   and the 503 body.
+- Types regenerated from the API's current OpenAPI document: `/health` may
+  answer with `reason` "busy" and `served_from` null, with `Retry-After`.
 
 - `/exceptions` is filtered and paged by the API. The filters (severity,
   rule, store, dates) and the page number are in the URL; the server asks

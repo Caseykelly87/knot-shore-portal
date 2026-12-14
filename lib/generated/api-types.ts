@@ -156,7 +156,11 @@ export interface paths {
          *     latest pipeline run, whether the data is stale, and for each data set
          *     its source, whether it can be read and the latest date it covers. If
          *     a data set cannot be read, the grocery status is "unavailable" and the
-         *     response is 503. In database mode, marts lists each dbt mart the
+         *     response is 503. A busy database (no free connection in time, a
+         *     cancelled statement, a server starting up or full) gives the same
+         *     body shape with reason "busy", served_from and marts null, the macro
+         *     half "unavailable" without a second query, and Retry-After.
+         *     In database mode, marts lists each dbt mart the
          *     summaries read (readable, current: it covers the latest load, and its
          *     last date) and served_from says what the summaries come from: "mart"
          *     when every mart is current, "landing" when at least one summary falls
@@ -1086,8 +1090,11 @@ export interface components {
              * @description Whether data_through has reached target_data_through. Null when the files are served.
              */
             on_target: boolean | null;
-            /** Reason */
-            reason: ("not_configured" | "unreachable" | "error" | "empty") | null;
+            /**
+             * Reason
+             * @description Why the database is not serving, or null when it is or none is configured. 'busy': the database is there but did not answer in time; the response is 503 with Retry-After and nothing was read.
+             */
+            reason: ("not_configured" | "unreachable" | "error" | "empty" | "busy") | null;
             /**
              * Recent Runs
              * @description The last seven rows of ops.pipeline_runs, newest first; empty when the files are served or the run log cannot be read.
@@ -1095,10 +1102,9 @@ export interface components {
             recent_runs: components["schemas"]["RecentRun"][];
             /**
              * Served From
-             * @description What answered: 'mart' (the ETL's serving mart, the normal case in database mode), 'landing' (the same figures computed from the landing tables, because the mart is missing, unreadable or behind the latest load) or 'fixture' (the bundled files).
-             * @enum {string}
+             * @description What the summaries are served from: 'mart' (every mart current), 'landing' (at least one summary falls back to the landing tables) or 'fixture' (the bundled files). Null while the database is busy, because nothing was read.
              */
-            served_from: "mart" | "landing" | "fixture";
+            served_from: ("mart" | "landing" | "fixture") | null;
             /**
              * Stale
              * @description True when the data cannot be current: the database's data is more than 2 days behind today in America/Chicago, or a database is configured but not serving (reason says why). False for files with no database configured.
@@ -2092,7 +2098,7 @@ export interface operations {
                     "application/json": components["schemas"]["HealthOut"];
                 };
             };
-            /** @description A grocery data set cannot be read. */
+            /** @description A grocery data set cannot be read, or the database is busy (reason 'busy', with Retry-After). */
             503: {
                 headers: {
                     [name: string]: unknown;
