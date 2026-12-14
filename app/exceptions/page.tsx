@@ -18,7 +18,7 @@ export const revalidate = 3600;
 export const maxDuration = 30;
 
 interface ExceptionsPageProps {
-  searchParams?: Record<string, string | string[] | undefined>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 /** What the offline copy covers, when the page came from it and that matters to the reader. */
@@ -52,8 +52,9 @@ function OfflineCopyNotice({ data }: { data: ExceptionsPageData }) {
   );
 }
 
-export default async function ExceptionsPage({ searchParams = {} }: ExceptionsPageProps) {
-  const data = await fetchExceptionsPage(parseExceptionsQuery(searchParams));
+export default async function ExceptionsPage({ searchParams }: ExceptionsPageProps) {
+  const query = (await searchParams) ?? {};
+  const data = await fetchExceptionsPage(parseExceptionsQuery(query));
   const { window } = data;
   const span =
     window.start && window.end ? ` from ${formatIsoDate(window.start)} to ${formatIsoDate(window.end)}` : "";

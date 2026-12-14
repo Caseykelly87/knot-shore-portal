@@ -35,11 +35,12 @@ export function generateStaticParams(): Array<{ id: string }> {
 }
 
 interface DepartmentPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function DepartmentPage({ params }: DepartmentPageProps) {
-  const departmentId = parseRouteId(params.id);
+  const { id } = await params;
+  const departmentId = parseRouteId(id);
   if (departmentId === null || !isValidDepartmentId(departmentId)) {
     notFound();
   }

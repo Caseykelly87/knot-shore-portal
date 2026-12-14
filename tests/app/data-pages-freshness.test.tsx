@@ -39,10 +39,10 @@ import { API_BASE, sampleRoutes, stubApi } from "../support/summary-samples";
 const PAGES: Array<[string, () => Promise<ReactElement>]> = [
   ["dashboard", () => DashboardPage()],
   ["stores index", () => StoresIndexPage()],
-  ["store drilldown", () => StorePage({ params: { id: "3" } })],
+  ["store drilldown", () => StorePage({ params: Promise.resolve({ id: "3" }) })],
   ["departments index", () => DepartmentsIndexPage()],
-  ["department drilldown", () => DepartmentPage({ params: { id: "3" } })],
-  ["exceptions", () => ExceptionsPage({ searchParams: {} })],
+  ["department drilldown", () => DepartmentPage({ params: Promise.resolve({ id: "3" }) })],
+  ["exceptions", () => ExceptionsPage({ searchParams: Promise.resolve({}) })],
   ["detection quality", () => DetectionQualityPage()],
 ];
 
@@ -76,10 +76,10 @@ describe.each(PAGES)("%s page", (_name, renderPage) => {
 const ONLINE_PAGES: Array<[string, () => Promise<ReactElement>]> = [
   ["dashboard", () => DashboardPage()],
   ["stores index", () => StoresIndexPage()],
-  ["store drilldown", () => StorePage({ params: { id: "2" } })],
+  ["store drilldown", () => StorePage({ params: Promise.resolve({ id: "2" }) })],
   ["departments index", () => DepartmentsIndexPage()],
-  ["department drilldown", () => DepartmentPage({ params: { id: "3" } })],
-  ["exceptions", () => ExceptionsPage({ searchParams: {} })],
+  ["department drilldown", () => DepartmentPage({ params: Promise.resolve({ id: "3" }) })],
+  ["exceptions", () => ExceptionsPage({ searchParams: Promise.resolve({}) })],
 ];
 
 function routesServedFrom(servedFrom: string): Record<string, unknown> {
