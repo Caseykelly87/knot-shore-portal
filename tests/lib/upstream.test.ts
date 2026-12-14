@@ -214,6 +214,26 @@ describe("fetchUpstreamJson", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+      ["no Retry-After", undefined],
+      ["an empty Retry-After", ""],
+      ["a date in Retry-After", "Wed, 21 Oct 2026 07:28:00 GMT"],
+    ])("does not retry a 503 with %s", async (label, value) => {
+      vi.useFakeTimers();
+      const headers: Record<string, string> = value === undefined ? {} : { "Retry-After": value };
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(new Response("{}", { status: 503, headers }))
+        .mockResolvedValueOnce(json({ ok: 2 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = fetchUpstreamJson(`/no-retry-after/${label}`, createUpstreamBudget(7000));
+      const outcome = expect(pending).rejects.toThrow("answered 503");
+      await vi.advanceTimersByTimeAsync(100);
+      await outcome;
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it("retries only once", async () => {
       vi.useFakeTimers();
       const fetchMock = vi.fn().mockImplementation(async () => busy());
