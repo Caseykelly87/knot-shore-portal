@@ -24,10 +24,17 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+interface Page {
+  total: number;
+  limit: number;
+  offset: number;
+  items: unknown[];
+}
+
 async function get(
   handler: (req: NextRequest) => Promise<Response>,
   query: string,
-): Promise<{ status: number; body: any }> {
+): Promise<{ status: number; body: Page }> {
   vi.stubEnv("API_MODE", "offline");
   const res = await handler(new NextRequest(`http://localhost/api/x${query}`));
   return { status: res.status, body: await res.json() };

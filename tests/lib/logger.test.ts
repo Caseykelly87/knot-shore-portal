@@ -18,10 +18,10 @@ describe("logger module", () => {
 
     const writes: string[] = [];
     const originalWrite = process.stdout.write;
-    process.stdout.write = ((chunk: any) => {
+    process.stdout.write = ((chunk: string | Uint8Array) => {
       writes.push(typeof chunk === "string" ? chunk : chunk.toString());
       return true;
-    }) as any;
+    }) as typeof process.stdout.write;
 
     try {
       reqLogger.info({ event: "test_event", value: 42 }, "test message");
