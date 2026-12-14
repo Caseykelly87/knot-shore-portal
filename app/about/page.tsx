@@ -31,7 +31,7 @@ const REPOS = [
     href: "https://github.com/Caseykelly87/knot-shore-portal",
     name: "knot-shore-portal",
     description:
-      "Next.js 14 portal: the dashboards and this documentation hub. Runs against captured JSON fixtures (offline) or the API (online).",
+      "Next.js 16 portal: the dashboards and this documentation hub. Runs against captured JSON fixtures (offline) or the API (online).",
   },
   {
     href: "https://github.com/Caseykelly87/knot-shore-platform",

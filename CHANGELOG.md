@@ -46,6 +46,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- Next.js 16.5.1 with React 19.3 (was Next.js 14.2.35 with React 18). Page
+  params and search params are awaited, and the revalidate route expires the
+  data tag at once with `{ expire: 0 }`, as before. The upgrade clears 17 of
+  the 20 advisories `audit-allowlist.json` held; the 3 left are build-time
+  only.
+- `pnpm lint` runs ESLint 10 with a flat config over the whole repo, tests
+  and scripts included (`next lint` covered app, components and lib only).
+- The `/exceptions` loading state follows the page's layout and says, online,
+  that the API can take up to 20 seconds to start after a quiet spell.
 - CI fails on a high or critical production advisory not listed with a reason
   in `audit-allowlist.json` (README, Dependency advisories); the workflow has a
   read-only token and actions pinned to commits. The image optimizer is off.

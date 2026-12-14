@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { isBearerAuthorized } from "@/lib/bearer";
 import { registry } from "@/lib/metrics";
 
-// Force per-request evaluation. Without this Next.js 14 prerenders the
-// route at build time and serves the cached build-time output, so
-// counter increments from other routes never show up.
+// Force per-request evaluation. Next.js 14 prerendered a GET handler at
+// build time unless it read the request, and served that build-time output,
+// so counter increments from other routes never showed up. Since Next 15 a
+// GET handler is not cached by default; the directive keeps that explicit.
 export const dynamic = "force-dynamic";
 
 /**

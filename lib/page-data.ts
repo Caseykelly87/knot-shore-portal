@@ -8,8 +8,9 @@
  * be rendered again after FALLBACK_RETRY_SECONDS rather than staying
  * cached until the next revalidation.
  *
- * Next 14.2 drops a page from its cache when one of its tags is
- * revalidated and renders the next request for it in the foreground, so
+ * The revalidate route expires the data tag at once ({ expire: 0 }), so
+ * Next drops a page from its cache when one of its tags is revalidated
+ * and renders the next request for it in the foreground, so
  * there is no older copy left to serve when that render fails. A page
  * that was not revalidated keeps its cached copy: its data comes from
  * the data cache and never reaches the upstream.
