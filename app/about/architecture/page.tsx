@@ -471,7 +471,8 @@ export default function ArchitecturePage() {
           The API exposes Prometheus metrics at <code className={code}>/metrics</code>; the
           portal exposes its own at <code className={code}>/api/metrics</code> from a registry
           kept on <code className={code}>globalThis</code>, because Next.js bundles each route
-          separately. On a serverless host each instance keeps its own counters, so the
+          separately. The portal&apos;s route answers only a scraper that sends the bearer token
+          in <code className={code}>METRICS_TOKEN</code>, and a 404 to anyone else. On a serverless host each instance keeps its own counters, so the
           portal&apos;s metrics are meaningful in the container deployment, not on Vercel.
         </p>
       </section>

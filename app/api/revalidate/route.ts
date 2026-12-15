@@ -34,10 +34,10 @@
  * Neither the secret nor the Authorization header is logged or echoed.
  */
 
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { getApiMode } from "@/lib/api-mode";
+import { isBearerAuthorized } from "@/lib/bearer";
 import { logger } from "@/lib/logger";
 import { DATA_CACHE_TAG, upstreamUrl } from "@/lib/upstream";
 import type { ApiFreshness } from "@/lib/data-source-state";
@@ -47,16 +47,6 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const FRESHNESS_TIMEOUT_MS = 15_000;
-
-function digest(value: string): Buffer {
-  return createHash("sha256").update(value, "utf8").digest();
-}
-
-function isAuthorized(header: string | null, secret: string): boolean {
-  const match = header?.match(/^Bearer (.+)$/);
-  if (!match) return false;
-  return timingSafeEqual(digest(match[1]), digest(secret));
-}
 
 async function readUpstreamFreshness(): Promise<ApiFreshness | null> {
   try {
@@ -81,7 +71,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       { status: 503 },
     );
   }
-  if (!isAuthorized(req.headers.get("authorization"), secret)) {
+  if (!isBearerAuthorized(req.headers.get("authorization"), secret)) {
     logger.warn({ event: "revalidate", outcome: "unauthorized" }, "revalidation refused");
     return NextResponse.json(
       { detail: "Unauthorized" },
