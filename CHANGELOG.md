@@ -7,6 +7,14 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- `/api/metrics` answers only a request with `Authorization: Bearer $METRICS_TOKEN`
+  and gives a plain 404 to any other request, and to every request while
+  `METRICS_TOKEN` is unset. Before, it served the portal's request counts,
+  latencies and Node.js process figures to anyone.
+- The dashboard, `/stores` and `/departments` have their own error pages, like the
+  drilldowns and `/exceptions`. A failed render there keeps the site header and
+  offers a retry; before, it fell through to the global error page, which
+  replaces the whole page.
 - A page render that wakes the API after an idle spell waits for it. Each
   request may take 15 seconds (was 5) and a page 20 seconds in total (was 7),
   and the data pages set `maxDuration` to 30 seconds. The shorter wait gave up

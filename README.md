@@ -254,7 +254,7 @@ Every `/api/*` request gets a request id:
 
 The default Node.js process metrics are served alongside them.
 
-The registry is kept on `globalThis` because Next.js bundles each route separately. On a serverless host each instance has its own counters, so the numbers mean something only in the container deployment. The endpoint is unauthenticated and, on the Vercel deployment, public on purpose, as the API's `/metrics` is: this is a demo over synthetic data, and the metrics hold request counts, latencies and Node.js process figures, nothing about visitors. A deployment that serves real data should keep it behind a proxy or on a private network.
+The registry is kept on `globalThis` because Next.js bundles each route separately. On a serverless host each instance has its own counters, so the numbers mean something only in the container deployment. The route answers only a request with `Authorization: Bearer $METRICS_TOKEN` and gives a plain 404 to anything else, so it does not show that it exists. While `METRICS_TOKEN` is unset, every request gets the 404. A Prometheus scrape job sets the token with `authorization: { credentials: ... }`.
 
 ## Testing
 
@@ -286,7 +286,7 @@ Not tested: chart rendering, browser end-to-end flows and visual regressions.
 
 ## Deployment
 
-**Vercel.** The public demo runs here. `vercel.json` pins the install and build commands, and `engines.node` selects Node 22. The project runs in online mode, with `API_MODE=online`, `API_BASE_URL` set to the API on Cloud Run and `REVALIDATE_SECRET` shared with the daily pipeline job in the platform repo. Without `API_MODE`, the project builds in offline mode and serves the bundled fixtures with no other settings.
+**Vercel.** The public demo runs here. `vercel.json` pins the install and build commands, and `engines.node` selects Node 22. The project runs in online mode, with `API_MODE=online`, `API_BASE_URL` set to the API on Cloud Run and `REVALIDATE_SECRET` shared with the daily pipeline job in the platform repo. `METRICS_TOKEN` is needed only by a scraper; without it `/api/metrics` answers 404 to everyone. Without `API_MODE`, the project builds in offline mode and serves the bundled fixtures with no other settings.
 
 Pages are served from Vercel's cache and rendered again only after that job calls `/api/revalidate`.
 
@@ -319,6 +319,7 @@ Every setting is listed in [.env.example](.env.example).
 | `API_PAGE_TIMEOUT_MS` | `15000` | How long one page-loader request to the API may take; capped at the 20-second page budget. |
 | `API_TIMEOUT_MS` | `10000` | How long a call through an `/api/*` proxy route may take before the fixture fallback is served. |
 | `REVALIDATE_SECRET` | unset | Bearer token for `POST /api/revalidate`; the route answers 503 while it is unset. |
+| `METRICS_TOKEN` | unset | Bearer token for `GET /api/metrics`; the route answers 404 to any request without it, and to every request while it is unset. |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`. |
 | `LOG_FORMAT` | pretty on a TTY, else json | `pretty` or `json`. |
 | `PORT` | `3000` | Port for the standalone server. |
