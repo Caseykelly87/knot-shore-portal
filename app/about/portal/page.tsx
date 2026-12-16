@@ -333,7 +333,11 @@ export default function PortalPage() {
           diagnostic is load-bearing, when something else is unexpectedly broken in
           production. The store and department drilldowns also have their own error
           boundaries: they answer 404 only when the id is not in the data and send any other
-          failure, such as the upstream API being down, to the error boundary. Full story:{" "}
+          failure, such as the upstream API being down, to the error boundary. Every error
+          page&apos;s Try again button calls Next.js&apos;s{" "}
+          <code className="bg-muted px-1 rounded">retry</code>, which asks the server for the
+          page again; <code className="bg-muted px-1 rounded">reset</code> would only re-render
+          the result that failed. Full story:{" "}
           <Link
             href="/about/lessons#the-vercel-deploy-bug-that-became-an-architectural-improvement"
             className="underline hover:text-foreground"

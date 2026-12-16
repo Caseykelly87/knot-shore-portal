@@ -4,10 +4,12 @@ import { useEffect } from "react";
 
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  // retry asks the server for the segment again and re-renders it;
+  // reset would only re-render what already failed.
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error("[global-error] server component render failed", {
@@ -78,7 +80,7 @@ export default function GlobalError({
             </p>
           ) : null}
           <button
-            onClick={() => reset()}
+            onClick={() => retry()}
             style={{
               padding: "0.5rem 1rem",
               fontSize: "0.95rem",

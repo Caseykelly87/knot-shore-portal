@@ -9,7 +9,7 @@ describe("stores/[id] error boundary", () => {
 
   it("renders the failure heading, recovery copy, and digest when present", () => {
     const error = Object.assign(new Error("fetch failed"), { digest: "abc123" });
-    render(<StoreError error={error} reset={() => {}} />);
+    render(<StoreError error={error} retry={() => {}} />);
 
     expect(
       screen.getByRole("heading", { name: /store didn't load/i }),
@@ -21,15 +21,15 @@ describe("stores/[id] error boundary", () => {
     ).toHaveAttribute("href", "/stores");
   });
 
-  it("invokes reset when the retry button is clicked", () => {
-    const reset = vi.fn();
-    render(<StoreError error={new Error("x")} reset={reset} />);
+  it("calls retry when Try again is clicked", () => {
+    const retry = vi.fn();
+    render(<StoreError error={new Error("x")} retry={retry} />);
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it("omits the digest line when no digest is attached", () => {
-    render(<StoreError error={new Error("x")} reset={() => {}} />);
+    render(<StoreError error={new Error("x")} retry={() => {}} />);
     expect(screen.queryByText(/digest:/i)).not.toBeInTheDocument();
   });
 });

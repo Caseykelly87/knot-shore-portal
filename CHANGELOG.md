@@ -55,6 +55,9 @@ All notable changes to this project are recorded here. The format follows
   and scripts included (`next lint` covered app, components and lib only).
 - The `/exceptions` loading state follows the page's layout and says, online,
   that the API can take up to 20 seconds to start after a quiet spell.
+- The Try again button on every error page calls Next.js's `retry`, which asks
+  the server for the page again (was `reset`, which re-rendered the result that
+  failed, so a page that failed while the API was starting stayed failed).
 - CI fails on a high or critical production advisory not listed with a reason
   in `audit-allowlist.json` (README, Dependency advisories); the workflow has a
   read-only token and actions pinned to commits. The image optimizer is off.
