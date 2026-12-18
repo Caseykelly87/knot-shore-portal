@@ -19,6 +19,15 @@
  * A busy database makes the API answer 503 with Retry-After. The request
  * is then tried once more after that wait, if the wait plus a second for
  * the answer still fits the budget; otherwise it fails at once.
+ *
+ * Cloud Run answers 500 itself when a request waited too long for an
+ * instance, which happens while the API's only instance is starting
+ * cold. That answer never reached the API, so it has no X-Request-ID
+ * header: the API's middleware sets one on every answer it sends, 500s
+ * included. A 500 without the header is tried once more after
+ * PLATFORM_ABORT_WAIT_MS, under the same budget rule, unless its body is
+ * uvicorn's plain "Internal Server Error", which comes from the API
+ * process itself. Any other 500 fails at once.
  */
 
 import { unstable_cache } from "next/cache";
@@ -67,6 +76,15 @@ export function upstreamUrl(path: string): string {
 
 /** Time to leave for the retried request itself. */
 const RETRY_ANSWER_MS = 1_000;
+
+/** Wait before retrying a 500 that Cloud Run sent on the API's behalf. */
+export const PLATFORM_ABORT_WAIT_MS = 1_000;
+
+/** The body uvicorn sends with a 500 raised inside the API process. */
+const UVICORN_500_BODY = "Internal Server Error";
+
+/** Cloud Run answered 500 itself; the request never reached the API. */
+class PlatformAbortError extends UpstreamError {}
 
 class BusyUpstreamError extends UpstreamError {
   constructor(
@@ -187,9 +205,15 @@ async function fetchWithRetry<T>(
   try {
     return await fetchOnce<T>(path, budget, options);
   } catch (err) {
-    if (!(err instanceof BusyUpstreamError) || err.retryAfterMs === null) throw err;
-    if (Date.now() + err.retryAfterMs + RETRY_ANSWER_MS > budget.deadline) throw err;
-    await sleep(err.retryAfterMs);
+    const waitMs =
+      err instanceof PlatformAbortError
+        ? PLATFORM_ABORT_WAIT_MS
+        : err instanceof BusyUpstreamError
+          ? err.retryAfterMs
+          : null;
+    if (waitMs === null) throw err;
+    if (Date.now() + waitMs + RETRY_ANSWER_MS > budget.deadline) throw err;
+    await sleep(waitMs);
     return fetchOnce<T>(path, budget, options);
   }
 }
@@ -221,6 +245,12 @@ async function fetchOnce<T>(
     }
     if (res.status === 503) {
       throw new BusyUpstreamError(`upstream answered 503 for ${path}`, retryAfterMs(res));
+    }
+    if (res.status === 500 && !res.headers.has("x-request-id")) {
+      const text = await res.text();
+      if (text.trim() !== UVICORN_500_BODY) {
+        throw new PlatformAbortError(`upstream answered 500 without X-Request-ID for ${path}`);
+      }
     }
     if (!res.ok) {
       throw new UpstreamError(`upstream answered ${res.status} for ${path}`);

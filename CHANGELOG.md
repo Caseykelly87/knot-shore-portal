@@ -7,6 +7,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- A 500 that Cloud Run sends itself, when a request waited too long for the
+  API's cold instance, is tried once more after one second if that fits the
+  page budget. It is told apart by the missing `X-Request-ID` header, which
+  the API sets on every answer it sends. Before, a build that met it built
+  those pages from the fixtures, as in the builds of Dec 16 and Dec 18. A 500
+  from the API itself is still not retried.
 - `/api/metrics` answers only a request with `Authorization: Bearer $METRICS_TOKEN`
   and gives a plain 404 to any other request, and to every request while
   `METRICS_TOKEN` is unset. Before, it served the portal's request counts,

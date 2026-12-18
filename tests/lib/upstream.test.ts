@@ -21,6 +21,7 @@ vi.mock("next/cache", () => ({
 
 import {
   DATA_CACHE_TAG,
+  PLATFORM_ABORT_WAIT_MS,
   UpstreamError,
   createUpstreamBudget,
   fetchUpstreamJson,
@@ -134,7 +135,12 @@ describe("fetchUpstreamJson", () => {
   });
 
   it("turns error statuses, network errors and bad JSON into UpstreamError", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({}, 500)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("{}", { status: 500, headers: { "X-Request-ID": "req-1" } }),
+      ),
+    );
     await expect(fetchUpstreamJson("/x", createUpstreamBudget())).rejects.toBeInstanceOf(UpstreamError);
 
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
@@ -244,6 +250,111 @@ describe("fetchUpstreamJson", () => {
       await vi.advanceTimersByTimeAsync(5000);
       await outcome;
       expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("a 500 that Cloud Run sent itself (no X-Request-ID)", () => {
+    /**
+     * A stand-in for Cloud Run's own error page. The portal does not
+     * match its wording; it only checks that the header is missing and
+     * that the body is not uvicorn's.
+     */
+    function platformAbort(): Response {
+      return new Response("<html><body>Error: Server Error</body></html>", {
+        status: 500,
+        headers: { "Content-Type": "text/html" },
+      });
+    }
+
+    it("waits a second and retries once when the budget allows it", async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi.fn().mockResolvedValueOnce(platformAbort()).mockResolvedValueOnce(json({ ok: 2 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = fetchUpstreamJson("/summary/dashboard", createUpstreamBudget(7000));
+      await vi.advanceTimersByTimeAsync(PLATFORM_ABORT_WAIT_MS - 1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(pending).resolves.toEqual({ ok: 2 });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("retries only once", async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi.fn().mockImplementation(async () => platformAbort());
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = fetchUpstreamJson("/x", createUpstreamBudget(7000));
+      const outcome = expect(pending).rejects.toThrow("without X-Request-ID");
+      await vi.advanceTimersByTimeAsync(PLATFORM_ABORT_WAIT_MS);
+      await outcome;
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("fails at once, without waiting, when the retry would not fit the budget", async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi.fn().mockResolvedValue(platformAbort());
+      vi.stubGlobal("fetch", fetchMock);
+      const budget = createUpstreamBudget(7000);
+      await vi.advanceTimersByTimeAsync(5500);
+
+      await expect(fetchUpstreamJson("/x", budget)).rejects.toBeInstanceOf(UpstreamError);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not retry a 500 that carries X-Request-ID, which the API itself sent", async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ detail: "Internal server error" }), {
+            status: 500,
+            headers: { "X-Request-ID": "3f2a9c1e", "Content-Type": "application/json" },
+          }),
+        )
+        .mockResolvedValueOnce(json({ ok: 2 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = fetchUpstreamJson("/with-request-id", createUpstreamBudget(7000));
+      const outcome = expect(pending).rejects.toThrow("answered 500 for /with-request-id");
+      await vi.advanceTimersByTimeAsync(PLATFORM_ABORT_WAIT_MS * 2);
+      await outcome;
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not retry uvicorn's plain Internal Server Error, which the API process sent", async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response("Internal Server Error", {
+            status: 500,
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
+          }),
+        )
+        .mockResolvedValueOnce(json({ ok: 2 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = fetchUpstreamJson("/uvicorn-500", createUpstreamBudget(7000));
+      const outcome = expect(pending).rejects.toThrow("answered 500 for /uvicorn-500");
+      await vi.advanceTimersByTimeAsync(PLATFORM_ABORT_WAIT_MS * 2);
+      await outcome;
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not retry other error statuses without X-Request-ID", async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(new Response("bad gateway", { status: 502 }))
+        .mockResolvedValueOnce(json({ ok: 2 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = fetchUpstreamJson("/bad-gateway", createUpstreamBudget(7000));
+      const outcome = expect(pending).rejects.toThrow("answered 502");
+      await vi.advanceTimersByTimeAsync(PLATFORM_ABORT_WAIT_MS * 2);
+      await outcome;
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 });

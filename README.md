@@ -142,6 +142,8 @@ The route calls `revalidateTag()` with `{ expire: 0 }`, so a page is discarded a
 
 **Busy database.** The API answers 503 with `Retry-After` when its database is reachable but busy. The loader waits as asked and tries once more if that still fits the 20-second budget. A refusal is never cached.
 
+**Cloud Run abort.** While the API's only instance starts cold, Cloud Run can answer a waiting request with its own 500 before the request reaches the API. That answer has no `X-Request-ID` header, which the API sets on every answer it sends, 500s included. The loader waits one second and tries such a 500 once more if that still fits the 20-second budget. A 500 that carries `X-Request-ID`, or whose body is uvicorn's plain `Internal Server Error`, came from the API and is not retried.
+
 **Failure behaviour.** If the API cannot be reached, answers with an error (including a second 503) or sends a body the portal does not recognise, the page is built from the portal's fixtures, says so on the page, and is not kept: it is rendered again from the API within the hour (the hourly ceiling; usually after 5 minutes, which Next applies to every page except `/` on `next start`, where 14.2.35 records the time under `/index` and reads it under `/`), and at the next revalidation. The job's warming check makes such a page visible right away. This also covers a build with no API reachable: the build succeeds and the pages correct themselves. An unknown drilldown id is still a 404. A page that has not been revalidated never reaches the API, so an outage does not affect it.
 
 **No Retry-After.** A 503 without a usable `Retry-After` (absent, empty or not a number of seconds) is not retried; the page is built as on any other failure.
