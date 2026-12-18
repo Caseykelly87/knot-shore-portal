@@ -47,7 +47,7 @@ export default function PortalPage() {
         </p>
         <h1 className="font-display text-4xl tracking-tight text-brand-deep-navy">Portal</h1>
         <p className="text-lg text-muted-foreground">
-          The Next.js 14 application you&apos;re reading right now: a dashboard, store and
+          The Next.js 16 application you&apos;re reading right now: a dashboard, store and
           department indexes with a drilldown for each, an exceptions triage table, and this
           documentation hub.
         </p>
@@ -214,10 +214,11 @@ export default function PortalPage() {
           The revalidate route asks the API&apos;s{" "}
           <code className="bg-muted px-1 rounded">/freshness</code> first and keeps the cache
           when the API is down, is serving its own fixtures, or is in the middle of a run.
-          The reason is how Next 14.2 behaves: revalidating a tag drops the cached page, and
-          the next request renders it in the foreground with nothing older to fall back on. I
-          checked this with a stub API: when the render throws, the page answers 500 until the
-          API returns.
+          The reason is how revalidation works here: the route expires the tag at once, which
+          drops the cached page, and the next request renders it in the foreground with nothing
+          older to fall back on. I checked this on Next 14.2 with a stub API: when the render
+          throws, the page answers 500 until the API returns. On Next 16 the route asks for the
+          same behaviour with an expire time of zero.
         </p>
         <p>
           So the loaders never throw for an API failure. Each page load has a 20 second budget
@@ -332,7 +333,11 @@ export default function PortalPage() {
           diagnostic is load-bearing, when something else is unexpectedly broken in
           production. The store and department drilldowns also have their own error
           boundaries: they answer 404 only when the id is not in the data and send any other
-          failure, such as the upstream API being down, to the error boundary. Full story:{" "}
+          failure, such as the upstream API being down, to the error boundary. Every error
+          page&apos;s Try again button calls Next.js&apos;s{" "}
+          <code className="bg-muted px-1 rounded">retry</code>, which asks the server for the
+          page again; <code className="bg-muted px-1 rounded">reset</code> would only re-render
+          the result that failed. Full story:{" "}
           <Link
             href="/about/lessons#the-vercel-deploy-bug-that-became-an-architectural-improvement"
             className="underline hover:text-foreground"

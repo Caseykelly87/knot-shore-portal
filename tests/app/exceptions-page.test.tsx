@@ -53,7 +53,7 @@ function pageData(over: Partial<ExceptionsPageData> = {}, window: Partial<Except
 
 async function renderPage(data: ExceptionsPageData, searchParams: Record<string, string> = {}) {
   fetchExceptionsPage.mockResolvedValue(data);
-  render(await ExceptionsPage({ searchParams }));
+  render(await ExceptionsPage({ searchParams: Promise.resolve(searchParams) }));
 }
 
 afterEach(() => {

@@ -5,10 +5,12 @@ import Link from "next/link";
 
 export default function ExceptionsError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  // retry asks the server for the segment again and re-renders it;
+  // reset would only re-render what already failed.
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error("[exceptions error] server component render failed", {
@@ -35,7 +37,7 @@ export default function ExceptionsError({
       ) : null}
       <div className="flex items-center justify-center gap-4 pt-2">
         <button
-          onClick={() => reset()}
+          onClick={() => retry()}
           className="rounded-md bg-brand-deep-navy px-4 py-2 text-sm font-medium text-brand-salt-white hover:opacity-90"
         >
           Try again

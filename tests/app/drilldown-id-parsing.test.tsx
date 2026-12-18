@@ -29,14 +29,14 @@ describe("store route id", () => {
   it.each(["1abc", "abc", "1e3", "1.5", "-1", "0", ""])(
     "answers /stores/%j with a 404 without looking anything up",
     async (id) => {
-      await expect(StorePage({ params: { id } })).rejects.toThrow("NEXT_NOT_FOUND");
+      await expect(StorePage({ params: Promise.resolve({ id }) })).rejects.toThrow("NEXT_NOT_FOUND");
       expect(fetchStoreData).not.toHaveBeenCalled();
     },
   );
 
   it("looks up a plain numeric id as that store", async () => {
     fetchStoreData.mockRejectedValue(new Error("stop after lookup"));
-    await expect(StorePage({ params: { id: "7" } })).rejects.toThrow("stop after lookup");
+    await expect(StorePage({ params: Promise.resolve({ id: "7" }) })).rejects.toThrow("stop after lookup");
     expect(fetchStoreData).toHaveBeenCalledWith(7);
   });
 });
@@ -45,14 +45,14 @@ describe("department route id", () => {
   it.each(["3abc", "abc", "1e1", "2.5", "-3", "0", "11", ""])(
     "answers /departments/%j with a 404 without looking anything up",
     async (id) => {
-      await expect(DepartmentPage({ params: { id } })).rejects.toThrow("NEXT_NOT_FOUND");
+      await expect(DepartmentPage({ params: Promise.resolve({ id }) })).rejects.toThrow("NEXT_NOT_FOUND");
       expect(fetchDepartmentData).not.toHaveBeenCalled();
     },
   );
 
   it("looks up a plain numeric id as that department", async () => {
     fetchDepartmentData.mockRejectedValue(new Error("stop after lookup"));
-    await expect(DepartmentPage({ params: { id: "3" } })).rejects.toThrow("stop after lookup");
+    await expect(DepartmentPage({ params: Promise.resolve({ id: "3" }) })).rejects.toThrow("stop after lookup");
     expect(fetchDepartmentData).toHaveBeenCalledWith(3);
   });
 });

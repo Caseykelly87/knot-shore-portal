@@ -140,9 +140,10 @@ export async function shortenPageLifetime(): Promise<void> {
 }
 
 /**
- * API requests in flight, by path. Next 14.2 renders a prerendered page
- * twice when it regenerates it, and the two renders run at the same time,
- * so both miss unstable_cache. Each render still goes through
+ * API requests in flight, by path. Next 14.2 rendered a prerendered page
+ * twice when it regenerated it, and the two renders ran at the same time,
+ * so both missed unstable_cache. Not rechecked on Next 16; the sharing
+ * costs nothing, so it stays. Each render still goes through
  * unstable_cache (that is what tags its page), but they share the one API
  * request, as Next's own fetch cache did. An entry is removed as soon as
  * its request settles, so nothing is kept here.

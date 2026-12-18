@@ -106,7 +106,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     dataThrough = freshness.data_through;
   }
 
-  revalidateTag(DATA_CACHE_TAG);
+  // { expire: 0 } expires the tag at once, so the next request renders
+  // from the API. The 'max' profile would serve the old page while it
+  // re-renders, and the job's warming check would read the old date.
+  revalidateTag(DATA_CACHE_TAG, { expire: 0 });
   logger.info(
     { event: "revalidate", outcome: "revalidated", tag: DATA_CACHE_TAG, data_through: dataThrough },
     "data tag revalidated",

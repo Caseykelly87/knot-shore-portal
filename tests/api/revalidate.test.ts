@@ -113,7 +113,7 @@ describe("POST /api/revalidate", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ revalidated: true, tag: DATA_CACHE_TAG, data_through: "2026-12-01" });
-    expect(revalidateTag).toHaveBeenCalledWith(DATA_CACHE_TAG);
+    expect(revalidateTag).toHaveBeenCalledWith(DATA_CACHE_TAG, { expire: 0 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(`${API_BASE}/freshness`);
@@ -180,7 +180,7 @@ describe("POST /api/revalidate", () => {
     const res = await POST(request(`Bearer ${SECRET}`));
     expect(res.status).toBe(200);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(revalidateTag).toHaveBeenCalledWith(DATA_CACHE_TAG);
+    expect(revalidateTag).toHaveBeenCalledWith(DATA_CACHE_TAG, { expire: 0 });
   });
 
   it("never puts the secret in a response or a log line", async () => {

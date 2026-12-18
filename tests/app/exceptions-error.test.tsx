@@ -9,7 +9,7 @@ describe("exceptions error boundary", () => {
 
   it("renders the failure heading, recovery copy, and digest when present", () => {
     const error = Object.assign(new Error("fetch failed"), { digest: "ghi789" });
-    render(<ExceptionsError error={error} reset={() => {}} />);
+    render(<ExceptionsError error={error} retry={() => {}} />);
 
     expect(
       screen.getByRole("heading", { name: /exceptions didn't load/i }),
@@ -23,10 +23,10 @@ describe("exceptions error boundary", () => {
     ).toHaveAttribute("href", "/");
   });
 
-  it("invokes reset when the retry button is clicked", () => {
-    const reset = vi.fn();
-    render(<ExceptionsError error={new Error("x")} reset={reset} />);
+  it("calls retry when Try again is clicked", () => {
+    const retry = vi.fn();
+    render(<ExceptionsError error={new Error("x")} retry={retry} />);
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });

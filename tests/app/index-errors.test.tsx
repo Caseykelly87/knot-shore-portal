@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import DashboardError from "@/app/(dashboard)/error";
@@ -13,7 +14,7 @@ import DepartmentsError from "@/app/departments/error";
 
 type Boundary = (props: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) => JSX.Element;
 
 describe.each<[string, Boundary, RegExp, RegExp, RegExp, string]>([
@@ -27,7 +28,7 @@ describe.each<[string, Boundary, RegExp, RegExp, RegExp, string]>([
 
   it("renders the failure heading, recovery copy, link and digest", () => {
     const error = Object.assign(new Error("fetch failed"), { digest: "ghi789" });
-    render(<Boundary error={error} reset={() => {}} />);
+    render(<Boundary error={error} retry={() => {}} />);
 
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
     expect(screen.getByText(copy)).toBeInTheDocument();
@@ -35,21 +36,21 @@ describe.each<[string, Boundary, RegExp, RegExp, RegExp, string]>([
     expect(screen.getByRole("link", { name: linkName })).toHaveAttribute("href", href);
   });
 
-  it("invokes reset when the retry button is clicked", () => {
-    const reset = vi.fn();
-    render(<Boundary error={new Error("x")} reset={reset} />);
+  it("calls retry when Try again is clicked", () => {
+    const retry = vi.fn();
+    render(<Boundary error={new Error("x")} retry={retry} />);
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it("omits the digest line when no digest is attached", () => {
-    render(<Boundary error={new Error("x")} reset={() => {}} />);
+    render(<Boundary error={new Error("x")} retry={() => {}} />);
     expect(screen.queryByText(/digest:/i)).not.toBeInTheDocument();
   });
 
   it("logs the error for the server logs", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    render(<Boundary error={new Error("boom")} reset={() => {}} />);
+    render(<Boundary error={new Error("boom")} retry={() => {}} />);
     expect(log).toHaveBeenCalledWith(
       expect.stringContaining("server component render failed"),
       expect.objectContaining({ message: "boom" }),

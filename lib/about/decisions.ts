@@ -68,7 +68,7 @@ export const DECISIONS: DecisionCategory[] = [
         rejected:
           "Rendering every request against the API (`no-store`), which made every visit depend on a cold API. Time-based revalidation every few minutes, which renders pages that cannot have changed and still shows stale data for up to the interval after a run. Calling the portal's own `/api/*` routes from the loaders, which needs the request's host and so stops pages from prerendering. A footer badge for fallback, which cannot work because the layout renders before the page reads its data.",
         cost:
-          "Next 14.2 drops a page as soon as its tag is revalidated, and a render that failed would have nothing older to fall back on; the freshness check, the fixture fallback and the job's warming check exist for that. Warming sits with the job, not the route, because `revalidateTag` takes effect only after a route handler returns and the only way around that is an internal Next API. An hourly re-render per prerendered page. One more secret to share between the job and the portal.",
+          "The route expires the tag at once (`revalidateTag` with `{ expire: 0 }`), so Next drops a page as soon as its tag is revalidated, and a render that failed would have nothing older to fall back on; the freshness check, the fixture fallback and the job's warming check exist for that. Warming sits with the job, not the route, because `revalidateTag` takes effect only after a route handler returns and the only way around that is an internal Next API. An hourly re-render per prerendered page. One more secret to share between the job and the portal.",
         revisitWhen:
           "If data arrives more often than daily, or per-store pages need to update independently: then tags per store or per page, or time-based revalidation, become worth their cost.",
       },
@@ -408,7 +408,7 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Charts as client components, pages as server components",
         problem:
-          "Next.js 14 App Router supports both server and client components. The boundary affects which APIs are available (`next/headers` is server-only, `useState` is client-only) and where data fetching can happen. The choice has to balance which work happens on the server vs. which work ships to the browser.",
+          "The Next.js App Router supports both server and client components. The boundary affects which APIs are available (`next/headers` is server-only, `useState` is client-only) and where data fetching can happen. The choice has to balance which work happens on the server vs. which work ships to the browser.",
         decision:
           "Pages (`app/(dashboard)/page.tsx`, `app/stores/[id]/page.tsx`, `app/exceptions/page.tsx`) are server components that fetch data through `lib/*-data.ts` modules and pass shaped data as props to client components. The shape transformers are pure, no server-only imports, so they're unit-testable on their own. Charts (TopStoresChart, YearOverYearChart, SalesTrendChart) are client components because recharts uses browser APIs for SVG rendering. The boundary is clean: server fetches and shapes, client renders.",
         rejected:
@@ -471,7 +471,7 @@ export const DECISIONS: DecisionCategory[] = [
         title: "force-dynamic on metrics route",
         decision: "app/api/metrics/route.ts exports const dynamic = 'force-dynamic'.",
         rationale:
-          "Next.js 14 prerenders parameter-less GET handlers at build time by default. Without force-dynamic, /api/metrics would serve a frozen build-time snapshot of zero counters forever. The directive makes the route re-evaluate on every request.",
+          "Next.js 14 prerendered parameter-less GET handlers at build time by default, so without force-dynamic /api/metrics served a frozen build-time snapshot of zero counters. Since Next 15 a GET handler is not cached by default; the directive keeps that explicit, so the route re-evaluates on every request whatever the default.",
         cost: "The route is not prerendered. For a metrics endpoint, this is the correct behavior.",
         revisitWhen: "Never.",
       },

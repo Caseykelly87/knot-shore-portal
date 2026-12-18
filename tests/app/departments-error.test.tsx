@@ -9,7 +9,7 @@ describe("departments/[id] error boundary", () => {
 
   it("renders the failure heading, recovery copy, and digest when present", () => {
     const error = Object.assign(new Error("fetch failed"), { digest: "def456" });
-    render(<DepartmentError error={error} reset={() => {}} />);
+    render(<DepartmentError error={error} retry={() => {}} />);
 
     expect(
       screen.getByRole("heading", { name: /department didn't load/i }),
@@ -23,10 +23,10 @@ describe("departments/[id] error boundary", () => {
     ).toHaveAttribute("href", "/departments");
   });
 
-  it("invokes reset when the retry button is clicked", () => {
-    const reset = vi.fn();
-    render(<DepartmentError error={new Error("x")} reset={reset} />);
+  it("calls retry when Try again is clicked", () => {
+    const retry = vi.fn();
+    render(<DepartmentError error={new Error("x")} retry={retry} />);
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });

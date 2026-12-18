@@ -39,11 +39,12 @@ export function generateStaticParams(): Array<{ id: string }> {
 }
 
 interface StorePageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function StorePage({ params }: StorePageProps) {
-  const storeId = parseRouteId(params.id);
+  const { id } = await params;
+  const storeId = parseRouteId(id);
   // Any positive integer is looked up; a store missing from dim_stores
   // becomes a 404 through NotFoundError below.
   if (storeId === null || storeId < 1) {

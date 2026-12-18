@@ -251,7 +251,7 @@ export default function ArchitecturePage() {
             href="https://github.com/Caseykelly87/knot-shore-portal"
             body={
               <>
-                Next.js 14 App Router application: dashboard at <code className={code}>/</code>,
+                Next.js 16 App Router application: dashboard at <code className={code}>/</code>,
                 store index and drilldown at <code className={code}>/stores</code> and{" "}
                 <code className={code}>/stores/[id]</code>, department index and drilldown at{" "}
                 <code className={code}>/departments</code> and{" "}
