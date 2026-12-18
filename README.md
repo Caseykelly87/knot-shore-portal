@@ -292,6 +292,23 @@ Not tested: chart rendering, browser end-to-end flows and visual regressions.
 
 Pages are served from Vercel's cache and rendered again only after that job calls `/api/revalidate`.
 
+**The Vercel build.** `vercel.json` runs `pnpm build:deploy`, which is `next build` between two steps:
+
+1. `pnpm wake-api` asks the API's `/health` every 2 seconds until it answers 200, so the prerender meets an API and a database that are already up. The API scales to zero, and a cold API queued the build's first page requests until Cloud Run answered them with its own 500, which built those pages from the fixtures (the production build of Dec 18, 2026). The wake gives up after 60 seconds, says in the build log why (the last answer it got) and lets the build go on; it never fails a build. It is skipped when `API_MODE` is not `online` or `API_BASE_URL` is unset.
+2. `pnpm check-build-pages` reads the prerendered HTML in `.next/server/app` and asks each data page what it was built from (its `data-source`). On a production build (`VERCEL_ENV=production`) a page built from fixtures, from the portal's copy or the API's bundled files, stops the build, so the deployment already live stays live, and the log names each page. Any other build only reports. Pages with no data, such as the about pages, are skipped.
+
+`pnpm build` alone, as in CI and the Docker image, runs neither step.
+
+**After each production deploy.** `.github/workflows/deploy-check.yml` runs when Vercel reports a successful deployment to Production. It reads every prerendered data page (the build's warm list without `/exceptions`, which renders on each request) from the production address once, without revalidating anything, and fails when a page says it was built from fixtures or cannot be read. A failure opens an issue, or comments on the open one, so the owner is emailed. It changes nothing on the site. It runs only when the repository variable `PORTAL_URL` holds the production address (`https://knot-shore-portal.vercel.app`); Vercel's per-deployment addresses ask for a login. To run it by hand: `PORTAL_URL=https://knot-shore-portal.vercel.app pnpm check-deployed-pages`.
+
+### Deploying during an API outage
+
+When the API cannot serve the database, a production build stops at the page check and the previous deployment stays live. Most of the time that is what you want: redeploy once the API answers.
+
+To ship a portal change during a real outage anyway, set `PUBLISH_FIXTURE_PAGES` to `true` for the Production environment in Vercel and redeploy. The build then publishes its fixture pages on purpose, and the log says so in plain words, naming each page: "PUBLISH_FIXTURE_PAGES is true, so this production build publishes N of M data pages built from fixtures instead of the database". Each such page says on the page that it shows the portal's copy. Next renders it from the API again on the first visit after 5 minutes, and the daily job's revalidate renders every page. The deploy check after that deploy fails and opens an issue, as it should.
+
+The variable is off unless it is exactly `true`; any other value is reported as off. Remove it once the API is back, so the next build is checked again. The platform's runbook (`docs/runbook.md` in knot-shore-platform) has the same steps.
+
 **Docker.** The `Dockerfile` builds Next.js standalone output on `node:22-alpine` with pnpm 9.15.9 and runs it as a non-root user. The orchestration repo's compose stack uses this image.
 
 The mode is chosen when the image is built, because offline mode prerenders pages from the fixtures at build time. `API_MODE` is a build argument and defaults to `offline`. An image built in offline mode keeps serving the demo pages whatever `API_MODE` it is started with, so build the online image with the argument:
@@ -322,6 +339,7 @@ Every setting is listed in [.env.example](.env.example).
 | `API_TIMEOUT_MS` | `10000` | How long a call through an `/api/*` proxy route may take before the fixture fallback is served. |
 | `REVALIDATE_SECRET` | unset | Bearer token for `POST /api/revalidate`; the route answers 503 while it is unset. |
 | `METRICS_TOKEN` | unset | Bearer token for `GET /api/metrics`; the route answers 404 to any request without it, and to every request while it is unset. |
+| `PUBLISH_FIXTURE_PAGES` | unset | `true` lets a production build on Vercel publish pages built from fixtures; any other value leaves the page check on. See [Deploying during an API outage](#deploying-during-an-api-outage). |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`. |
 | `LOG_FORMAT` | pretty on a TTY, else json | `pretty` or `json`. |
 | `PORT` | `3000` | Port for the standalone server. |

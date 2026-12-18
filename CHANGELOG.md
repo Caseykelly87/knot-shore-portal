@@ -251,6 +251,18 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- The Vercel build wakes the API before `next build` (`pnpm wake-api`): it asks
+  `/health` every 2 seconds for at most 60 seconds, says why when it gives up,
+  and never fails the build.
+- A production build on Vercel stops when any prerendered data page was built
+  from fixtures (`pnpm check-build-pages`), so the deployment already live stays
+  live. `PUBLISH_FIXTURE_PAGES=true` lets it publish them during an API outage,
+  and the build log says so. Before, the production build of Dec 18, 2026
+  published the home page and the detection quality page from fixtures.
+- `.github/workflows/deploy-check.yml` reads every prerendered data page from
+  the production address after each production deployment, without
+  revalidating, and opens an issue when any page was built from fixtures. It
+  runs once the repository variable `PORTAL_URL` is set.
 - `tests/app/copy-facts.test.ts`: one check per fact that has gone stale in
   the copy (store counts, the schedule, the migrations, the two parquet copies,
   offline-only wording, tool names), read from data or from
