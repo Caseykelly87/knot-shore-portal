@@ -81,3 +81,21 @@ export function validateDetectionQuality(raw: unknown): void {
   const body = asObject(raw, "/insights/detection-quality");
   requireFields(body, "/insights/detection-quality", [], ["contract", "scope", "scored_rules", "unscored_rules"]);
 }
+
+/** /health/pipeline: the lists the pipeline page reads, null where the API serves its files. */
+export function validatePipelineHealth(raw: unknown): void {
+  const what = "/health/pipeline";
+  const body = asObject(raw, what);
+  if (body.source !== "database" && body.source !== "fixture") {
+    throw new UpstreamError(`${what}: source is not database or fixture`);
+  }
+  requireFields(body, what, ["runs"], []);
+  for (const key of ["marts", "tables"]) {
+    if (body[key] !== null && !Array.isArray(body[key])) {
+      throw new UpstreamError(`${what}: ${key} is not a list or null`);
+    }
+  }
+  if (typeof body.target_data_through !== "string") {
+    throw new UpstreamError(`${what}: target_data_through is not a date`);
+  }
+}

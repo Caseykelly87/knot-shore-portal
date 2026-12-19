@@ -11,6 +11,7 @@ import * as departmentsPage from "@/app/departments/page";
 import * as departmentPage from "@/app/departments/[id]/page";
 import * as exceptionsPage from "@/app/exceptions/page";
 import * as detectionQualityPage from "@/app/about/detection-quality/page";
+import * as pipelinePage from "@/app/pipeline/page";
 import { PAGE_UPSTREAM_BUDGET_MS } from "@/lib/api-mode";
 
 /**
@@ -29,6 +30,7 @@ describe.each([
   ["/departments/[id]", departmentPage],
   ["/exceptions", exceptionsPage],
   ["/about/detection-quality", detectionQualityPage],
+  ["/pipeline", pipelinePage],
 ])("%s", (_path, mod) => {
   it("may run long enough to wait out the page budget and still render", () => {
     const maxDuration = (mod as { maxDuration?: unknown }).maxDuration;

@@ -205,6 +205,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health/pipeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pipeline Health
+         * @description The pipeline's state for a status page, read from what the pipeline
+         *     already writes: the newest rows of ops.pipeline_runs (newest first,
+         *     with the dates each run loaded and the rows it wrote) and counts over
+         *     the whole run log; how far the data reaches against the date it
+         *     should reach; each dbt mart the summaries read (readable, current,
+         *     last date, and its last build from marts.mart_builds); and the row
+         *     count of every landing table and mart the API reads. dbt's test
+         *     results are not stored where the API can read them, so there are
+         *     none here. When the files are served there is no run log: the lists
+         *     are empty and ``reason`` says why. The default request is cached
+         *     for a minute per data state. 503 with Retry-After while the database is busy.
+         */
+        get: operations["get_pipeline_health_health_pipeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/insights/detection-quality": {
         parameters: {
             query?: never;
@@ -1252,6 +1282,36 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** MartBuild */
+        MartBuild: {
+            /**
+             * Built At
+             * @description When dbt last built the mart, from marts.mart_builds; null when the mart has no row there. A build row is written as the model builds, before its tests run, so it does not say the tests passed.
+             */
+            built_at: string | null;
+            /**
+             * Current
+             * @description The mart covers the latest load, so the summaries read it (the same rule as /health).
+             */
+            current: boolean;
+            /**
+             * Data Through
+             * @description Last date in the mart; null for dim_store.
+             */
+            data_through: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Readable
+             * @description The API's role can read the mart.
+             */
+            readable: boolean;
+            /**
+             * Source Load Id
+             * @description The landing load (run id) the mart's last build read, from marts.mart_builds; null when the mart has no row there.
+             */
+            source_load_id: number | null;
+        };
         /** MartHealth */
         MartHealth: {
             /**
@@ -1357,6 +1417,121 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PipelineHealthOut */
+        PipelineHealthOut: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /**
+             * Chain Id
+             * @description The chain the database holds: the chain of its latest successful run that names one.
+             */
+            chain_id: string | null;
+            /**
+             * Data Through
+             * @description Latest date in the store daily metrics.
+             */
+            data_through: string | null;
+            /**
+             * Marts
+             * @description Each dbt mart the summaries read; null when the files are served.
+             */
+            marts: components["schemas"]["MartBuild"][] | null;
+            /**
+             * On Target
+             * @description Whether data_through has reached target_data_through. Null when the files are served.
+             */
+            on_target: boolean | null;
+            /**
+             * Reason
+             * @description Why the bundled files are served; null in database mode.
+             */
+            reason: ("not_configured" | "unreachable" | "error" | "empty") | null;
+            /** @description Counts over the whole run log; null when the files are served or the run log cannot be read. */
+            run_totals: components["schemas"]["RunTotals"] | null;
+            /**
+             * Runs
+             * @description The newest rows of ops.pipeline_runs, newest first; as many as the runs parameter asks for. Empty when the files are served or the run log cannot be read.
+             */
+            runs: components["schemas"]["PipelineRun"][];
+            /**
+             * Source
+             * @description 'database' when the run log and tables below were read; 'fixture' when the API serves its bundled files, which have no run log (the lists are then empty).
+             * @enum {string}
+             */
+            source: "database" | "fixture";
+            /**
+             * Stale
+             * @description As on /freshness.
+             */
+            stale: boolean;
+            /**
+             * Tables
+             * @description Row counts of the landing tables and marts the API reads; null when the files are served.
+             */
+            tables: components["schemas"]["TableRows"][] | null;
+            /**
+             * Target Data Through
+             * Format: date
+             * @description The date the data should reach now: yesterday in America/Chicago once 09:00 there has passed, the day before yesterday until then.
+             */
+            target_data_through: string;
+        };
+        /** PipelineRun */
+        PipelineRun: {
+            /**
+             * Business Date From
+             * @description First date the run loaded; null when it loaded no new date.
+             */
+            business_date_from: string | null;
+            /**
+             * Business Date To
+             * @description Last date the run loaded; null when it loaded no new date.
+             */
+            business_date_to: string | null;
+            /**
+             * Chain Id
+             * @description The chain the run loaded. Null for runs without one and while the ETL's database lacks the column.
+             */
+            chain_id: string | null;
+            /**
+             * Duration Seconds
+             * @description Seconds from start to finish; null while the run has not finished.
+             */
+            duration_seconds: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Macro Status
+             * @description succeeded, failed or skipped for the macro refresh; null when the run did not record one.
+             */
+            macro_status: string | null;
+            /** Rows Department */
+            rows_department: number | null;
+            /** Rows Flags */
+            rows_flags: number | null;
+            /** Rows Store */
+            rows_store: number | null;
+            /** Run Id */
+            run_id: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @description running, succeeded or failed.
+             */
+            status: string;
+            /**
+             * Trigger
+             * @description What started the run (cloud-scheduler, github-schedule, manual or compose-rehearsal). Null for runs started without one and while the ETL's database lacks the column.
+             */
+            trigger: string | null;
+        };
         /** RecentRun */
         RecentRun: {
             /**
@@ -1393,6 +1568,35 @@ export interface components {
              * @description What started the run, as the platform records it: cloud-scheduler, github-schedule, manual or compose-rehearsal. Null for runs started without one and while the ETL's database lacks the column.
              */
             trigger: string | null;
+        };
+        /** RunTotals */
+        RunTotals: {
+            /** Failed */
+            failed: number;
+            /**
+             * Failed Since Last Success
+             * @description Failed runs newer than the newest successful run.
+             */
+            failed_since_last_success: number;
+            /**
+             * First Started At
+             * @description When the oldest recorded run started.
+             */
+            first_started_at: string | null;
+            /**
+             * Last Succeeded At
+             * @description When the newest successful run finished.
+             */
+            last_succeeded_at: string | null;
+            /** Running */
+            running: number;
+            /**
+             * Runs
+             * @description Rows in ops.pipeline_runs.
+             */
+            runs: number;
+            /** Succeeded */
+            succeeded: number;
         };
         /**
          * ScopeOut
@@ -1778,6 +1982,24 @@ export interface components {
             /** Indicators */
             indicators: components["schemas"]["KeyIndicator"][];
         };
+        /** TableRows */
+        TableRows: {
+            /**
+             * Layer
+             * @enum {string}
+             */
+            layer: "landing" | "mart";
+            /**
+             * Rows
+             * @description count(*); null when the table cannot be read.
+             */
+            rows: number | null;
+            /**
+             * Table
+             * @description schema.table
+             */
+            table: string;
+        };
         /** TopStore */
         TopStore: {
             /** Store Id */
@@ -2105,6 +2327,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    get_pipeline_health_health_pipeline_get: {
+        parameters: {
+            query?: {
+                /** @description How many of the newest pipeline runs to list. */
+                runs?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineHealthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A database is configured but not serving (unreachable, answering with an error, empty, or busy) and the request reaches past the last date of the bundled files; or the database is busy. Sent with Retry-After. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceUnavailableOut"];
                 };
             };
         };
