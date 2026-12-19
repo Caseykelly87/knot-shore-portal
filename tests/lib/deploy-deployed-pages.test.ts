@@ -1,13 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
   DEPLOY_CHECK_CONCURRENCY,
-  DEPLOY_CHECK_PAGES,
   DEPLOY_CHECK_REQUEST_TIMEOUT_MS,
   DEPLOY_CHECK_RETRY_DELAYS_MS,
   checkDeployedPages,
   readDeployedPage,
   type DeployCheckDeps,
 } from "@/lib/deploy/deployed-pages";
+import { PRERENDERED_DATA_PAGES } from "@/lib/deploy/prerendered-pages";
 import { PAGES_TO_WARM } from "@/lib/warm-pages";
 
 const html = (source: string, through = source === "database" ? "2026-12-17" : "2025-12-31") =>
@@ -44,11 +44,11 @@ function site(answers: Record<string, Answer[]>, fallback: Answer = { status: 20
   return { deps, calls, sleeps, maxInFlight: () => maxInFlight };
 }
 
-describe("DEPLOY_CHECK_PAGES", () => {
+describe("PRERENDERED_DATA_PAGES", () => {
   it("is the build's warm list without /exceptions, which renders on each request", () => {
-    expect(DEPLOY_CHECK_PAGES).toEqual(PAGES_TO_WARM.filter((p) => p !== "/exceptions"));
-    expect(DEPLOY_CHECK_PAGES).toContain("/");
-    expect(DEPLOY_CHECK_PAGES).not.toContain("/exceptions");
+    expect(PRERENDERED_DATA_PAGES).toEqual(PAGES_TO_WARM.filter((p) => p !== "/exceptions"));
+    expect(PRERENDERED_DATA_PAGES).toContain("/");
+    expect(PRERENDERED_DATA_PAGES).not.toContain("/exceptions");
   });
 });
 
@@ -131,7 +131,7 @@ describe("checkDeployedPages", () => {
     const s = site({});
     const outcome = await checkDeployedPages("https://portal.example.test", s.deps);
     expect(outcome.ok).toBe(true);
-    expect(s.calls).toHaveLength(DEPLOY_CHECK_PAGES.length);
+    expect(s.calls).toHaveLength(PRERENDERED_DATA_PAGES.length);
     expect(s.maxInFlight()).toBe(DEPLOY_CHECK_CONCURRENCY);
   });
 });

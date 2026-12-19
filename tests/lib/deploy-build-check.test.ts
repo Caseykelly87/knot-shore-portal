@@ -1,142 +1,135 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
-import { tmpdir } from "os";
-import { join } from "path";
-import {
-  ESCAPE_HATCH,
-  checkBuiltPages,
-  readPrerenderedPages,
-  routeForHtmlFile,
-  type BuiltPage,
-} from "@/lib/deploy/build-check";
+import { describe, it, expect } from "vitest";
+import { ESCAPE_HATCH, checkBuiltPages } from "@/lib/deploy/build-check";
+import type { PageRecord } from "@/lib/deploy/build-record";
 
-const page = (path: string, source?: string): BuiltPage => ({
+const EXPECTED = ["/", "/stores", "/stores/1"];
+
+const rec = (path: string, source = "database"): PageRecord => ({
   path,
-  html: source
-    ? `<main><div data-testid="data-freshness" data-source="${source}" data-through="${
-        source === "database" ? "2026-12-17" : "2025-12-31"
-      }"></div></main>`
-    : "<main><h1>About</h1></main>",
+  source,
+  through: source === "database" ? "2026-12-17" : "2025-12-31",
 });
 
-const LIVE = [page("/", "database"), page("/stores", "database"), page("/about/etl")];
-const ONE_FALLBACK = [page("/", "portal-fixture"), page("/stores", "database"), page("/about/etl")];
-
-describe("routeForHtmlFile", () => {
-  it("maps the build's HTML files to routes", () => {
-    expect(routeForHtmlFile("index.html")).toBe("/");
-    expect(routeForHtmlFile(join("stores", "1.html"))).toBe("/stores/1");
-    expect(routeForHtmlFile(join("about", "detection-quality.html"))).toBe("/about/detection-quality");
-    expect(routeForHtmlFile("_not-found.html")).toBe("/_not-found");
-  });
-});
-
-describe("readPrerenderedPages", () => {
-  let dir = "";
-  afterEach(() => {
-    if (dir) rmSync(dir, { recursive: true, force: true });
-  });
-
-  it("reads every .html file under the folder and nothing else", () => {
-    dir = mkdtempSync(join(tmpdir(), "build-check-"));
-    mkdirSync(join(dir, "stores"));
-    writeFileSync(join(dir, "index.html"), "home");
-    writeFileSync(join(dir, "index.rsc"), "payload");
-    writeFileSync(join(dir, "stores", "1.html"), "store");
-    writeFileSync(join(dir, "stores", "1.meta"), "{}");
-    expect(readPrerenderedPages(dir)).toEqual([
-      { path: "/", html: "home" },
-      { path: "/stores/1", html: "store" },
-    ]);
-  });
-});
+const LIVE = EXPECTED.map((p) => rec(p));
+const ONE_FALLBACK = [rec("/", "portal-fixture"), rec("/stores"), rec("/stores/1")];
+const production = { vercelEnv: "production", escapeHatch: undefined };
 
 describe("checkBuiltPages on a production build", () => {
-  const production = { vercelEnv: "production", escapeHatch: undefined };
-
-  it("passes when every data page came from the database, skipping pages without data", () => {
-    expect(checkBuiltPages(LIVE, production)).toEqual({
+  it("passes when every expected page recorded the database", () => {
+    expect(checkBuiltPages(LIVE, EXPECTED, production)).toEqual({
       ok: true,
-      lines: ["All 2 prerendered data pages came from the database."],
+      lines: [
+        "3 of 3 prerendered data pages came from the database through 2026-12-17.",
+        "The production build passes the page check.",
+      ],
     });
   });
 
+  it("reads a page rendered more than once as one page", () => {
+    const outcome = checkBuiltPages([...LIVE, rec("/")], EXPECTED, production);
+    expect(outcome.lines[0]).toBe("3 of 3 prerendered data pages came from the database through 2026-12-17.");
+  });
+
   it("stops the build when a page came from fixtures, and names the page and the way out", () => {
-    const outcome = checkBuiltPages(ONE_FALLBACK, production);
+    const outcome = checkBuiltPages(ONE_FALLBACK, EXPECTED, production);
     expect(outcome.ok).toBe(false);
-    expect(outcome.lines[0]).toBe(
-      "1 of 2 prerendered data pages were built from fixtures, not the database: / (portal-fixture through 2025-12-31).",
-    );
-    expect(outcome.lines[1]).toContain("the deployment already live stays live");
-    expect(outcome.lines[1]).toContain(`set ${ESCAPE_HATCH} to true for Production`);
-    expect(outcome.lines[1]).toContain('"Deploying during an API outage"');
+    expect(outcome.lines.slice(0, 2)).toEqual([
+      "2 of 3 prerendered data pages came from the database through 2026-12-17.",
+      "1 came from fixtures: / (portal-fixture through 2025-12-31).",
+    ]);
+    expect(outcome.lines[2]).toContain("the deployment already live stays live");
+    expect(outcome.lines[2]).toContain(`set ${ESCAPE_HATCH} to true for Production`);
+    expect(outcome.lines[2]).toContain('"Deploying during an API outage"');
+  });
+
+  it("counts a page rendered once from the database and once from fixtures as a fixture page", () => {
+    const outcome = checkBuiltPages([...LIVE, rec("/stores", "portal-fixture")], EXPECTED, production);
+    expect(outcome.ok).toBe(false);
+    expect(outcome.lines[1]).toContain("/stores (database through 2026-12-17, portal-fixture through 2025-12-31)");
   });
 
   it("counts a page the API served from its own files as a fixture page", () => {
-    const outcome = checkBuiltPages([page("/", "api-fixture")], production);
+    const outcome = checkBuiltPages([rec("/", "api-fixture"), rec("/stores"), rec("/stores/1")], EXPECTED, production);
     expect(outcome.ok).toBe(false);
-    expect(outcome.lines[0]).toContain("/ (api-fixture through 2025-12-31)");
+    expect(outcome.lines[1]).toBe("1 came from fixtures: / (api-fixture through 2025-12-31).");
   });
 
-  it("publishes fixture pages when the escape hatch is true, and says so in plain words", () => {
-    const outcome = checkBuiltPages(ONE_FALLBACK, { vercelEnv: "production", escapeHatch: "true" });
-    expect(outcome.ok).toBe(true);
-    expect(outcome.lines[0]).toBe(
-      `${ESCAPE_HATCH} is true, so this production build publishes 1 of 2 data pages built from fixtures ` +
-        "instead of the database: / (portal-fixture through 2025-12-31).",
-    );
-    expect(outcome.lines[1]).toContain("Remove the variable once the API is back.");
+  it("stops a build in which an expected page recorded nothing", () => {
+    const outcome = checkBuiltPages([rec("/"), rec("/stores")], EXPECTED, production);
+    expect(outcome.ok).toBe(false);
+    expect(outcome.lines[1]).toBe("1 recorded nothing about what they were built from: /stores/1.");
   });
 
-  it("says the escape hatch changed nothing when every page came from the database", () => {
-    const outcome = checkBuiltPages(LIVE, { vercelEnv: "production", escapeHatch: " true " });
-    expect(outcome.ok).toBe(true);
-    expect(outcome.lines).toEqual([
-      "All 2 prerendered data pages came from the database.",
-      `${ESCAPE_HATCH} is true but changed nothing in this build. Remove it once the API is back.`,
+  it("stops a build that wrote no record at all", () => {
+    const outcome = checkBuiltPages([], EXPECTED, production);
+    expect(outcome.ok).toBe(false);
+    expect(outcome.lines.slice(0, 2)).toEqual([
+      "0 of 3 prerendered data pages came from the database.",
+      "3 recorded nothing about what they were built from: /, /stores, /stores/1.",
     ]);
   });
 
+  it("ignores records of pages outside the list", () => {
+    expect(checkBuiltPages([...LIVE, rec("/exceptions", "portal-fixture")], EXPECTED, production).ok).toBe(true);
+  });
+
+  it("publishes when the escape hatch is true, and says so in plain words", () => {
+    const outcome = checkBuiltPages(ONE_FALLBACK, EXPECTED, { vercelEnv: "production", escapeHatch: "true" });
+    expect(outcome.ok).toBe(true);
+    expect(outcome.lines[2]).toBe(
+      `${ESCAPE_HATCH} is true, so this production build publishes 1 of 3 data pages that were not built from the database.`,
+    );
+    expect(outcome.lines[3]).toContain("Remove the variable once the API is back.");
+  });
+
+  it("says the escape hatch changed nothing when every page came from the database", () => {
+    const outcome = checkBuiltPages(LIVE, EXPECTED, { vercelEnv: "production", escapeHatch: " true " });
+    expect(outcome.ok).toBe(true);
+    expect(outcome.lines.at(-1)).toBe(`${ESCAPE_HATCH} is true but changed nothing in this build. Remove it once the API is back.`);
+  });
+
   it.each(["1", "TRUE", "yes", "false"])("treats %s as off and says so", (value) => {
-    const outcome = checkBuiltPages(ONE_FALLBACK, { vercelEnv: "production", escapeHatch: value });
+    const outcome = checkBuiltPages(ONE_FALLBACK, EXPECTED, { vercelEnv: "production", escapeHatch: value });
     expect(outcome.ok).toBe(false);
     expect(outcome.lines[0]).toBe(`${ESCAPE_HATCH} is set to "${value}", not "true", so it is off.`);
   });
 
   it("treats an empty value as unset", () => {
-    expect(checkBuiltPages(LIVE, { vercelEnv: "production", escapeHatch: "" }).lines).toEqual([
-      "All 2 prerendered data pages came from the database.",
-    ]);
-  });
-
-  it("stops a build in which no page says what it was built from", () => {
-    const outcome = checkBuiltPages([page("/about/etl")], production);
-    expect(outcome.ok).toBe(false);
-    expect(outcome.lines[0]).toContain("cannot tell whether the build used the database");
-  });
-
-  it("lets that build through only with the escape hatch", () => {
-    const outcome = checkBuiltPages([], { vercelEnv: "production", escapeHatch: "true" });
-    expect(outcome.ok).toBe(true);
-    expect(outcome.lines[0]).toContain(`${ESCAPE_HATCH} is true, so this production build is published`);
+    expect(checkBuiltPages(LIVE, EXPECTED, { vercelEnv: "production", escapeHatch: "" }).lines[0]).toBe(
+      "3 of 3 prerendered data pages came from the database through 2026-12-17.",
+    );
   });
 });
 
 describe("checkBuiltPages on any other build", () => {
-  it("reports fixture pages on a preview build without stopping it", () => {
-    expect(checkBuiltPages(ONE_FALLBACK, { vercelEnv: "preview", escapeHatch: undefined })).toEqual({
+  it("reports fixture pages on a preview build without stopping it, and says a production build would stop", () => {
+    expect(checkBuiltPages(ONE_FALLBACK, EXPECTED, { vercelEnv: "preview", escapeHatch: undefined })).toEqual({
       ok: true,
       lines: [
-        "1 of 2 prerendered data pages came from fixtures: / (portal-fixture through 2025-12-31). " +
-          "This is a preview build, so they do not stop it.",
+        "2 of 3 prerendered data pages came from the database through 2026-12-17.",
+        "1 came from fixtures: / (portal-fixture through 2025-12-31).",
+        "This is a preview build, so the check only reports. A production build would stop here.",
       ],
     });
   });
 
+  it("says a production build would pass when every page came from the database", () => {
+    expect(checkBuiltPages(LIVE, EXPECTED, { vercelEnv: "preview", escapeHatch: undefined }).lines.at(-1)).toBe(
+      "This is a preview build, so the check only reports. A production build would pass.",
+    );
+  });
+
+  it("says a production build would publish when the escape hatch is on", () => {
+    expect(checkBuiltPages(ONE_FALLBACK, EXPECTED, { vercelEnv: "preview", escapeHatch: "true" }).lines.at(-1)).toBe(
+      `This is a preview build, so the check only reports. A production build would publish, because ${ESCAPE_HATCH} is true.`,
+    );
+  });
+
   it("only reports outside Vercel", () => {
-    expect(checkBuiltPages(LIVE, { vercelEnv: undefined, escapeHatch: undefined })).toEqual({
-      ok: true,
-      lines: ["All 2 prerendered data pages came from the database. This is not a Vercel production build, so the check only reports."],
-    });
+    const outcome = checkBuiltPages([], EXPECTED, { vercelEnv: undefined, escapeHatch: undefined });
+    expect(outcome.ok).toBe(true);
+    expect(outcome.lines.at(-1)).toBe(
+      "This is not a Vercel production build, so the check only reports. A production build would stop here.",
+    );
   });
 });

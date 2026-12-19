@@ -76,7 +76,7 @@ export default async function StorePage({ params }: StorePageProps) {
         openDate={data.openDate}
       />
 
-      <DataFreshness freshness={data.freshness} />
+      <DataFreshness freshness={data.freshness} page={`/stores/${storeId}`} />
 
       <StoreKPICards
         periodLabel={data.periodLabel}

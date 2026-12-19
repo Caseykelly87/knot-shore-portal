@@ -255,8 +255,10 @@ All notable changes to this project are recorded here. The format follows
   `/health` every 2 seconds for at most 60 seconds, says why when it gives up,
   and never fails the build.
 - A production build on Vercel stops when any prerendered data page was built
-  from fixtures (`pnpm check-build-pages`), so the deployment already live stays
-  live. `PUBLISH_FIXTURE_PAGES=true` lets it publish them during an API outage,
+  from fixtures, or recorded nothing (`pnpm check-build-pages`), so the
+  deployment already live stays live. Each page's freshness line records what
+  the page was built from while `next build` renders it
+  (`.next/page-sources.jsonl`), and the check reads that record. `PUBLISH_FIXTURE_PAGES=true` lets it publish them during an API outage,
   and the build log says so. Before, the production build of Dec 18, 2026
   published the home page and the detection quality page from fixtures.
 - `.github/workflows/deploy-check.yml` reads every prerendered data page from

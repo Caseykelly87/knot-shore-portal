@@ -6,19 +6,15 @@
  * .github/workflows/deploy-check.yml runs it when Vercel reports a
  * production deployment.
  *
- * The pages are the build's own list (PAGES_TO_WARM) without
- * /exceptions, which renders on each request and so is never published
- * from a build.
+ * The pages are the ones the build prerenders (PRERENDERED_DATA_PAGES).
  *
  * Reading a page does not repair it: a fixture page younger than 5
  * minutes is served from the cache, and an older one is served once more
  * while Next renders it again, so the check sees the page as published.
  */
 
-import { PAGES_TO_WARM } from "../warm-pages";
 import { describeSources, pageVerdict, readPageSources, type PageSource } from "./page-source";
-
-export const DEPLOY_CHECK_PAGES: readonly string[] = PAGES_TO_WARM.filter((p) => p !== "/exceptions");
+import { PRERENDERED_DATA_PAGES } from "./prerendered-pages";
 
 /** Pages read at once. */
 export const DEPLOY_CHECK_CONCURRENCY = 4;
@@ -78,7 +74,7 @@ export interface DeployCheckOutcome {
 export async function checkDeployedPages(
   portalUrl: string,
   deps: DeployCheckDeps,
-  pages: readonly string[] = DEPLOY_CHECK_PAGES,
+  pages: readonly string[] = PRERENDERED_DATA_PAGES,
 ): Promise<DeployCheckOutcome> {
   const readings: PageReading[] = new Array(pages.length);
   let next = 0;

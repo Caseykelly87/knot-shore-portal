@@ -66,7 +66,7 @@ export default async function DetectionQualityPage() {
           log of injected anomalies, how those rules do, and what the
           other rules flag when there is nothing injected for them to find.
         </p>
-        <DataFreshness freshness={freshness} />
+        <DataFreshness freshness={freshness} page="/about/detection-quality" />
       </header>
 
       <EvaluationWindow window={data.scope.window ?? null} freshness={freshness} />

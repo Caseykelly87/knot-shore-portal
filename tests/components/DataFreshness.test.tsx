@@ -4,7 +4,7 @@ import { DataFreshness } from "@/components/DataFreshness";
 import type { PageFreshness } from "@/lib/data-source-state";
 
 function renderWith(freshness: PageFreshness) {
-  render(<DataFreshness freshness={freshness} />);
+  render(<DataFreshness freshness={freshness} page="/stores" />);
   return screen.getByTestId("data-freshness");
 }
 

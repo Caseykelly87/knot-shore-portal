@@ -2,6 +2,7 @@ import { SOURCE_LABELS, type PageFreshness } from "@/lib/data-source-state";
 import { formatIsoDate } from "@/lib/formatters";
 import { SNAPSHOT_DATA_START, SNAPSHOT_DATA_THROUGH } from "@/lib/api-snapshots";
 import { API_BUNDLED_CHAIN } from "@/lib/about/platform-facts";
+import { recordBuiltPage } from "@/lib/deploy/build-record";
 
 /**
  * The source and coverage of the data on a page, read from the page's
@@ -29,7 +30,14 @@ function note(freshness: PageFreshness): string | null {
   return null;
 }
 
-export function DataFreshness({ freshness }: { freshness: PageFreshness }) {
+/**
+ * `page` is the route the line is on, such as "/stores/1". While `next
+ * build` renders the page, the line records what the page was built from
+ * under that route, for the page check after the build
+ * (lib/deploy/build-record.ts).
+ */
+export function DataFreshness({ freshness, page }: { freshness: PageFreshness; page: string }) {
+  recordBuiltPage({ path: page, source: freshness.source, through: freshness.dataThrough ?? "" });
   const live = freshness.source === "database";
   const detail = note(freshness);
   return (

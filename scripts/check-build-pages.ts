@@ -1,21 +1,18 @@
 /**
  * Runs after `next build` on Vercel (vercel.json, `pnpm build:deploy`):
- * stops a production build whose prerendered data pages came from
- * fixtures, unless PUBLISH_FIXTURE_PAGES is true (lib/deploy/build-check.ts).
+ * reads the record the build wrote of what each page was built from, and
+ * stops a production build when a prerendered data page came from
+ * fixtures or recorded nothing, unless PUBLISH_FIXTURE_PAGES is true
+ * (lib/deploy/build-check.ts).
  *
  *   pnpm check-build-pages
  */
 
-import { existsSync } from "node:fs";
-import path from "node:path";
-import { checkBuiltPages, ESCAPE_HATCH, readPrerenderedPages } from "../lib/deploy/build-check";
+import { checkBuiltPages, ESCAPE_HATCH } from "../lib/deploy/build-check";
+import { readPageRecords } from "../lib/deploy/build-record";
+import { PRERENDERED_DATA_PAGES } from "../lib/deploy/prerendered-pages";
 
-const appDir = path.join(process.cwd(), ".next", "server", "app");
-const pages = existsSync(appDir) ? readPrerenderedPages(appDir) : [];
-if (!existsSync(appDir)) {
-  console.log(`check-build-pages: ${appDir} does not exist; run this after next build.`);
-}
-const outcome = checkBuiltPages(pages, {
+const outcome = checkBuiltPages(readPageRecords(), PRERENDERED_DATA_PAGES, {
   vercelEnv: process.env.VERCEL_ENV,
   escapeHatch: process.env[ESCAPE_HATCH],
 });
