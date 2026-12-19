@@ -366,8 +366,8 @@ export default function ArchitecturePage() {
             page shows its source, data-through date and a stale badge, judged each time the page
             is rendered (at least hourly), when the data is more than two days behind. If the API
             cannot be reached, cached pages keep being served; a page that has to be rendered
-            then uses the captured responses, says so, and is rendered from the API again within
-            the hour.
+            then uses the captured responses, says so, and is rendered from the API again on the
+            first visit after 5 minutes.
           </li>
         </ul>
         <p>

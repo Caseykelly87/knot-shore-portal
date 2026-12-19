@@ -22,7 +22,7 @@ function note(freshness: PageFreshness): string | null {
     return `The API is serving its bundled files instead of its database: ${FROZEN_WINDOW}.`;
   }
   if (freshness.portalReason === "upstream_failed") {
-    return `The API could not be reached when this page was built, so it shows the portal's copy of ${FROZEN_WINDOW}; it is built again from the API within the hour.`;
+    return `The API could not be reached when this page was built, so it shows the portal's copy of ${FROZEN_WINDOW}; it is built again from the API on the first visit after 5 minutes.`;
   }
   if (freshness.portalReason === "offline") {
     return `Demo mode: ${FROZEN_WINDOW}.`;

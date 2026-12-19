@@ -52,6 +52,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The README, the about pages and each page's fixture note describe the
+  fallback as Next 16 handles it: a page built from fixtures is rendered from
+  the API again on the first visit after 5 minutes, the home page included.
+  They said "within the hour", and the README named the Next 14.2 exception
+  for `/`. `tests/app/copy-facts.test.ts` fails on the old wording and checks
+  that each of those places names the 5-minute retry.
 - Next.js 16.5.1 with React 19.3 (was Next.js 14.2.35 with React 18). Page
   params and search params are awaited, and the revalidate route expires the
   data tag at once with `{ expire: 0 }`, as before. The upgrade clears 17 of
