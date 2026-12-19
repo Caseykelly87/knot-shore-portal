@@ -248,6 +248,12 @@ All notable changes to this project are recorded here. The format follows
   literal paths, so the daily job warms 23 pages.
 - A gross margin flag is described as the store-day's most extreme department
   margin instead of a bare "Actual" value.
+- CI starts on every pull request. A `changes` job lists the changed files
+  with `git diff`, the Linux and Windows jobs run unless all of them are
+  documents the workflow lists, and a `gate` job always runs and fails when a
+  job it waits on failed or was cancelled. `gate` is the one check to require
+  on `main`. Before, a pull request that changed only those documents started
+  no workflow, so a required check never reported.
 
 ### Added
 

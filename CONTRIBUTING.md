@@ -65,5 +65,10 @@ by their scripts. No file under `fixtures/` may be over 1 MB
 
 ## Pull requests
 
-Fill in the pull request template. CI must pass before merge. Changes that
-only touch documentation do not trigger the test workflow.
+Fill in the pull request template. CI must pass before merge. Every pull
+request runs the CI workflow. Its `changes` job lists the files the pull
+request changes, and the Linux and Windows jobs are skipped when all of them
+are documents the workflow lists (`CHANGELOG.md`, `CONTRIBUTING.md`, the
+testing notes, `scripts/README.md` and the pull request template). The `gate`
+job always runs and fails when a job it waits on failed or was cancelled; it
+is the one check to require on `main`.
