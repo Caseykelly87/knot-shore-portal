@@ -5,9 +5,10 @@ import {
   formatDuration,
   pipelineChecks,
   rowsWritten,
+  testCounts,
   triggerLabel,
 } from "@/lib/pipeline-health";
-import { sampleHealth, sampleRun } from "../support/pipeline-samples";
+import { sampleBuild, sampleHealth, sampleRun } from "../support/pipeline-samples";
 
 function tones(health = sampleHealth()) {
   return Object.fromEntries(pipelineChecks(health).map((c) => [c.label, c.tone]));
@@ -20,6 +21,7 @@ describe("the pipeline checks", () => {
       "Latest run": "ok",
       Failures: "ok",
       "dbt marts": "ok",
+      "dbt tests": "ok",
     });
     const text = pipelineChecks(sampleHealth()).map((c) => c.text).join(" ");
     expect(text).toContain("The data reaches Dec 17, 2026, the date it should reach now.");
@@ -98,5 +100,38 @@ describe("a run's wording", () => {
     expect(formatDuration(null)).toBe("still running");
     expect(formatChicagoTime("2026-12-18T10:07:47Z")).toBe("Dec 18, 4:07 AM CST");
     expect(formatChicagoTime("2026-07-01T15:00:00Z")).toBe("Jul 1, 10:00 AM CDT");
+  });
+
+  it("report the tests of the latest recorded dbt build", () => {
+    const check = (over: Parameters<typeof sampleBuild>[0], problems = []) =>
+      pipelineChecks(sampleHealth({ dbt_builds: [sampleBuild(over)], dbt_problems: problems }))[4];
+    expect(check({}).text).toBe("The latest build, finished Dec 18, 4:08 AM CST, passed all 79 tests.");
+    expect(check({ tests_pass: 78, tests_warn: 1 })).toMatchObject({ tone: "warn", text: expect.stringContaining("passed with 1 warning.") });
+    const failed = check({ status: "failed", tests_pass: 71, tests_fail: 3, tests_skipped: 5, models_ok: 12, models_skipped: 2 });
+    expect(failed.tone).toBe("bad");
+    expect(failed.text).toContain("had 3 tests fail or error");
+    const modelError = check({ status: "failed", models_ok: 13, models_error: 1 });
+    expect(modelError).toMatchObject({ tone: "bad", text: expect.stringContaining("failed with 1 model in error.") });
+  });
+
+  it("say when dbt results are not recorded, without calling it a problem", () => {
+    expect(pipelineChecks(sampleHealth({ dbt_builds: [], dbt_problems: [] }))[4]).toMatchObject({
+      tone: "info",
+      text: "No dbt build has been recorded yet.",
+    });
+    for (const missing of [{ dbt_builds: null, dbt_problems: null }, { dbt_builds: undefined, dbt_problems: undefined }]) {
+      const check = pipelineChecks({ ...sampleHealth(), ...missing } as ReturnType<typeof sampleHealth>)[4];
+      expect(check).toMatchObject({ label: "dbt tests", tone: "info" });
+      expect(check.text).toMatch(/does not report dbt test results/);
+    }
+  });
+});
+
+describe("testCounts", () => {
+  it("lists the non-zero counts in a fixed order", () => {
+    expect(testCounts(sampleBuild())).toBe("79 passed");
+    expect(testCounts(sampleBuild({ tests_pass: 71, tests_fail: 3, tests_skipped: 5 }))).toBe("71 passed, 3 failed, 5 skipped");
+    expect(testCounts(sampleBuild({ tests_pass: 0, tests_warn: 1, tests_error: 2 }))).toBe("1 warned, 2 errored");
+    expect(testCounts(sampleBuild({ tests_pass: 0 }))).toBe("No tests");
   });
 });

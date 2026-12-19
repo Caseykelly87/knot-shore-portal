@@ -1,10 +1,13 @@
 import { fetchPipelinePage } from "@/lib/pipeline-health-data";
 import {
   datesLoaded,
+  dbtBuilds,
   formatChicagoTime,
   formatDuration,
+  plural,
   pipelineChecks,
   rowsWritten,
+  testCounts,
   triggerLabel,
   type CheckTone,
 } from "@/lib/pipeline-health";
@@ -29,7 +32,7 @@ export const maxDuration = 30;
 export const metadata = {
   title: "Pipeline health | Knot Shore Portal",
   description:
-    "The daily pipeline's recent runs, how current its data is, the dbt marts' last builds and the row counts of the tables the API reads.",
+    "The daily pipeline's recent runs, how current its data is, the dbt marts' last builds, the dbt test results and the row counts of the tables the API reads.",
 };
 
 const PLATFORM_ACTIONS = "https://github.com/Caseykelly87/knot-shore-platform/actions/workflows/daily-pipeline.yml";
@@ -214,20 +217,94 @@ function Tables({ health }: { health: PipelineHealthPayload }) {
   );
 }
 
-function DbtTests() {
+function DbtTests({ health }: { health: PipelineHealthPayload }) {
+  // The bundled files have no warehouse, so there is nothing to say about its tests.
+  if (health.source !== "database") return null;
+  const builds = dbtBuilds(health);
+  if (builds === null) {
+    return (
+      <section aria-labelledby="dbt-tests" className="space-y-2">
+        <h2 id="dbt-tests" className="text-2xl font-semibold tracking-tight">
+          dbt tests
+        </h2>
+        <p className="text-sm" data-testid="dbt-tests-note">
+          The API does not report dbt test results from this database yet. Until it does, the daily
+          job&apos;s summary on{" "}
+          <a href={PLATFORM_ACTIONS} target="_blank" rel="noreferrer" className="underline hover:text-foreground">
+            GitHub Actions
+          </a>{" "}
+          lists each build&apos;s pass, warn and error counts.
+        </p>
+      </section>
+    );
+  }
+  const problems = health.dbt_problems ?? [];
   return (
-    <section aria-labelledby="dbt-tests" className="space-y-2">
+    <section aria-labelledby="dbt-tests" className="space-y-3">
       <h2 id="dbt-tests" className="text-2xl font-semibold tracking-tight">
         dbt tests
       </h2>
-      <p className="text-sm" data-testid="dbt-tests-note">
-        dbt runs its tests in every build, but their results are not stored where the API can read
-        them, so this page does not show them. The daily job&apos;s summary on{" "}
-        <a href={PLATFORM_ACTIONS} target="_blank" rel="noreferrer" className="underline hover:text-foreground">
-          GitHub Actions
-        </a>{" "}
-        lists each build&apos;s pass, warn and error counts.
+      <p className="text-sm text-muted-foreground">
+        Every dbt build of the daily job runs the warehouse&apos;s tests, and the ETL records each
+        build&apos;s results after it finishes. dbt skips the models that depend on a test that
+        failed, so a failed test leaves those marts on their earlier build. Times are Central.
       </p>
+      {builds.length === 0 ? (
+        <p className="text-sm" data-testid="dbt-builds-empty">
+          No dbt build has been recorded yet.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" data-testid="dbt-builds-table">
+            <thead>
+              <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <th className={th}>Finished</th>
+                <th className={th}>Status</th>
+                <th className={th}>Built from run</th>
+                <th className={th}>Tests</th>
+                <th className={th}>Models</th>
+              </tr>
+            </thead>
+            <tbody>
+              {builds.map((b) => (
+                <tr key={b.build_id} className="border-b border-border/50 align-top">
+                  <td className={cn(td, "whitespace-nowrap")}>{formatChicagoTime(b.finished_at)}</td>
+                  <td className={cn(td, b.status === "failed" && "font-semibold text-red-700")}>{b.status}</td>
+                  <td className={cn(td, "tabular-nums")}>{b.load_id ?? "–"}</td>
+                  <td className={td}>{testCounts(b)}</td>
+                  <td className={cn(td, "tabular-nums whitespace-nowrap")}>
+                    {formatCount(b.models_ok)} built
+                    {b.models_error > 0 ? `, ${formatCount(b.models_error)} in error` : ""}
+                    {b.models_skipped > 0 ? `, ${formatCount(b.models_skipped)} skipped` : ""}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {builds.length > 0 && problems.length === 0 && (
+        <p className="text-sm" data-testid="dbt-problems-none">
+          Every test of the latest build passed.
+        </p>
+      )}
+      {problems.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-lg font-semibold">Tests that did not pass in the latest build</h3>
+          <ul className="space-y-1 text-sm" data-testid="dbt-problems">
+            {problems.map((p) => (
+              <li key={`${p.status}-${p.test_name}-${p.model ?? ""}`}>
+                <span className={cn("font-semibold", p.status === "warn" ? "text-amber-800" : "text-red-700")}>
+                  {p.status === "warn" ? "Warned" : p.status === "fail" ? "Failed" : "Error"}
+                </span>{" "}
+                <span className="font-mono text-xs">{p.test_name}</span>
+                {p.model ? ` on ${p.model}` : ""}
+                {p.failures !== null && p.failures > 0 ? ` (${plural(p.failures, "row")})` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -273,7 +350,7 @@ export default async function PipelinePage() {
           <Runs health={data.health} />
           <Marts health={data.health} />
           <Tables health={data.health} />
-          <DbtTests />
+          <DbtTests health={data.health} />
         </>
       )}
     </article>

@@ -90,8 +90,9 @@ export function validatePipelineHealth(raw: unknown): void {
     throw new UpstreamError(`${what}: source is not database or fixture`);
   }
   requireFields(body, what, ["runs"], []);
-  for (const key of ["marts", "tables"]) {
-    if (body[key] !== null && !Array.isArray(body[key])) {
+  // dbt_builds and dbt_problems may be missing (an API older than them) as well as null.
+  for (const key of ["marts", "tables", "dbt_builds", "dbt_problems"]) {
+    if (body[key] !== null && body[key] !== undefined && !Array.isArray(body[key])) {
       throw new UpstreamError(`${what}: ${key} is not a list or null`);
     }
   }

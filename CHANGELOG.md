@@ -263,6 +263,14 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- `/pipeline` shows dbt's test results: a fifth check on whether the latest
+  recorded dbt build passed its tests, a table of the newest 10 builds with
+  their test and model counts, and the tests of the latest build that warned,
+  failed or errored, from the API's new `dbt_builds` and `dbt_problems` on
+  `/health/pipeline` (the OpenAPI copy and `lib/generated/api-types.ts` are
+  updated from the API). When the API reports none, or is older than those
+  fields, the check is a note and the section keeps pointing to the daily
+  job's summary.
 - The Vercel build wakes the API before `next build` (`pnpm wake-api`): it asks
   `/health` every 2 seconds for at most 60 seconds, says why when it gives up,
   and never fails the build.

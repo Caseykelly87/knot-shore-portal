@@ -1,4 +1,4 @@
-import type { PipelineHealthPayload, PipelineRunPayload } from "@/lib/api-types";
+import type { DbtBuildPayload, PipelineHealthPayload, PipelineRunPayload } from "@/lib/api-types";
 
 /** A run as /health/pipeline lists it; fields can be overridden. */
 export function sampleRun(over: Partial<PipelineRunPayload> = {}): PipelineRunPayload {
@@ -16,6 +16,26 @@ export function sampleRun(over: Partial<PipelineRunPayload> = {}): PipelineRunPa
     rows_store: 26,
     rows_department: 260,
     rows_flags: 1,
+    ...over,
+  };
+}
+
+/** A recorded dbt build that passed, as /health/pipeline lists it; fields can be overridden. */
+export function sampleBuild(over: Partial<DbtBuildPayload> = {}): DbtBuildPayload {
+  return {
+    build_id: 12,
+    started_at: "2026-12-18T10:08:01Z",
+    finished_at: "2026-12-18T10:08:41Z",
+    status: "succeeded",
+    load_id: 47,
+    tests_pass: 79,
+    tests_warn: 0,
+    tests_fail: 0,
+    tests_error: 0,
+    tests_skipped: 0,
+    models_ok: 14,
+    models_error: 0,
+    models_skipped: 0,
     ...over,
   };
 }
@@ -69,6 +89,8 @@ export function sampleHealth(over: Partial<PipelineHealthPayload> = {}): Pipelin
       { table: "grocery.dim_stores", layer: "landing", rows: 34 },
       { table: "marts.exception_list", layer: "mart", rows: null },
     ],
+    dbt_builds: [sampleBuild(), sampleBuild({ build_id: 11, load_id: 46, started_at: "2026-12-17T10:08:02Z", finished_at: "2026-12-17T10:08:44Z" })],
+    dbt_problems: [],
     ...over,
   };
 }

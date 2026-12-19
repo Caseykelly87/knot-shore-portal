@@ -40,6 +40,8 @@ export type ExceptionsSummaryPayload = Received<Schemas["ExceptionsOut"]>;
 /** /health/pipeline, read by the pipeline page; not a summary, so taken as the API sends it. */
 export type PipelineHealthPayload = Schemas["PipelineHealthOut"];
 export type PipelineRunPayload = Schemas["PipelineRun"];
+export type DbtBuildPayload = Schemas["DbtBuild"];
+export type DbtProblemPayload = Schemas["DbtProblem"];
 
 /**
  * A summary response without its envelope (freshness, served_from and
