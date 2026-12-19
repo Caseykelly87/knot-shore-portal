@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:deploy": "pnpm wake-api && next build && pnpm check-build-pages",
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
@@ -17,7 +18,10 @@
     "api-types": "openapi-typescript openapi/economic-data-api.json -o lib/generated/api-types.ts",
     "api-types:check": "openapi-typescript openapi/economic-data-api.json -o lib/generated/api-types.ts --check",
     "chain-pages": "tsx scripts/generate-chain-pages.ts",
-    "chain-pages:check": "tsx scripts/generate-chain-pages.ts --check"
+    "chain-pages:check": "tsx scripts/generate-chain-pages.ts --check",
+    "wake-api": "tsx scripts/wake-api.ts",
+    "check-build-pages": "tsx scripts/check-build-pages.ts",
+    "check-deployed-pages": "tsx scripts/check-deployed-pages.ts"
   },
   "dependencies": {
     "@base-ui-components/react": "1.0.0-rc.0",

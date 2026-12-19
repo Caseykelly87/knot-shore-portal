@@ -225,8 +225,9 @@ export default function PortalPage() {
           for the API across all its requests, and each request a 15 second timeout, long
           enough for the API and its database to start from zero after an idle spell. If the API
           fails or runs out of time, the page is built from the captured responses, says so, and
-          is not kept: it is rendered from the API again within the hour, and at the next
-          revalidation. What is cached is the validated result of each request, never the raw
+          is not kept: it is rendered from the API again on the first visit after 5 minutes,
+          and at the next revalidation. What is cached is the validated result of each request,
+          never the raw
           response, so a malformed answer or one the API served from its own fixtures is not
           kept either. After a successful revalidation the daily job must request each
           prerendered page and check that it says &quot;Live database&quot; with the new date,

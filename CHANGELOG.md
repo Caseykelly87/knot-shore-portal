@@ -52,6 +52,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The README, the about pages and each page's fixture note describe the
+  fallback as Next 16 handles it: a page built from fixtures is rendered from
+  the API again on the first visit after 5 minutes, the home page included.
+  They said "within the hour", and the README named the Next 14.2 exception
+  for `/`. `tests/app/copy-facts.test.ts` fails on the old wording and checks
+  that each of those places names the 5-minute retry.
 - Next.js 16.5.1 with React 19.3 (was Next.js 14.2.35 with React 18). Page
   params and search params are awaited, and the revalidate route expires the
   data tag at once with `{ expire: 0 }`, as before. The upgrade clears 17 of
@@ -251,6 +257,20 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- The Vercel build wakes the API before `next build` (`pnpm wake-api`): it asks
+  `/health` every 2 seconds for at most 60 seconds, says why when it gives up,
+  and never fails the build.
+- A production build on Vercel stops when any prerendered data page was built
+  from fixtures, or recorded nothing (`pnpm check-build-pages`), so the
+  deployment already live stays live. Each page's freshness line records what
+  the page was built from while `next build` renders it
+  (`.next/page-sources.jsonl`), and the check reads that record. `PUBLISH_FIXTURE_PAGES=true` lets it publish them during an API outage,
+  and the build log says so. Before, the production build of Dec 18, 2026
+  published the home page and the detection quality page from fixtures.
+- `.github/workflows/deploy-check.yml` reads every prerendered data page from
+  the production address after each production deployment, without
+  revalidating, and opens an issue when any page was built from fixtures. It
+  runs once the repository variable `PORTAL_URL` is set.
 - `tests/app/copy-facts.test.ts`: one check per fact that has gone stale in
   the copy (store counts, the schedule, the migrations, the two parquet copies,
   offline-only wording, tool names), read from data or from

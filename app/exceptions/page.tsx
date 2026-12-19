@@ -73,7 +73,7 @@ export default async function ExceptionsPage({ searchParams }: ExceptionsPagePro
             </Link>
             .
           </p>
-          <DataFreshness freshness={data.freshness} />
+          <DataFreshness freshness={data.freshness} page="/exceptions" />
         </header>
         <OfflineCopyNotice data={data} />
       </div>
@@ -90,7 +90,7 @@ export default async function ExceptionsPage({ searchParams }: ExceptionsPagePro
           Operational triage view across all stores. {formatCount(window.total)} exceptions
           flagged{span}.
         </p>
-        <DataFreshness freshness={data.freshness} />
+        <DataFreshness freshness={data.freshness} page="/exceptions" />
       </header>
 
       <ExceptionsContext

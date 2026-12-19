@@ -49,7 +49,7 @@ export default async function DepartmentsIndexPage() {
         <p className="text-muted-foreground">
           Knot Shore Grocery: performance across product departments
         </p>
-        <DataFreshness freshness={freshness} />
+        <DataFreshness freshness={freshness} page="/departments" />
       </header>
 
       <p className="text-sm text-muted-foreground max-w-3xl">

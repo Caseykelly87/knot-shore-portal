@@ -30,7 +30,7 @@ export default async function DashboardPage() {
           windowEndDate={data.windowEndDate}
           periods={data.periods}
         />
-        <DataFreshness freshness={data.freshness} />
+        <DataFreshness freshness={data.freshness} page="/" />
       </header>
 
       <p className="max-w-3xl text-sm text-muted-foreground" data-testid="portfolio-intro">

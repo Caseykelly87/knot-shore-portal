@@ -65,7 +65,7 @@ export default async function DepartmentPage({ params }: DepartmentPageProps) {
         totalStores={data.totalStores}
       />
 
-      <DataFreshness freshness={data.freshness} />
+      <DataFreshness freshness={data.freshness} page={`/departments/${departmentId}`} />
 
       <DepartmentKPICards
         totalSales={data.totalSales}

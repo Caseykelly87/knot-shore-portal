@@ -26,7 +26,7 @@ export default async function StoresIndexPage() {
         <p className="text-muted-foreground">
           Knot Shore Grocery: {formatCount(entries.length)} open stores
         </p>
-        <DataFreshness freshness={freshness} />
+        <DataFreshness freshness={freshness} page="/stores" />
       </header>
 
       <p className="text-sm text-muted-foreground max-w-3xl">

@@ -9,6 +9,7 @@ import {
   ETL_MIGRATIONS,
 } from "@/lib/about/platform-facts";
 import { countWord } from "@/lib/formatters";
+import { FALLBACK_RETRY_SECONDS } from "@/lib/api-mode";
 
 /**
  * The copy (pages, components, about texts, READMEs) against the facts
@@ -117,6 +118,31 @@ describe("the copy against the facts", () => {
     const detection = /\binjected\b|\bclean store-days\b/i;
     expect(ratio.test("they flag 295 of the 297") && detection.test("297 injected store-days")).toBe(true);
     expect(findings(/[^.]+/, (m) => ratio.test(m[0]) && detection.test(m[0])).map((f) => f.slice(0, 160))).toEqual([]);
+  });
+
+  it("describes the fallback retry as Next 16 does it: every page after 5 minutes, none after an hour", () => {
+    // Next 14.2 kept the home page's fallback for up to the hourly re-render;
+    // on Next 16 every data page, the home page included, is rendered from the
+    // API again on the first visit after FALLBACK_RETRY_SECONDS.
+    const nextFourteen = /\bwithin (?:the|an) hour\b|\bup to an hour\b|\bhourly ceiling\b|\b14\.2\.35\b|under `\/index`/i;
+    // The pattern's reach, on the wording that went stale.
+    for (const old of [
+      "it is built again from the API within the hour",
+      "rendered again from the API within the hour (the hourly ceiling; usually after 5 minutes",
+      "where 14.2.35 records the time under `/index`",
+    ]) {
+      expect(nextFourteen.test(old), old).toBe(true);
+    }
+    expect(nextFourteen.test("re-rendered at least hourly from the cached results")).toBe(false);
+    expect(findings(nextFourteen)).toEqual([]);
+
+    // Each place that explains the fallback names the retry, read from the setting.
+    const retry = `after ${FALLBACK_RETRY_SECONDS / 60} minutes`;
+    const explainers = ["README.md", join("components", "DataFreshness.tsx"), join("lib", "about", "decisions.ts"), join("app", "about", "portal", "page.tsx")];
+    for (const file of explainers) {
+      const text = COPY.find((c) => c.file === file)?.text ?? "";
+      expect(text.includes(retry), `${file} says "${retry}"`).toBe(true);
+    }
   });
 
   it("describes the public site as deployed and live", () => {

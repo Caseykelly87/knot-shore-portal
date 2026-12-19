@@ -4,7 +4,7 @@ import { DataFreshness } from "@/components/DataFreshness";
 import type { PageFreshness } from "@/lib/data-source-state";
 
 function renderWith(freshness: PageFreshness) {
-  render(<DataFreshness freshness={freshness} />);
+  render(<DataFreshness freshness={freshness} page="/stores" />);
   return screen.getByTestId("data-freshness");
 }
 
@@ -36,7 +36,7 @@ describe("DataFreshness", () => {
     const el = renderWith({ source: "portal-fixture", dataThrough: "2025-12-31", stale: false, portalReason: "upstream_failed" });
     expect(el).toHaveTextContent("Source: Portal fixtures");
     expect(el).toHaveTextContent(
-      "The API could not be reached when this page was built, so it shows the portal's copy of the knot-shore chain's frozen window, Jan 1, 2024 to Dec 31, 2025; it is built again from the API within the hour.",
+      "The API could not be reached when this page was built, so it shows the portal's copy of the knot-shore chain's frozen window, Jan 1, 2024 to Dec 31, 2025; it is built again from the API on the first visit after 5 minutes.",
     );
   });
 
