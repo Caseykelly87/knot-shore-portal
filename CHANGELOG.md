@@ -345,6 +345,16 @@ All notable changes to this project are recorded here. The format follows
   API contract's frozen-window values, and an opt-in parity run against a live
   API.
 
+- `/pipeline`, linked from the top bar: the daily pipeline's recent runs, how
+  current its data is against the date it should reach, each dbt mart's last
+  build and the row count of every table the API reads, from the API's new
+  `/health/pipeline` (the OpenAPI copy and `lib/generated/api-types.ts` are
+  updated from the API). The answer is at most five minutes old. The page
+  never shows fixture data: without the API it says the state is unknown, and
+  in demo mode that there is no run log. dbt's test results are not stored
+  where the API can read them, so the page points to the daily job's summary
+  for them.
+
 ### Removed
 
 - The per-file copy scans (`store-count-copy.test.ts`,

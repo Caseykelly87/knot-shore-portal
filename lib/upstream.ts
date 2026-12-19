@@ -269,3 +269,33 @@ async function fetchOnce<T>(
   }
   return body as T;
 }
+
+/**
+ * Like fetchUpstreamJson, for a page whose answer must not wait for the
+ * next pipeline run: the validated answer is cached under the data tag
+ * (so the revalidate route still clears it) and also for at most
+ * `seconds`, which also caps the lifetime of the page that reads it. A
+ * failed request throws and nothing is cached.
+ */
+export async function fetchUpstreamJsonFresh<T>(
+  path: string,
+  budget: UpstreamBudget,
+  seconds: number,
+  options: UpstreamFetchOptions = {},
+): Promise<T> {
+  const run = () =>
+    shared(`${path}#fresh`, async () => {
+      const body = await fetchWithRetry<T>(path, budget, options);
+      options.validate?.(body);
+      return body;
+    });
+  try {
+    return await unstable_cache(run, ["knot-shore-upstream-fresh", path], {
+      tags: [DATA_CACHE_TAG],
+      revalidate: seconds,
+    })();
+  } catch (err) {
+    if (isOutsideNext(err)) return run();
+    throw err;
+  }
+}

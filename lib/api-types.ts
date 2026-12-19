@@ -37,6 +37,10 @@ export type DepartmentsSummaryPayload = Received<Schemas["DepartmentsOut"]>;
 export type DepartmentSummaryPayload = Received<Schemas["DepartmentDetailOut"]>;
 export type ExceptionsSummaryPayload = Received<Schemas["ExceptionsOut"]>;
 
+/** /health/pipeline, read by the pipeline page; not a summary, so taken as the API sends it. */
+export type PipelineHealthPayload = Schemas["PipelineHealthOut"];
+export type PipelineRunPayload = Schemas["PipelineRun"];
+
 /**
  * A summary response without its envelope (freshness, served_from and
  * data_through): the part the page's figures come from, and what a
