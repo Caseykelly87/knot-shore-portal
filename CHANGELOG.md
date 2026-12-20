@@ -7,6 +7,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- `/pipeline` marks a missing value with "n/a", as the rest of the portal
+  does, in place of an en dash: a run's macro status and row counts, a
+  mart's date and run, and a dbt build's load.
+- `/pipeline` shows "Rebuilt on every build" as the build time of a mart
+  that records none, such as `dim_store`, in place of "Not recorded".
+- The offline `/api/*` routes take their rule ids from `lib/rule-catalog.ts`
+  and no longer keep a second list in `lib/offline-query.ts`.
 - A 500 that Cloud Run sends itself, when a request waited too long for the
   API's cold instance, is tried once more after one second if that fits the
   page budget. It is told apart by the missing `X-Request-ID` header, which
