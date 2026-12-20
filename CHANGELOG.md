@@ -52,6 +52,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The portal's public address is https://knotshore.caseykelly.dev. The
+  README, the about page, the architecture page and the example in
+  `scripts/check-deployed-pages.ts` link to it. The Vercel address still
+  serves the same deployment.
 - The README, the about pages and each page's fixture note describe the
   fallback as Next 16 handles it: a page built from fixtures is rendered from
   the API again on the first visit after 5 minutes, the home page included.

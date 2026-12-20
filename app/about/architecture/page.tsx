@@ -282,12 +282,12 @@ export default function ArchitecturePage() {
         <p className="text-sm text-muted-foreground">
           The deployment at{" "}
           <a
-            href="https://knot-shore-portal.vercel.app"
+            href="https://knotshore.caseykelly.dev"
             target="_blank"
             rel="noreferrer"
             className="underline hover:text-foreground transition-colors"
           >
-            knot-shore-portal.vercel.app
+            knotshore.caseykelly.dev
           </a>{" "}
           is the hosted version: the portal on Vercel in online mode, reading the API on Google
           Cloud Run, which reads the Postgres database the daily job loads. See{" "}

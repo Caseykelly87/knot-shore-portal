@@ -4,7 +4,7 @@
  * cannot be read (lib/deploy/deployed-pages.ts). The deploy-check
  * workflow runs it after each production deployment.
  *
- *   PORTAL_URL=https://knot-shore-portal.vercel.app pnpm check-deployed-pages
+ *   PORTAL_URL=https://knotshore.caseykelly.dev pnpm check-deployed-pages
  */
 
 import { checkDeployedPages } from "../lib/deploy/deployed-pages";
