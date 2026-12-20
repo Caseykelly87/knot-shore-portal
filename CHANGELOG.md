@@ -274,6 +274,39 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Signed-in exception triage at `/triage`, off unless `TRIAGE_ENABLED` is
+  `true`. A signed-in user lists the workspace's flags with the public
+  filters plus a status filter, paging, a status badge written out in words,
+  whether each flag is acknowledged and its note count; opens a flag to see
+  its values, acknowledge it, change its status, add notes of up to 1,000
+  characters and read its notes and audit trail; and lists the triage
+  records whose flag is no longer raised (`/triage/orphans`). A status change
+  sends the version the page read, and when someone changed the flag since,
+  the page says so and shows its status now, who set it and when. Sign-in is
+  Clerk (`@clerk/nextjs` 7.15.3, pinned), GitHub for the owner, and
+  `/triage/sign-in` has a "Try the triage demo" button that first asks the
+  API's `GET /triage/demo/capacity` (no token) whether a sandbox is free and
+  stops with a plain message when none is or the check fails, then signs the
+  visitor up with a generated username and password through Clerk's own
+  sign-up flow, so its bot protection runs, then starts a 24 hour sandbox
+  with the API's `POST /triage/demo`. When the demo still cannot start, the
+  account made in that click is deleted (only a generated demo account: no
+  GitHub link, email or phone) and the browser signs out, so a refused
+  visitor keeps no account. Every server action answers 404 while triage is
+  off, before it reaches Clerk or the API. The portal's server calls the API's new
+  `/triage` routes with the session token and no caching; the browser never
+  calls them. The OpenAPI copy and `lib/generated/api-types.ts` are updated
+  from the API.
+- The public pages are unchanged: `proxy.ts` runs on `/triage` only,
+  `ClerkProvider` wraps the triage layout only, and every `/triage` answer is
+  `private, no-store`. With triage off `/triage` answers 404 without touching
+  Clerk, so builds and CI need no Clerk keys. On a production deployment a
+  `/triage` request on another address than `TRIAGE_ORIGIN` (default
+  https://knotshore.caseykelly.dev) gets a 308 there. The header shows a
+  plain "Sign in" link to `/triage` when triage is on.
+- `pnpm check-static-routes`, run in CI after `pnpm build`: fails when a
+  public page stops being prerendered (apart from `/exceptions`, which renders
+  per request by design) or its client bundle includes Clerk.
 - `/pipeline` shows dbt's test results: a fifth check on whether the latest
   recorded dbt build passed its tests, a table of the newest 10 builds with
   their test and model counts, and the tests of the latest build that warned,
