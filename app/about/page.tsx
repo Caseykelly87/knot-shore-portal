@@ -211,12 +211,12 @@ export default function AboutPage() {
         <p className="text-sm text-muted-foreground">
           The Vercel deployment at{" "}
           <a
-            href="https://knot-shore-portal.vercel.app"
+            href="https://knotshore.caseykelly.dev"
             target="_blank"
             rel="noreferrer"
             className="underline hover:text-foreground transition-colors"
           >
-            knot-shore-portal.vercel.app
+            knotshore.caseykelly.dev
           </a>{" "}
           runs in online mode against the API on Google Cloud Run, which reads a Neon Postgres
           database that a daily job in the orchestration repo loads. The same repo runs the four
