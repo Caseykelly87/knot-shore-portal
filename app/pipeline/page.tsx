@@ -170,7 +170,7 @@ function Marts({ health }: { health: PipelineHealthPayload }) {
                 <td className={td}>{mart.data_through ? formatIsoDate(mart.data_through) : "–"}</td>
                 <td className={cn(td, "tabular-nums")}>{mart.source_load_id ?? "–"}</td>
                 <td className={cn(td, "whitespace-nowrap")}>
-                  {mart.built_at ? formatChicagoTime(mart.built_at) : "Not recorded"}
+                  {mart.built_at ? formatChicagoTime(mart.built_at) : "Rebuilt on every build"}
                 </td>
               </tr>
             ))}

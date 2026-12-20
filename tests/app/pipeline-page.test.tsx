@@ -44,7 +44,7 @@ describe("the pipeline page", () => {
     const marts = within(screen.getByTestId("marts-table")).getAllByRole("row");
     expect(marts).toHaveLength(6);
     expect(marts[5]).toHaveTextContent("dim_store");
-    expect(marts[5]).toHaveTextContent("Not recorded");
+    expect(marts[5]).toHaveTextContent("Rebuilt on every build");
 
     const tables = screen.getByTestId("tables-table");
     expect(tables).toHaveTextContent("247,902");
