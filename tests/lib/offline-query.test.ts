@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { queryOfflineRows, MAX_PAGE_SIZE } from "@/lib/offline-query";
+import { RULE_CATALOG, RULE_IDS } from "@/lib/rule-catalog";
 
 const rows = [
   { date: "2025-01-01", store_id: 1, department_id: 1, rule_id: "revenue_band", severity_level: "info" },
@@ -90,6 +93,23 @@ describe("queryOfflineRows", () => {
       expect(r.body).toMatchObject({ total: 0, items: [] });
     },
   );
+
+  it("accepts every rule id in the rule catalog and names them in the 422", () => {
+    for (const id of Object.keys(RULE_CATALOG)) {
+      expect(queryOfflineRows(rows, q(`rule_id=${id}`), ALL).status).toBe(200);
+    }
+    const r = queryOfflineRows(rows, q("rule_id=nope"), ALL);
+    const detail = (r.body as { detail: { msg: string }[] }).detail;
+    expect(detail[0].msg).toBe(`must be one of ${RULE_IDS.join(", ")}`);
+  });
+
+  it("takes its rule ids from the rule catalog, not from a list of its own", () => {
+    const source = readFileSync(join(process.cwd(), "lib", "offline-query.ts"), "utf8");
+    expect(source).toMatch(/import \{[^}]*\bRULE_IDS\b[^}]*\} from "@\/lib\/rule-catalog";/);
+    for (const id of Object.keys(RULE_CATALOG)) {
+      expect(source).not.toContain(`"${id}"`);
+    }
+  });
 
   it("answers an inverted date range with the API's 400", () => {
     const r = queryOfflineRows(rows, q("start_date=2025-02-01&end_date=2025-01-01"));
