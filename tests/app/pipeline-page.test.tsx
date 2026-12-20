@@ -4,7 +4,8 @@ import PipelinePage from "@/app/pipeline/page";
 import * as pipelinePage from "@/app/pipeline/page";
 import { PIPELINE_PAGE_SECONDS } from "@/lib/pipeline-health-data";
 import { API_BASE, stubApi } from "../support/summary-samples";
-import { sampleBuild, sampleHealth } from "../support/pipeline-samples";
+import { BLANK_MARK } from "@/lib/formatters";
+import { sampleBuild, sampleHealth, sampleRun } from "../support/pipeline-samples";
 
 afterEach(() => {
   cleanup();
@@ -58,6 +59,36 @@ describe("the pipeline page", () => {
     expect(screen.getByTestId("dbt-problems-none")).toHaveTextContent("Every test of the latest build passed.");
     expect(screen.queryByTestId("dbt-tests-note")).toBeNull();
     expect(screen.getByTestId("pipeline-read-at")).toHaveTextContent("Read Dec 18, 10:00 AM CST");
+  }, 20_000);
+
+  it("marks a missing value the way the rest of the portal does, with no dash", async () => {
+    const health = sampleHealth();
+    online({
+      "/health/pipeline": sampleHealth({
+        runs: [sampleRun({ macro_status: null, rows_store: null, rows_department: null, rows_flags: null })],
+        marts: [
+          { name: "store_summary", readable: true, current: false, data_through: null, source_load_id: null, built_at: null },
+        ],
+        dbt_builds: [sampleBuild({ load_id: null })],
+        tables: health.tables,
+      }),
+    });
+    const { container } = render(await PipelinePage());
+
+    const run = within(screen.getByTestId("runs-table")).getAllByRole("row")[1];
+    const runCells = within(run).getAllByRole("cell").map((cell) => cell.textContent);
+    expect(runCells[5]).toBe(BLANK_MARK);
+    expect(runCells[7]).toBe(BLANK_MARK);
+
+    const mart = within(screen.getByTestId("marts-table")).getAllByRole("row")[1];
+    const martCells = within(mart).getAllByRole("cell").map((cell) => cell.textContent);
+    expect(martCells.slice(2)).toEqual([BLANK_MARK, BLANK_MARK, "Rebuilt on every build"]);
+
+    const build = within(screen.getByTestId("dbt-builds-table")).getAllByRole("row")[1];
+    expect(within(build).getAllByRole("cell")[2]).toHaveTextContent(BLANK_MARK);
+
+    expect(container.textContent).not.toMatch(/[\u2013\u2014]/);
+    expect(container.textContent).not.toContain("Not recorded");
   }, 20_000);
 
   it("says the state is unknown, never healthy, when the API does not answer", async () => {

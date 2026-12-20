@@ -8,7 +8,7 @@
  */
 
 import type { DbtBuildPayload, PipelineHealthPayload, PipelineRunPayload } from "@/lib/api-types";
-import { formatCount, formatIsoDate } from "@/lib/formatters";
+import { BLANK_MARK, formatCount, formatIsoDate } from "@/lib/formatters";
 
 export type CheckTone = "ok" | "warn" | "bad" | "info";
 
@@ -65,11 +65,11 @@ export function datesLoaded(run: PipelineRunPayload): string {
   return "None new";
 }
 
-/** "26 / 260 / 1", or a dash when the run recorded no counts. */
+/** "26 / 260 / 1", or the blank mark when the run recorded no counts. */
 export function rowsWritten(run: PipelineRunPayload): string {
   const counts = [run.rows_store, run.rows_department, run.rows_flags];
-  if (counts.every((n) => n === null)) return "–";
-  return counts.map((n) => (n === null ? "–" : formatCount(n))).join(" / ");
+  if (counts.every((n) => n === null)) return BLANK_MARK;
+  return counts.map((n) => (n === null ? BLANK_MARK : formatCount(n))).join(" / ");
 }
 
 /** "1 row", "3 rows": a count with its noun. */
