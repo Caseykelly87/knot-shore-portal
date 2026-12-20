@@ -219,12 +219,13 @@ export interface paths {
          *     with the dates each run loaded and the rows it wrote) and counts over
          *     the whole run log; how far the data reaches against the date it
          *     should reach; each dbt mart the summaries read (readable, current,
-         *     last date, and its last build from marts.mart_builds); and the row
-         *     count of every landing table and mart the API reads. dbt's test
-         *     results are not stored where the API can read them, so there are
-         *     none here. When the files are served there is no run log: the lists
-         *     are empty and ``reason`` says why. The default request is cached
-         *     for a minute per data state. 503 with Retry-After while the database is busy.
+         *     last date, and its last build from marts.mart_builds); the row count
+         *     of every landing table and mart the API reads; and the newest
+         *     recorded dbt builds with the tests of the newest that warned, failed
+         *     or errored (null before the ETL records builds). When the files are
+         *     served there is no run log: the lists are empty and ``reason`` says
+         *     why. The default request is cached for a minute per data state. 503
+         *     with Retry-After while the database is busy.
          */
         get: operations["get_pipeline_health_health_pipeline_get"];
         put?: never;
@@ -747,6 +748,68 @@ export interface components {
              * Format: date
              */
             start: string;
+        };
+        /** DbtBuild */
+        DbtBuild: {
+            /** Build Id */
+            build_id: number;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /**
+             * Load Id
+             * @description The newest landing load when the build started.
+             */
+            load_id: number | null;
+            /** Models Error */
+            models_error: number;
+            /** Models Ok */
+            models_ok: number;
+            /** Models Skipped */
+            models_skipped: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @description failed when a test failed or errored or a model errored; a warning alone does not fail a build.
+             * @enum {string}
+             */
+            status: "succeeded" | "failed";
+            /** Tests Error */
+            tests_error: number;
+            /** Tests Fail */
+            tests_fail: number;
+            /** Tests Pass */
+            tests_pass: number;
+            /** Tests Skipped */
+            tests_skipped: number;
+            /** Tests Warn */
+            tests_warn: number;
+        };
+        /** DbtProblem */
+        DbtProblem: {
+            /**
+             * Failures
+             * @description Failing rows, as dbt counts them.
+             */
+            failures: number | null;
+            /**
+             * Model
+             * @description The model a generic test is attached to; null for a singular test.
+             */
+            model: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "warn" | "fail" | "error";
+            /** Test Name */
+            test_name: string;
         };
         /** Deduplication */
         Deduplication: {
@@ -1434,6 +1497,16 @@ export interface components {
              * @description Latest date in the store daily metrics.
              */
             data_through: string | null;
+            /**
+             * Dbt Builds
+             * @description The newest recorded dbt builds of the warehouse, newest first (the ETL's ops.dbt_builds, written after each build). Null when the files are served or the database has no such table yet (before the ETL's revision 0007).
+             */
+            dbt_builds: components["schemas"]["DbtBuild"][] | null;
+            /**
+             * Dbt Problems
+             * @description The tests of the newest recorded build that warned, failed or errored; empty when every test passed or no build is recorded. Null when dbt_builds is null.
+             */
+            dbt_problems: components["schemas"]["DbtProblem"][] | null;
             /**
              * Marts
              * @description Each dbt mart the summaries read; null when the files are served.

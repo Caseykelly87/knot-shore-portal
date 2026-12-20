@@ -7,7 +7,7 @@
  * freshness target are kept in.
  */
 
-import type { PipelineHealthPayload, PipelineRunPayload } from "@/lib/api-types";
+import type { DbtBuildPayload, PipelineHealthPayload, PipelineRunPayload } from "@/lib/api-types";
 import { formatCount, formatIsoDate } from "@/lib/formatters";
 
 export type CheckTone = "ok" | "warn" | "bad" | "info";
@@ -72,7 +72,8 @@ export function rowsWritten(run: PipelineRunPayload): string {
   return counts.map((n) => (n === null ? "–" : formatCount(n))).join(" / ");
 }
 
-function plural(n: number, one: string, many: string = `${one}s`): string {
+/** "1 row", "3 rows": a count with its noun. */
+export function plural(n: number, one: string, many: string = `${one}s`): string {
   return `${formatCount(n)} ${n === 1 ? one : many}`;
 }
 
@@ -157,6 +158,66 @@ function martsCheck(h: PipelineHealthPayload): PipelineCheck {
   };
 }
 
+/**
+ * The recorded dbt builds, or null when the API has none to give: in file
+ * mode, on a database the ETL has not yet migrated to revision 0007, or
+ * from an API older than the field (it is missing then, not null).
+ */
+export function dbtBuilds(h: PipelineHealthPayload): DbtBuildPayload[] | null {
+  return h.dbt_builds ?? null;
+}
+
+/** "71 passed, 3 failed, 5 skipped": the non-zero test counts of a build, in this order. */
+export function testCounts(b: DbtBuildPayload): string {
+  const parts: [number, string][] = [
+    [b.tests_pass, "passed"],
+    [b.tests_warn, "warned"],
+    [b.tests_fail, "failed"],
+    [b.tests_error, "errored"],
+    [b.tests_skipped, "skipped"],
+  ];
+  const shown = parts.filter(([n]) => n > 0).map(([n, word]) => `${formatCount(n)} ${word}`);
+  return shown.length > 0 ? shown.join(", ") : "No tests";
+}
+
+function dbtTestsCheck(h: PipelineHealthPayload): PipelineCheck {
+  const label = "dbt tests";
+  const builds = dbtBuilds(h);
+  if (builds === null) {
+    return { label, tone: "info", text: "The API does not report dbt test results from this database yet." };
+  }
+  const latest = builds[0];
+  if (!latest) return { label, tone: "info", text: "No dbt build has been recorded yet." };
+  const when = formatChicagoTime(latest.finished_at);
+  const broken = latest.tests_fail + latest.tests_error;
+  if (broken > 0) {
+    return {
+      label,
+      tone: "bad",
+      text: `The latest build, finished ${when}, had ${plural(broken, "test")} fail or error; they are listed under dbt tests below.`,
+    };
+  }
+  if (latest.status === "failed") {
+    return {
+      label,
+      tone: "bad",
+      text: `The latest build, finished ${when}, failed with ${plural(latest.models_error, "model")} in error.`,
+    };
+  }
+  if (latest.tests_warn > 0) {
+    return {
+      label,
+      tone: "warn",
+      text: `The latest build, finished ${when}, passed with ${plural(latest.tests_warn, "warning")}.`,
+    };
+  }
+  return {
+    label,
+    tone: "ok",
+    text: `The latest build, finished ${when}, passed all ${plural(latest.tests_pass, "test")}.`,
+  };
+}
+
 /** The checks at the top of the page, in reading order. */
 export function pipelineChecks(h: PipelineHealthPayload): PipelineCheck[] {
   if (h.source !== "database") {
@@ -168,5 +229,5 @@ export function pipelineChecks(h: PipelineHealthPayload): PipelineCheck[] {
       },
     ];
   }
-  return [freshnessCheck(h), latestRunCheck(h), failuresCheck(h), martsCheck(h)];
+  return [freshnessCheck(h), latestRunCheck(h), failuresCheck(h), martsCheck(h), dbtTestsCheck(h)];
 }

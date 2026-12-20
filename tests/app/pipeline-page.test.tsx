@@ -4,7 +4,7 @@ import PipelinePage from "@/app/pipeline/page";
 import * as pipelinePage from "@/app/pipeline/page";
 import { PIPELINE_PAGE_SECONDS } from "@/lib/pipeline-health-data";
 import { API_BASE, stubApi } from "../support/summary-samples";
-import { sampleHealth } from "../support/pipeline-samples";
+import { sampleBuild, sampleHealth } from "../support/pipeline-samples";
 
 afterEach(() => {
   cleanup();
@@ -31,7 +31,7 @@ describe("the pipeline page", () => {
     expect(api.calls.map((c) => new URL(c.url).pathname)).toEqual(["/health/pipeline"]);
 
     const checks = screen.getAllByTestId("pipeline-check");
-    expect(checks.map((c) => c.getAttribute("data-tone"))).toEqual(["ok", "ok", "ok", "ok"]);
+    expect(checks.map((c) => c.getAttribute("data-tone"))).toEqual(["ok", "ok", "ok", "ok", "ok"]);
 
     const runs = within(screen.getByTestId("runs-table")).getAllByRole("row");
     expect(runs).toHaveLength(3);
@@ -50,7 +50,13 @@ describe("the pipeline page", () => {
     expect(tables).toHaveTextContent("247,902");
     expect(tables).toHaveTextContent("Cannot be read");
 
-    expect(screen.getByTestId("dbt-tests-note")).toHaveTextContent(/not stored where the API can read them/);
+    const builds = within(screen.getByTestId("dbt-builds-table")).getAllByRole("row");
+    expect(builds).toHaveLength(3);
+    expect(builds[1]).toHaveTextContent("Dec 18, 4:08 AM CST");
+    expect(builds[1]).toHaveTextContent("79 passed");
+    expect(builds[1]).toHaveTextContent("14 built");
+    expect(screen.getByTestId("dbt-problems-none")).toHaveTextContent("Every test of the latest build passed.");
+    expect(screen.queryByTestId("dbt-tests-note")).toBeNull();
     expect(screen.getByTestId("pipeline-read-at")).toHaveTextContent("Read Dec 18, 10:00 AM CST");
   }, 20_000);
 
@@ -82,6 +88,48 @@ describe("the pipeline page", () => {
     expect(check).toHaveTextContent("serving its bundled files");
     expect(screen.queryByTestId("runs-table")).toBeNull();
     expect(screen.queryByTestId("marts-table")).toBeNull();
+    expect(screen.queryByTestId("dbt-builds-table")).toBeNull();
+    expect(screen.queryByTestId("dbt-tests-note")).toBeNull();
+  }, 20_000);
+
+  it("lists the tests of a failed dbt build", async () => {
+    online({
+      "/health/pipeline": sampleHealth({
+        dbt_builds: [
+          sampleBuild({ build_id: 13, status: "failed", tests_pass: 71, tests_fail: 3, tests_skipped: 5, models_ok: 12, models_skipped: 2 }),
+          sampleBuild(),
+        ],
+        dbt_problems: [
+          { test_name: "assert_store_sales_match_canonical_totals", model: null, status: "fail", failures: 1 },
+          { test_name: "accepted_range_store_day_total_sales", model: "store_day", status: "warn", failures: 4 },
+        ],
+      }),
+    });
+    render(await PipelinePage());
+    expect(screen.getAllByTestId("pipeline-check")[4]).toHaveAttribute("data-tone", "bad");
+    const builds = within(screen.getByTestId("dbt-builds-table")).getAllByRole("row");
+    expect(builds[1]).toHaveTextContent("failed");
+    expect(builds[1]).toHaveTextContent("71 passed, 3 failed, 5 skipped");
+    expect(builds[1]).toHaveTextContent("12 built, 2 skipped");
+    const problems = within(screen.getByTestId("dbt-problems")).getAllByRole("listitem");
+    expect(problems[0]).toHaveTextContent("Failed assert_store_sales_match_canonical_totals (1 row)");
+    expect(problems[1]).toHaveTextContent("Warned accepted_range_store_day_total_sales on store_day (4 rows)");
+    expect(screen.queryByTestId("dbt-problems-none")).toBeNull();
+  }, 20_000);
+
+  it("keeps the note when the API reports no dbt results", async () => {
+    online({ "/health/pipeline": { ...sampleHealth(), dbt_builds: undefined, dbt_problems: undefined } });
+    render(await PipelinePage());
+    expect(screen.getAllByTestId("pipeline-check")[4]).toHaveAttribute("data-tone", "info");
+    expect(screen.getByTestId("dbt-tests-note")).toHaveTextContent(/does not report dbt test results from this database yet/);
+    expect(screen.queryByTestId("dbt-builds-table")).toBeNull();
+  }, 20_000);
+
+  it("says when no dbt build has been recorded", async () => {
+    online({ "/health/pipeline": sampleHealth({ dbt_builds: [], dbt_problems: [] }) });
+    render(await PipelinePage());
+    expect(screen.getByTestId("dbt-builds-empty")).toHaveTextContent("No dbt build has been recorded yet.");
+    expect(screen.queryByTestId("dbt-problems-none")).toBeNull();
   }, 20_000);
 
   it("reads nothing in demo mode and says why", async () => {

@@ -35,6 +35,9 @@ describe("fetchUpstreamJsonFresh", () => {
 describe("validatePipelineHealth", () => {
   it("accepts the database answer and the files answer", () => {
     expect(() => validatePipelineHealth(sampleHealth())).not.toThrow();
+    // An API older than the dbt fields leaves them out.
+    expect(() => validatePipelineHealth({ ...sampleHealth(), dbt_builds: undefined, dbt_problems: undefined })).not.toThrow();
+    expect(() => validatePipelineHealth(sampleHealth({ dbt_builds: null, dbt_problems: null }))).not.toThrow();
     expect(() =>
       validatePipelineHealth(sampleHealth({ source: "fixture", runs: [], marts: null, tables: null, run_totals: null })),
     ).not.toThrow();
@@ -43,6 +46,8 @@ describe("validatePipelineHealth", () => {
   it("rejects /health's body and lists of the wrong kind", () => {
     expect(() => validatePipelineHealth({ status: "healthy" })).toThrow(UpstreamError);
     expect(() => validatePipelineHealth({ ...sampleHealth(), marts: {} })).toThrow(/marts/);
+    expect(() => validatePipelineHealth({ ...sampleHealth(), dbt_builds: "none" })).toThrow(/dbt_builds/);
+    expect(() => validatePipelineHealth({ ...sampleHealth(), dbt_problems: {} })).toThrow(/dbt_problems/);
     expect(() => validatePipelineHealth({ ...sampleHealth(), target_data_through: null })).toThrow(/target_data_through/);
   });
 });
