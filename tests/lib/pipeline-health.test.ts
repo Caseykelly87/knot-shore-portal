@@ -83,8 +83,8 @@ describe("a run's wording", () => {
 
   it("lists rows written, store / department / flags", () => {
     expect(rowsWritten(sampleRun())).toBe("26 / 260 / 1");
-    expect(rowsWritten(sampleRun({ rows_store: 2500, rows_department: null }))).toBe("2,500 / – / 1");
-    expect(rowsWritten(sampleRun({ rows_store: null, rows_department: null, rows_flags: null }))).toBe("–");
+    expect(rowsWritten(sampleRun({ rows_store: 2500, rows_department: null }))).toBe("2,500 / n/a / 1");
+    expect(rowsWritten(sampleRun({ rows_store: null, rows_department: null, rows_flags: null }))).toBe("n/a");
   });
 
   it("says what started it", () => {

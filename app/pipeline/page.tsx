@@ -12,7 +12,7 @@ import {
   type CheckTone,
 } from "@/lib/pipeline-health";
 import { FALLBACK_RETRY_SECONDS } from "@/lib/api-mode";
-import { formatCount, formatIsoDate } from "@/lib/formatters";
+import { BLANK_MARK, formatCount, formatIsoDate } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { PipelineHealthPayload } from "@/lib/api-types";
 
@@ -128,7 +128,7 @@ function Runs({ health }: { health: PipelineHealthPayload }) {
                 <td className={td}>{datesLoaded(run)}</td>
                 <td className={cn(td, "tabular-nums whitespace-nowrap")}>{rowsWritten(run)}</td>
                 <td className={cn(td, "tabular-nums whitespace-nowrap")}>{formatDuration(run.duration_seconds)}</td>
-                <td className={td}>{run.macro_status ?? "–"}</td>
+                <td className={td}>{run.macro_status ?? BLANK_MARK}</td>
               </tr>
             ))}
           </tbody>
@@ -167,10 +167,10 @@ function Marts({ health }: { health: PipelineHealthPayload }) {
               <tr key={mart.name} className="border-b border-border/50 align-top">
                 <td className={cn(td, "font-mono text-xs")}>{mart.name}</td>
                 <td className={td}>{!mart.readable ? "Cannot be read" : mart.current ? "Yes" : "No"}</td>
-                <td className={td}>{mart.data_through ? formatIsoDate(mart.data_through) : "–"}</td>
-                <td className={cn(td, "tabular-nums")}>{mart.source_load_id ?? "–"}</td>
+                <td className={td}>{mart.data_through ? formatIsoDate(mart.data_through) : BLANK_MARK}</td>
+                <td className={cn(td, "tabular-nums")}>{mart.source_load_id ?? BLANK_MARK}</td>
                 <td className={cn(td, "whitespace-nowrap")}>
-                  {mart.built_at ? formatChicagoTime(mart.built_at) : "Not recorded"}
+                  {mart.built_at ? formatChicagoTime(mart.built_at) : "Rebuilt on every build"}
                 </td>
               </tr>
             ))}
@@ -270,7 +270,7 @@ function DbtTests({ health }: { health: PipelineHealthPayload }) {
                 <tr key={b.build_id} className="border-b border-border/50 align-top">
                   <td className={cn(td, "whitespace-nowrap")}>{formatChicagoTime(b.finished_at)}</td>
                   <td className={cn(td, b.status === "failed" && "font-semibold text-red-700")}>{b.status}</td>
-                  <td className={cn(td, "tabular-nums")}>{b.load_id ?? "–"}</td>
+                  <td className={cn(td, "tabular-nums")}>{b.load_id ?? BLANK_MARK}</td>
                   <td className={td}>{testCounts(b)}</td>
                   <td className={cn(td, "tabular-nums whitespace-nowrap")}>
                     {formatCount(b.models_ok)} built

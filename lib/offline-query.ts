@@ -23,24 +23,18 @@
  * Row order is the fixture's, which is the API's order (date, store_id,
  * then department_id or rule_id). Exact duplicate department rows are
  * kept, as the API keeps them.
+ *
+ * The rule ids are the rule catalog's (lib/rule-catalog.ts), which a test
+ * holds to the list the API accepts, so there is one list to change.
  */
+
+import { RULE_IDS } from "@/lib/rule-catalog";
 
 export const MAX_PAGE_SIZE = 200;
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_OFFSET = 100_000;
 
 export const SEVERITY_LEVELS = ["info", "warning", "critical"] as const;
-export const RULE_IDS = [
-  "revenue_band",
-  "labor_pct_band",
-  "avg_ticket_band",
-  "transactions_band",
-  "yoy_comp",
-  "revenue_zscore_28d",
-  "department_coverage",
-  "gross_margin_band",
-  "department_reconciliation",
-] as const;
 
 type Row = { date: string; store_id: number };
 
