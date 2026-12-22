@@ -13,7 +13,16 @@ const NAV_ITEMS = [
   { href: "/about", label: "About" },
 ];
 
-export function TopNav() {
+interface TopNavProps {
+  /**
+   * Show the "Sign in" link to /triage. The root layout passes whether
+   * TRIAGE_ENABLED is "true" when the page is built; the link is the same
+   * for every visitor and reads no session.
+   */
+  showSignIn?: boolean;
+}
+
+export function TopNav({ showSignIn = false }: TopNavProps) {
   const pathname = usePathname();
 
   return (
@@ -47,6 +56,16 @@ export function TopNav() {
             );
           })}
         </nav>
+        {showSignIn && (
+          // Not prefetched: a public page never requests a triage page on its own.
+          <Link
+            href="/triage"
+            prefetch={false}
+            className="ml-auto py-1 text-brand-salt-white/70 hover:text-brand-salt-white"
+          >
+            Sign in
+          </Link>
+        )}
       </div>
     </header>
   );

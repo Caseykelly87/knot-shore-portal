@@ -102,6 +102,10 @@ jobs:
 
       - run: pnpm build
 
+      # Every public page is still prerendered (or renders per request by
+      # design) and none loads the sign-in library, which only /triage uses.
+      - run: pnpm check-static-routes
+
   # The suite has to pass on Windows too: the repo is developed there, and
   # timing and path differences show up only on that platform.
   windows:

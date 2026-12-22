@@ -247,22 +247,22 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "No sign-in on this site",
         decision:
-          "The public site has no sign-in and no user roles. Anyone can open every page without an account.",
+          "The public pages have no sign-in and no user roles. Anyone can open every page without an account. The one signed-in part is exception triage at `/triage`, kept on its own path ([signed-in triage on its own path](/about/decisions#signed-in-triage-on-its-own-path)).",
         rationale:
           "A portal like this would normally sit behind a company login, as described in [authentication at the infrastructure layer](/about/decisions#authentication-at-the-infrastructure-layer). The project is about the data pipeline and the analytics, the data is synthetic, and an open site lets a reviewer see everything without an account.",
         cost:
-          "The site would not be safe to point at real data. Nothing here is personal or confidential, so the cost is only that the access-control side of a real deployment is described and not built.",
-        revisitWhen: "If an authentication layer is added, or the site is pointed at data that is not synthetic.",
+          "The public pages would not be safe to point at real data. Nothing here is personal or confidential, so the cost is only that a company login in front of the analytics is described and not built.",
+        revisitWhen: "If the site is pointed at data that is not synthetic.",
       },
       {
         title: "No write paths",
         decision:
-          "All API endpoints are GET. Users cannot submit data through the portal.",
+          "Every public API endpoint is GET, and the public pages accept no input. The one write path is signed-in triage: acknowledging a flag, setting its status and adding a note, through the API's `/triage` routes, called only by the portal's server for a signed-in user ([signed-in triage on its own path](/about/decisions#signed-in-triage-on-its-own-path)).",
         rationale:
-          "The platform renders analytics derived from the data pipeline; it doesn't accept user input that affects business state. Comments, annotations, or saved views could be added but would require auth (see above) and a [separate write path](/about/operations#authorization).",
+          "The platform renders analytics derived from the data pipeline; the analytics accept no user input that affects business state. Triage state is the user's own work about a flag, kept beside the data and never written into it, so the marts and every public figure stay the pipeline's alone.",
         cost:
-          "Operational features (annotating an exception, marking a flag as resolved) require a different platform.",
-        revisitWhen: "When user-state features become a target.",
+          "Saved views, comments on stores or anything else a user would write needs the same machinery as triage: a sign-in, a per-user check in the database and an audit trail.",
+        revisitWhen: "When another user-state feature becomes a target.",
       },
       {
         title: "No SKU-level analysis",
@@ -358,6 +358,21 @@ export const DECISIONS: DecisionCategory[] = [
     name: "Portal frontend",
     description: "Decisions about how the Next.js portal is built.",
     entries: [
+      {
+        title: "Signed-in triage on its own path",
+        problem:
+          "Exception triage (acknowledging a flag, setting its status, keeping notes, with an audit trail) needs to know who the user is. The public pages are prerendered, served from Vercel's cache and set no cookie, and a sign-in added the usual way, with the provider wrapping the root layout and middleware on every route, would make every page read a cookie and render per request.",
+        decision:
+          "Triage lives under `/triage` and nowhere else. Sign-in is Clerk, configured as a secondary application on knotshore.caseykelly.dev. `proxy.ts` matches `/triage/:path*` only; `ClerkProvider` wraps `app/triage/layout.tsx` only; every Clerk import and cookie read is in `app/triage`, `lib/auth` or `proxy.ts`, which a test checks by scanning the source, and a check after the build in CI fails when a public page stops being prerendered or loads Clerk. Triage is off (404, with Clerk never set up) unless `TRIAGE_ENABLED` is true, so builds and CI need no keys. In production a `/triage` request on the Vercel address gets a 308 to the canonical address, because Clerk's production instance cannot run on `*.vercel.app`. The portal's server calls the API's `/triage` routes with the user's session token and `no-store`; the browser never calls them, and the database's row-level security decides what each user may do. A status change carries the version the user read, and a stale one is refused with the state now, which the page shows. Visitors without an account get a 24 hour demo sandbox through Clerk's own sign-up flow, so its bot protection runs.",
+        rejected:
+          "The provider in the root layout with middleware on every route, which turns every page dynamic and sets cookies on visitors who never sign in. Calling the API from the browser with the token, which puts the token in client code and needs CORS for credentials. Neon Auth, which ties the sign-in to the database vendor.",
+        cost:
+          "A second identity store to run (Clerk), keys per environment (production `pk_live_`/`sk_live_`, preview the development instance's `pk_test_`/`sk_test_`), and a canonical address that previews do not share, so a preview signs in against the development instance on its own address. Triage pages pay a cold API on every visit, since nothing is cached.",
+        revisitWhen:
+          "If the analytics themselves need per-user views: then the public and signed-in pages stop being separable by path, and the caching model has to change with them.",
+        honestNote:
+          "The demo's username and password are generated in the browser and never shown, so a demo user cannot sign back in after the session ends; the sandbox expires after 24 hours anyway.",
+      },
       {
         title: "Recharts pinned to v2",
         decision: "package.json pins recharts to ^2. Not ^3 (the current major version).",

@@ -152,11 +152,14 @@ export default function ArchitecturePage() {
             <strong>Real time.</strong> Daily batch only; no streaming path.
           </li>
           <li>
-            <strong>Multi-tenancy.</strong> No authentication, no per-user state; a production
-            deployment would put auth in front of the services.
+            <strong>Multi-tenancy.</strong> The analytics have no authentication and no per-user
+            state; a production deployment would put auth in front of the services. Signed-in
+            exception triage at <code className="bg-muted px-1 rounded">/triage</code> is the one
+            exception, with its own workspaces.
           </li>
           <li>
-            <strong>Write paths.</strong> Every endpoint is GET and the portal has no forms.
+            <strong>Write paths.</strong> Every public endpoint is GET and the public pages have
+            no forms; the only writes are signed-in triage changes.
           </li>
           <li>
             <strong>Detection accuracy on real data.</strong> The detection thresholds are fitted

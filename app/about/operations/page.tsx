@@ -134,7 +134,13 @@ const SECTIONS: OperationsSection[] = [
   },
   {
     title: "Authentication and authorization",
-    intro: <p>The platform has neither. Production would need both.</p>,
+    intro: (
+      <p>
+        The analytics have neither: every public page and endpoint is open. Signed-in exception
+        triage is the exception, with a sign-in, per-workspace roles and row-level security in
+        the database. A production deployment of the analytics would need both.
+      </p>
+    ),
     considerations: [
       {
         heading: "Authentication",
@@ -175,7 +181,7 @@ const SECTIONS: OperationsSection[] = [
         heading: "Authorization",
         body: (
           <p>
-            Currently every endpoint serves the same data. In production, store managers
+            Currently every public endpoint serves the same data. In production, store managers
             might see only their store&apos;s data; regional managers see their region;
             corporate sees everything. RBAC via JWT claims is the standard pattern; the API
             would need to filter query results by the caller&apos;s authorization scope.
