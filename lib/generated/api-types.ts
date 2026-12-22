@@ -554,6 +554,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/triage/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Demo
+         * @description Start a demo: a sandbox workspace for this user, as its analyst,
+         *     seeded with a few recent flags and two notes, that expires after 24
+         *     hours. Calling it again while the demo is live returns the same
+         *     workspace.
+         */
+        post: operations["start_demo_triage_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/triage/demo/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demo Capacity
+         * @description Whether a demo can start now, so the portal can say the demo is
+         *     full before it creates a sign-in account. Needs no session token.
+         */
+        get: operations["demo_capacity_triage_demo_capacity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/triage/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exceptions
+         * @description The workspace's view of marts.exception_list, newest first: each
+         *     flag with its triage status, acknowledgement, version and note count.
+         *     The same filters as /summary/exceptions, plus status.
+         */
+        get: operations["list_exceptions_triage_exceptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/triage/exceptions/{flag_date}/{store_id}/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Exception
+         * @description One flag with its triage state, notes (oldest first) and audit
+         *     trail.
+         */
+        get: operations["get_exception_triage_exceptions__flag_date___store_id___rule_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/triage/exceptions/{flag_date}/{store_id}/{rule_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge
+         * @description Acknowledge the flag as the signed-in user (analyst). The first
+         *     acknowledgement stays; doing it again changes nothing.
+         */
+        post: operations["acknowledge_triage_exceptions__flag_date___store_id___rule_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/triage/exceptions/{flag_date}/{store_id}/{rule_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Note
+         * @description Add a note of 1 to 1,000 characters (analyst). Notes cannot be
+         *     changed or deleted.
+         */
+        post: operations["add_note_triage_exceptions__flag_date___store_id___rule_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/triage/exceptions/{flag_date}/{store_id}/{rule_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Status
+         * @description Set the status (analyst). Send the version last read (0 for a flag
+         *     never changed); if someone changed it since, the answer is 409 stale
+         *     with the state now in ``current`` and nothing is written.
+         */
+        put: operations["change_status_triage_exceptions__flag_date___store_id___rule_id__status_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/triage/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description The signed-in user and their live workspaces with their role.
+         */
+        get: operations["me_triage_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/triage/orphans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Orphans
+         * @description Triage rows of the workspace whose flag the mart no longer holds (a
+         *     rule changed or a date was reloaded). They are kept, not deleted.
+         */
+        get: operations["orphans_triage_orphans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -593,6 +785,31 @@ export interface components {
             matched: number;
             /** Recall */
             recall: number;
+        };
+        /** AuditEntryOut */
+        AuditEntryOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "acknowledged" | "status_changed" | "note_added";
+            /** Actor Id */
+            actor_id: string;
+            /** Audit Id */
+            audit_id: number;
+            /** New Value */
+            new_value: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Old Value */
+            old_value: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * ContractOut
@@ -818,6 +1035,23 @@ export interface components {
              * @description Department rows identical in every field to an earlier row, left out of the sums.
              */
             exact_duplicate_rows_dropped: number;
+        };
+        /** DemoCapacityOut */
+        DemoCapacityOut: {
+            /**
+             * Available
+             * @description Whether a new demo can start now.
+             */
+            available: boolean;
+            /**
+             * Seats Left
+             * @description How many more demos can start (of 50).
+             */
+            seats_left: number;
+        };
+        /** DemoOut */
+        DemoOut: {
+            workspace: components["schemas"]["WorkspaceOut"];
         };
         /** DepartmentDailyPoint */
         DepartmentDailyPoint: {
@@ -1393,6 +1627,40 @@ export interface components {
              */
             readable: boolean;
         };
+        /** MeOut */
+        MeOut: {
+            /** User Id */
+            user_id: string;
+            /**
+             * Workspaces
+             * @description Live workspaces the user belongs to (at most one today); empty for a signed-in user who has not started a demo and was not added to the main workspace.
+             */
+            workspaces: components["schemas"]["WorkspaceOut"][];
+        };
+        /** NoteCreatedOut */
+        NoteCreatedOut: {
+            exception: components["schemas"]["TriagedExceptionOut"];
+            note: components["schemas"]["NoteOut"];
+        };
+        /** NoteIn */
+        NoteIn: {
+            /** Body */
+            body: string;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /** Author Id */
+            author_id: string;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Note Id */
+            note_id: number;
+        };
         /** ObservationOut */
         ObservationOut: {
             /**
@@ -1402,6 +1670,34 @@ export interface components {
             observation_date: string;
             /** Value */
             value: number | null;
+        };
+        /** OrphanOut */
+        OrphanOut: {
+            /**
+             * Flag Date
+             * Format: date
+             */
+            flag_date: string;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "investigating" | "resolved" | "not_an_issue";
+            /** Store Id */
+            store_id: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** OrphansOut */
+        OrphansOut: {
+            /** Items */
+            items: components["schemas"]["OrphanOut"][];
+            workspace: components["schemas"]["WorkspaceOut"];
         };
         /** PaginatedAnomaliesOut */
         PaginatedAnomaliesOut: {
@@ -1800,6 +2096,19 @@ export interface components {
              */
             warning: number;
         };
+        /** StatusChangeIn */
+        StatusChangeIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "investigating" | "resolved" | "not_an_issue";
+            /**
+             * Version
+             * @description The version last read; 0 for a flag never changed.
+             */
+            version: number;
+        };
         /** StoreDepartmentShare */
         StoreDepartmentShare: {
             /** Department Id */
@@ -2104,6 +2413,93 @@ export interface components {
             /** Trade Area Profile */
             trade_area_profile: string;
         };
+        /** TriageErrorOut */
+        TriageErrorOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "not_found" | "no_workspace" | "forbidden" | "stale" | "limit_reached" | "demo_full" | "already_member" | "invalid" | "busy";
+            /** @description The state now, on a stale status change. */
+            current?: components["schemas"]["TriagedExceptionOut"] | null;
+            /** Detail */
+            detail: string;
+        };
+        /** TriagedExceptionChangeOut */
+        TriagedExceptionChangeOut: {
+            exception: components["schemas"]["TriagedExceptionOut"];
+        };
+        /** TriagedExceptionDetailOut */
+        TriagedExceptionDetailOut: {
+            /** Audit */
+            audit: components["schemas"]["AuditEntryOut"][];
+            exception: components["schemas"]["TriagedExceptionOut"];
+            /** Notes */
+            notes: components["schemas"]["NoteOut"][];
+            workspace: components["schemas"]["WorkspaceOut"];
+        };
+        /**
+         * TriagedExceptionOut
+         * @description A flag of marts.exception_list with this workspace's triage state.
+         *     A flag nobody has touched is open, with version 0.
+         */
+        TriagedExceptionOut: {
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            /** Acknowledged By */
+            acknowledged_by: string | null;
+            /** Actual Value */
+            actual_value: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Distance From Band */
+            distance_from_band: number;
+            /** Expected High */
+            expected_high: number;
+            /** Expected Low */
+            expected_low: number;
+            /** Note Count */
+            note_count: number;
+            /** Rule Id */
+            rule_id: string;
+            /** Severity Level */
+            severity_level: string;
+            /** Severity Score */
+            severity_score: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "investigating" | "resolved" | "not_an_issue";
+            /** Store Id */
+            store_id: number;
+            /** Store Name */
+            store_name: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /**
+             * Version
+             * @description 0 until the first change; send it back with a status change.
+             */
+            version: number;
+        };
+        /** TriagedExceptionsOut */
+        TriagedExceptionsOut: {
+            /** Items */
+            items: components["schemas"]["TriagedExceptionOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+            workspace: components["schemas"]["WorkspaceOut"];
+        };
         /** UnemploymentOut */
         UnemploymentOut: {
             /** Latest Date */
@@ -2157,6 +2553,29 @@ export interface components {
             end: string;
             /** Start */
             start: string;
+        };
+        /** WorkspaceOut */
+        WorkspaceOut: {
+            /**
+             * Expires At
+             * @description Null for the main workspace.
+             */
+            expires_at: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "main" | "demo";
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "analyst";
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
         };
         /** YoyPoint */
         YoyPoint: {
@@ -2949,6 +3368,597 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ServiceUnavailableOut"];
                 };
+            };
+        };
+    };
+    start_demo_triage_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoOut"];
+                };
+            };
+            /** @description No session token, or one that is not accepted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not allow this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is off, no such exception, or no workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description already_member */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description demo_full, with Retry-After. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is not configured, or the database or the sign-in keys cannot be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    demo_capacity_triage_demo_capacity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoCapacityOut"];
+                };
+            };
+            /** @description Triage is off. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is not configured, or the database cannot be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_exceptions_triage_exceptions_get: {
+        parameters: {
+            query?: {
+                /** @description Flags on or after this date */
+                start_date?: string | null;
+                /** @description Flags on or before this date */
+                end_date?: string | null;
+                /** @description info, warning or critical */
+                severity?: ("info" | "warning" | "critical") | null;
+                rule_id?: string | null;
+                store_id?: number | null;
+                /** @description Only flags in this triage status (untouched flags are open) */
+                status?: ("open" | "investigating" | "resolved" | "not_an_issue") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriagedExceptionsOut"];
+                };
+            };
+            /** @description No session token, or one that is not accepted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not allow this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is off, no such exception, or no workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Triage is not configured, or the database or the sign-in keys cannot be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_exception_triage_exceptions__flag_date___store_id___rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flag's date (YYYY-MM-DD) */
+                flag_date: string;
+                /** @description The flag's store */
+                store_id: number;
+                /** @description The flag's rule */
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriagedExceptionDetailOut"];
+                };
+            };
+            /** @description No session token, or one that is not accepted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not allow this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is off, no such exception, or no workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Triage is not configured, or the database or the sign-in keys cannot be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    acknowledge_triage_exceptions__flag_date___store_id___rule_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flag's date (YYYY-MM-DD) */
+                flag_date: string;
+                /** @description The flag's store */
+                store_id: number;
+                /** @description The flag's rule */
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriagedExceptionChangeOut"];
+                };
+            };
+            /** @description No session token, or one that is not accepted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not allow this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is off, no such exception, or no workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description stale (with current) or limit_reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Triage is not configured, or the database or the sign-in keys cannot be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_note_triage_exceptions__flag_date___store_id___rule_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flag's date (YYYY-MM-DD) */
+                flag_date: string;
+                /** @description The flag's store */
+                store_id: number;
+                /** @description The flag's rule */
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteCreatedOut"];
+                };
+            };
+            /** @description No session token, or one that is not accepted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not allow this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is off, no such exception, or no workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description stale (with current) or limit_reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Triage is not configured, or the database or the sign-in keys cannot be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_status_triage_exceptions__flag_date___store_id___rule_id__status_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flag's date (YYYY-MM-DD) */
+                flag_date: string;
+                /** @description The flag's store */
+                store_id: number;
+                /** @description The flag's rule */
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriagedExceptionChangeOut"];
+                };
+            };
+            /** @description No session token, or one that is not accepted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not allow this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is off, no such exception, or no workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description stale (with current) or limit_reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Triage is not configured, or the database or the sign-in keys cannot be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_triage_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description No session token, or one that is not accepted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not allow this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is off, no such exception, or no workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is not configured, or the database or the sign-in keys cannot be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    orphans_triage_orphans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrphansOut"];
+                };
+            };
+            /** @description No session token, or one that is not accepted. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not allow this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is off, no such exception, or no workspace. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageErrorOut"];
+                };
+            };
+            /** @description Triage is not configured, or the database or the sign-in keys cannot be reached. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

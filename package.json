@@ -21,10 +21,12 @@
     "chain-pages:check": "tsx scripts/generate-chain-pages.ts --check",
     "wake-api": "tsx scripts/wake-api.ts",
     "check-build-pages": "tsx scripts/check-build-pages.ts",
+    "check-static-routes": "tsx scripts/check-static-routes.ts",
     "check-deployed-pages": "tsx scripts/check-deployed-pages.ts"
   },
   "dependencies": {
     "@base-ui-components/react": "1.0.0-rc.0",
+    "@clerk/nextjs": "7.15.3",
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@fontsource-variable/playfair-display": "^5.3.0",
     "@fontsource/libre-baskerville": "^5.3.0",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ModeIndicator } from "@/components/ModeIndicator";
 import { TopNav } from "@/components/TopNav";
+import { isTriageEnabled } from "@/lib/auth/config";
 import "./globals.css";
 
 // The three typefaces are self-hosted from their npm font packages
@@ -55,7 +56,8 @@ export default function RootLayout({
       className={`${dmSans.variable} ${libreBaskerville.variable} ${playfairDisplay.variable}`}
     >
       <body className="min-h-screen flex flex-col bg-background text-foreground antialiased">
-        <TopNav />
+        {/* Read while the page is built; the same for every visitor, so public pages stay static. */}
+        <TopNav showSignIn={isTriageEnabled()} />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-border bg-card">
           <div className="mx-auto max-w-7xl px-6 py-4 flex items-center justify-between text-sm text-muted-foreground">
