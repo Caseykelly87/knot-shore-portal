@@ -10,7 +10,11 @@ const clerk = vi.hoisted(() => ({
   userId: null as string | null,
   options: [] as unknown[],
   created: 0,
+  // The verdict headers the real middleware puts on its response.
+  verdict: null as Record<string, string> | null,
 }));
+const { logger } = vi.hoisted(() => ({ logger: { error: vi.fn(), warn: vi.fn() } }));
+vi.mock("@/lib/logger", () => ({ logger }));
 vi.mock("@clerk/nextjs/server", () => ({
   clerkMiddleware: (
     handler: (auth: () => Promise<{ userId: string | null }>, req: NextRequest) => Promise<Response | void>,
@@ -19,7 +23,9 @@ vi.mock("@clerk/nextjs/server", () => ({
     clerk.created += 1;
     return async (req: NextRequest) => {
       clerk.options.push(options(req));
-      return (await handler(async () => ({ userId: clerk.userId }), req)) ?? NextResponse.next();
+      const response = (await handler(async () => ({ userId: clerk.userId }), req)) ?? NextResponse.next();
+      for (const [k, v] of Object.entries(clerk.verdict ?? {})) response.headers.set(k, v);
+      return response;
     };
   },
 }));
@@ -37,6 +43,8 @@ beforeEach(() => {
   delete process.env.VERCEL_ENV;
   clerk.userId = null;
   clerk.options = [];
+  clerk.verdict = null;
+  logger.error.mockReset();
 });
 afterEach(() => {
   for (const k of ENV_KEYS) {
@@ -144,5 +152,45 @@ describe("the sign-in check", () => {
     const res = await run("http://localhost:3000/triage");
     expect(res.headers.get("x-middleware-next")).toBe("1");
     expect(res.headers.get("cache-control")).toBe("private, no-store");
+  });
+});
+
+describe("a sign-in check that fails because of the portal's settings", () => {
+  it("logs one configuration error, with the status and reason only, and still redirects", async () => {
+    clerk.verdict = { "x-clerk-auth-status": "signed-out", "x-clerk-auth-reason": "unexpected-error" };
+    const res = await proxy(new NextRequest("https://knotshore.caseykelly.dev/triage", { method: "GET" }), event);
+    expect(res.status).toBe(307);
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error.mock.calls[0][0]).toEqual({
+      event: "triage_auth_configuration_problem",
+      auth_status: "signed-out",
+      auth_reason: "unexpected-error",
+      method: "GET",
+    });
+    expect(logger.error.mock.calls[0][1]).toContain("CLERK_SECRET_KEY");
+  });
+
+  it("logs it for a server action post to the sign-in page too", async () => {
+    clerk.verdict = { "x-clerk-auth-status": "signed-out", "x-clerk-auth-reason": "jwk-kid-mismatch" };
+    await proxy(new NextRequest("https://knotshore.caseykelly.dev/triage/sign-in", { method: "POST" }), event);
+    expect(logger.error.mock.calls[0][0]).toMatchObject({ auth_reason: "jwk-kid-mismatch", method: "POST" });
+  });
+
+  it("logs nothing for an ordinary signed-out visit or a signed-in one", async () => {
+    clerk.verdict = { "x-clerk-auth-status": "signed-out", "x-clerk-auth-reason": "session-token-and-uat-missing" };
+    await run("https://knotshore.caseykelly.dev/triage");
+    clerk.userId = "user_1";
+    clerk.verdict = { "x-clerk-auth-status": "signed-in", "x-clerk-auth-reason": "" };
+    await run("https://knotshore.caseykelly.dev/triage");
+    clerk.verdict = null;
+    await run("https://knotshore.caseykelly.dev/triage");
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it("logs nothing while triage is off", async () => {
+    process.env.TRIAGE_ENABLED = "false";
+    clerk.verdict = { "x-clerk-auth-reason": "unexpected-error" };
+    await run("https://knotshore.caseykelly.dev/triage");
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });

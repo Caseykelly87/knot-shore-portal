@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { describeAnomaly } from "@/lib/anomaly-format";
+import { describeAnomaly, formatRuleBand, formatRuleValue, formatSeverityScore } from "@/lib/anomaly-format";
 
 /**
  * Every anomaly the detection layer emits carries actual_value,
@@ -90,5 +90,24 @@ describe("describeAnomaly", () => {
     expect(describeAnomaly(row("some_new_rule", 3.14159, 1, 2))).toBe(
       "Actual 3.14 (expected 1 to 2)",
     );
+  });
+});
+
+describe("formatRuleValue, formatRuleBand and formatSeverityScore", () => {
+  it("formats a value with the rule's unit, as the sentence does", () => {
+    expect(formatRuleValue("department_reconciliation", 110127.87)).toBe("$110,128");
+    expect(formatRuleValue("department_reconciliation", 198.1200000000099)).toBe("$198");
+    expect(formatRuleValue("labor_pct_band", 0.4123)).toBe("41.2%");
+    expect(formatRuleValue("no_such_rule", 3.14159)).toBe("3.14");
+  });
+
+  it("shows a band whose ends are equal as one value, and two ends otherwise", () => {
+    expect(formatRuleBand("department_reconciliation", 110325.99, 110325.99)).toBe("$110,326");
+    expect(formatRuleBand("revenue_band", 2000, 3000)).toBe("$2,000 to $3,000");
+  });
+
+  it("rounds a severity score to two places", () => {
+    expect(formatSeverityScore(1.234567)).toBe("1.23");
+    expect(formatSeverityScore(2)).toBe("2.00");
   });
 });

@@ -13,6 +13,15 @@ const NAV_ITEMS = [
   { href: "/about", label: "About" },
 ];
 
+/**
+ * On triage pages the header's right end is left empty with this id, and
+ * the triage layout fills it with the signed-in state
+ * (app/triage/_components/TriageAccountLink.tsx). The header itself never
+ * reads a session, so public pages stay cookie-free and load no sign-in
+ * script.
+ */
+export const ACCOUNT_SLOT_ID = "top-nav-account";
+
 interface TopNavProps {
   /**
    * Show the "Sign in" link to /triage. The root layout passes whether
@@ -20,6 +29,10 @@ interface TopNavProps {
    * for every visitor and reads no session.
    */
   showSignIn?: boolean;
+}
+
+function isTriagePage(pathname: string | null): boolean {
+  return pathname === "/triage" || (pathname?.startsWith("/triage/") ?? false);
 }
 
 export function TopNav({ showSignIn = false }: TopNavProps) {
@@ -56,7 +69,11 @@ export function TopNav({ showSignIn = false }: TopNavProps) {
             );
           })}
         </nav>
-        {showSignIn && (
+        {showSignIn && isTriagePage(pathname) && (
+          // Filled by the triage layout, which knows whether the visitor is signed in.
+          <div id={ACCOUNT_SLOT_ID} className="ml-auto py-1" data-testid="top-nav-account" />
+        )}
+        {showSignIn && !isTriagePage(pathname) && (
           // Not prefetched: a public page never requests a triage page on its own.
           <Link
             href="/triage"

@@ -132,7 +132,8 @@ export default function AboutPage() {
           synthetic, and an open site lets a reviewer see everything without an account. The one
           signed-in part is exception triage at <code className="bg-muted px-1 rounded">/triage</code>,
           where a user acknowledges flags, sets their status and keeps notes, with every change
-          recorded; a visitor can try it in a 24 hour demo sandbox without an account. It lives on
+          recorded. Sign-in there is by username and password only, and a visitor can try it in a
+          24 hour demo sandbox without making an account of their own. It lives on
           its own path so the public pages stay cached and set no cookie (see{" "}
           <Link
             href="/about/decisions#signed-in-triage-on-its-own-path"

@@ -34,6 +34,10 @@ export const DEMO_FULL_MESSAGE = "All demo sandboxes are in use right now. Try a
 export const DEMO_CAPACITY_UNKNOWN_MESSAGE =
   "The portal could not check for a free demo sandbox right now, so no account was made. Try again later.";
 
+/** The demo's answer when the portal's server finds no session right after the sign-up. */
+export const DEMO_SESSION_LOST_MESSAGE =
+  "The portal could not confirm the new sign-in, so the demo did not start. Try again later.";
+
 export const IDLE: ChangeResult = { kind: "idle" };
 
 /** A failed call as the form state; anything but a TriageApiError is a plain failure. */

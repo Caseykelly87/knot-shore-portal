@@ -6,12 +6,13 @@
  *
  * Only the user of the current session is ever removed, and only when
  * every sign of a generated demo account holds (isGeneratedDemoAccount).
- * The owner's GitHub account, or any account with an email address or a
- * phone number, is never touched.
+ * The owner's own account (a chosen username, not "demo_" and 16 hex
+ * characters), or any account with a linked sign-in, an email address or
+ * a phone number, is never touched.
  */
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
-import { logger } from "@/lib/logger";
+import { errorCode, logActionFailure } from "@/lib/triage-log";
 
 /**
  * "demo_" and 16 lowercase hex characters, as demoUsername makes them
@@ -35,7 +36,7 @@ function isEmptyList(value: readonly unknown[] | null | undefined): boolean {
 
 /**
  * True only for an account the demo button made: a generated username,
- * no linked sign-in (such as GitHub), no email address and no phone
+ * no linked sign-in (such as a social login), no email address and no phone
  * number. Anything missing or unexpected counts as not generated.
  */
 export function isGeneratedDemoAccount(user: DemoAccountCandidate | null | undefined): boolean {
@@ -55,7 +56,8 @@ export function isGeneratedDemoAccount(user: DemoAccountCandidate | null | undef
  * Deletes the current session's user when it is a generated demo
  * account. True when the account was deleted; false when there was no
  * session user, the account is not a generated demo account, or the
- * delete failed. Never throws, and logs nothing that names the user.
+ * delete failed. Never throws. A failed lookup or delete writes one error
+ * line with a code only (lib/triage-log.ts), nothing that names the user.
  */
 export async function discardCurrentDemoAccount(): Promise<boolean> {
   try {
@@ -66,9 +68,9 @@ export async function discardCurrentDemoAccount(): Promise<boolean> {
     if (user.id !== userId || !isGeneratedDemoAccount(user)) return false;
     await client.users.deleteUser(userId);
     return true;
-  } catch {
-    // The error may carry the user's id, so only the event is logged.
-    logger.warn({ event: "triage_demo_discard", outcome: "failed" }, "a demo account could not be removed");
+  } catch (err) {
+    // The error's message may carry the user's id, so only its status and class are logged.
+    logActionFailure("start_demo", "cleanup", errorCode(err));
     return false;
   }
 }

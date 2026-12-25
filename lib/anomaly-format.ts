@@ -36,6 +36,27 @@ const dollarsCents = new Intl.NumberFormat("en-US", {
 const wholeNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const plainNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
+/**
+ * A flag's value in its rule's unit, with the same formatter as the
+ * sentence: the actual value, either end of the band and the distance
+ * from the band all use it.
+ */
+export function formatRuleValue(ruleId: string, value: number): string {
+  return formatValue(ruleInfo(ruleId)?.unit, value);
+}
+
+/** The expected band; a band whose ends are equal is the one value. */
+export function formatRuleBand(ruleId: string, low: number, high: number): string {
+  const from = formatRuleValue(ruleId, low);
+  const to = formatRuleValue(ruleId, high);
+  return from === to ? from : `${from} to ${to}`;
+}
+
+/** A severity score, to two decimal places. */
+export function formatSeverityScore(score: number): string {
+  return score.toFixed(2);
+}
+
 function formatValue(unit: RuleUnit | undefined, value: number): string {
   switch (unit) {
     case "dollars":

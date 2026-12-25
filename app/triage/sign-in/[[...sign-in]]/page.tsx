@@ -1,12 +1,12 @@
 import { SignIn } from "@clerk/nextjs";
 import { SIGN_IN_PATH, TRIAGE_PATH } from "@/lib/auth/config";
 import { DemoSignUp } from "@/app/triage/_components/DemoSignUp";
-import { demoCapacityAction, startDemoAction } from "@/app/triage/actions";
+import { demoCapacityAction, reportDemoCleanupFailure, startDemoAction } from "@/app/triage/actions";
 
 /**
- * Sign-in for triage: the provider's sign-in (GitHub, for the owner),
- * and the demo button for everyone else. The provider's later steps
- * (such as the return from GitHub) are paths below this one.
+ * Sign-in for triage: the provider's username and password sign-in, for
+ * the owner and any account the owner made, and the demo button for
+ * everyone else. The provider's later steps are paths below this one.
  */
 export default function TriageSignInPage() {
   return (
@@ -19,7 +19,11 @@ export default function TriageSignInPage() {
         </p>
       </header>
       <div className="grid gap-6 md:grid-cols-2">
-        <DemoSignUp startDemo={startDemoAction} checkCapacity={demoCapacityAction} />
+        <DemoSignUp
+          startDemo={startDemoAction}
+          checkCapacity={demoCapacityAction}
+          reportCleanupFailure={reportDemoCleanupFailure}
+        />
         <section aria-labelledby="triage-sign-in-heading" className="space-y-3">
           <h2 id="triage-sign-in-heading" className="text-lg font-semibold">
             Sign in

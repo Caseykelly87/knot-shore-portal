@@ -1,8 +1,11 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { requireSessionToken, requireTriageEnabled, api, clerk, logger } = vi.hoisted(() => ({
-  requireSessionToken: vi.fn(async () => "tok_1"),
+const { checkSession, requireTriageEnabled, api, clerk, logger } = vi.hoisted(() => ({
+  checkSession: vi.fn(async (): Promise<{ ok: true; token: string } | { ok: false; reason: string }> => ({
+    ok: true,
+    token: "tok_1",
+  })),
   requireTriageEnabled: vi.fn(),
   api: {
     acknowledge: vi.fn(),
@@ -12,9 +15,14 @@ const { requireSessionToken, requireTriageEnabled, api, clerk, logger } = vi.hoi
     demoCapacity: vi.fn(),
   },
   clerk: { auth: vi.fn(), getUser: vi.fn(), deleteUser: vi.fn() },
-  logger: { warn: vi.fn() },
+  logger: { warn: vi.fn(), error: vi.fn() },
 }));
-vi.mock("@/lib/auth/session", () => ({ requireSessionToken, requireTriageEnabled }));
+vi.mock("@/lib/auth/session", () => ({ checkSession, requireTriageEnabled }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`REDIRECT ${to}`);
+  },
+}));
 vi.mock("@/lib/triage-api", async (original) => ({ ...(await original<typeof import("@/lib/triage-api")>()), ...api }));
 vi.mock("@clerk/nextjs/server", () => ({
   auth: clerk.auth,
@@ -27,10 +35,11 @@ import {
   addNoteAction,
   changeStatusAction,
   demoCapacityAction,
+  reportDemoCleanupFailure,
   startDemoAction,
 } from "@/app/triage/actions";
 import { TriageApiError } from "@/lib/triage-api";
-import { DEMO_CAPACITY_UNKNOWN_MESSAGE, DEMO_FULL_MESSAGE } from "@/lib/triage-actions";
+import { DEMO_CAPACITY_UNKNOWN_MESSAGE, DEMO_FULL_MESSAGE, DEMO_SESSION_LOST_MESSAGE } from "@/lib/triage-actions";
 
 const DEMO_USER = {
   id: "user_demo",
@@ -39,7 +48,7 @@ const DEMO_USER = {
   emailAddresses: [],
   phoneNumbers: [],
 };
-const GITHUB_USER = {
+const LINKED_USER = {
   id: "user_owner",
   username: "demo_0123456789abcdef",
   externalAccounts: [{ provider: "oauth_github" }],
@@ -58,11 +67,12 @@ const form = (fields: Record<string, string>) => {
 };
 
 beforeEach(() => {
-  requireSessionToken.mockReset().mockImplementation(async () => "tok_1");
+  checkSession.mockReset().mockImplementation(async () => ({ ok: true, token: "tok_1" }));
   requireTriageEnabled.mockReset();
   for (const fn of Object.values(api)) fn.mockReset();
   for (const fn of Object.values(clerk)) fn.mockReset();
   logger.warn.mockReset();
+  logger.error.mockReset();
   clerk.auth.mockResolvedValue({ userId: DEMO_USER.id });
   clerk.getUser.mockResolvedValue(DEMO_USER);
   clerk.deleteUser.mockResolvedValue({});
@@ -79,7 +89,7 @@ describe("acknowledgeAction", () => {
     expect(await acknowledgeAction({ ...KEY, ruleId: "../x" })).toMatchObject({ kind: "error" });
     expect(await acknowledgeAction(null as never)).toMatchObject({ kind: "error" });
     expect(api.acknowledge).not.toHaveBeenCalled();
-    expect(requireSessionToken).not.toHaveBeenCalled();
+    expect(checkSession).not.toHaveBeenCalled();
   });
 
   it("reports a viewer's 403 plainly", async () => {
@@ -186,9 +196,9 @@ describe("startDemoAction", () => {
     expect(clerk.deleteUser).not.toHaveBeenCalled();
   });
 
-  it("never deletes an account linked to GitHub", async () => {
-    clerk.auth.mockResolvedValue({ userId: GITHUB_USER.id });
-    clerk.getUser.mockResolvedValue(GITHUB_USER);
+  it("never deletes an account with a linked sign-in", async () => {
+    clerk.auth.mockResolvedValue({ userId: LINKED_USER.id });
+    clerk.getUser.mockResolvedValue(LINKED_USER);
     api.startDemo.mockRejectedValueOnce(new TriageApiError(403, "forbidden", "x"));
     expect(await startDemoAction({ discardOnFailure: true })).toEqual({
       kind: "error",
@@ -215,12 +225,60 @@ describe("startDemoAction", () => {
       accountRemoved: false,
     });
     expect(clerk.deleteUser).toHaveBeenCalledWith("user_demo");
+    // One line for the API's refusal, one error line for the failed removal.
     expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(logger.warn.mock.calls)).not.toMatch(/user_demo|demo_0123456789abcdef/);
+    expect(logger.warn.mock.calls[0][0]).toEqual({
+      event: "triage_action_failed",
+      action: "start_demo",
+      step: "api",
+      reason: "429:demo_full",
+    });
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error.mock.calls[0][0]).toMatchObject({ action: "start_demo", step: "cleanup", reason: "error" });
+    const logged = JSON.stringify([logger.warn.mock.calls, logger.error.mock.calls]);
+    expect(logged).not.toMatch(/user_demo|demo_0123456789abcdef|tok_1/);
+  });
+
+  it("logs a failed removal with the provider's status, never its message", async () => {
+    clerk.deleteUser.mockRejectedValue(Object.assign(new Error("user user_demo not found"), { status: 404, name: "ClerkAPIResponseError" }));
+    api.startDemo.mockRejectedValueOnce(new TriageApiError(503, "busy", "x"));
+    expect(await startDemoAction({ discardOnFailure: true })).toMatchObject({ accountRemoved: false });
+    expect(logger.error.mock.calls[0][0]).toEqual({
+      event: "triage_action_failed",
+      action: "start_demo",
+      step: "cleanup",
+      reason: "404:clerkapiresponseerror",
+    });
+    expect(JSON.stringify(logger.error.mock.calls)).not.toMatch(/user_demo/);
+  });
+
+  it("answers with an error, not a redirect, when the server finds no session, and logs why", async () => {
+    checkSession.mockResolvedValue({ ok: false, reason: "signed-out:unexpected-error" });
+    expect(await startDemoAction({ discardOnFailure: true })).toEqual({
+      kind: "error",
+      message: DEMO_SESSION_LOST_MESSAGE,
+      accountRemoved: false,
+    });
+    expect(api.startDemo).not.toHaveBeenCalled();
+    expect(clerk.deleteUser).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(logger.warn.mock.calls[0][0]).toEqual({
+      event: "triage_action_failed",
+      action: "start_demo",
+      step: "session",
+      reason: "signed-out:unexpected-error",
+    });
+  });
+
+  it("logs nothing when the demo starts", async () => {
+    api.startDemo.mockResolvedValue({ workspace: {} });
+    await startDemoAction({ discardOnFailure: true });
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
   });
 
   it("reaches neither the API nor the sign-in provider when the session check refuses", async () => {
-    requireSessionToken.mockRejectedValue(new Error("NOT_FOUND"));
+    checkSession.mockRejectedValue(new Error("NOT_FOUND"));
     await expect(startDemoAction({ discardOnFailure: true })).rejects.toThrow("NOT_FOUND");
     expect(api.startDemo).not.toHaveBeenCalled();
     expect(clerk.auth).not.toHaveBeenCalled();
@@ -232,7 +290,7 @@ describe("demoCapacityAction", () => {
     api.demoCapacity.mockResolvedValue({ available: true, seats_left: 7 });
     expect(await demoCapacityAction()).toEqual({ kind: "available" });
     expect(requireTriageEnabled).toHaveBeenCalledTimes(1);
-    expect(requireSessionToken).not.toHaveBeenCalled();
+    expect(checkSession).not.toHaveBeenCalled();
   });
 
   it("reports a full demo", async () => {
@@ -245,6 +303,10 @@ describe("demoCapacityAction", () => {
     expect(await demoCapacityAction()).toEqual({ kind: "unknown", message: DEMO_CAPACITY_UNKNOWN_MESSAGE });
     api.demoCapacity.mockRejectedValueOnce(new Error("boom"));
     expect(await demoCapacityAction()).toEqual({ kind: "unknown", message: DEMO_CAPACITY_UNKNOWN_MESSAGE });
+    expect(logger.warn.mock.calls.map((c) => c[0])).toEqual([
+      { event: "triage_action_failed", action: "demo_capacity", step: "api", reason: "404:not_found" },
+      { event: "triage_action_failed", action: "demo_capacity", step: "api", reason: "error" },
+    ]);
   });
 
   it("answers 404 while triage is off, before calling the API", async () => {
@@ -253,5 +315,62 @@ describe("demoCapacityAction", () => {
     });
     await expect(demoCapacityAction()).rejects.toThrow("NOT_FOUND");
     expect(api.demoCapacity).not.toHaveBeenCalled();
+  });
+});
+
+describe("failure logging for the change actions", () => {
+  it("logs the session step and sends a signed-out post to the sign-in page", async () => {
+    checkSession.mockResolvedValue({ ok: false, reason: "signed-out:session-token-and-uat-missing" });
+    await expect(acknowledgeAction(KEY)).rejects.toThrow("REDIRECT /triage/sign-in");
+    expect(api.acknowledge).not.toHaveBeenCalled();
+    expect(logger.warn.mock.calls[0][0]).toEqual({
+      event: "triage_action_failed",
+      action: "acknowledge",
+      step: "session",
+      reason: "signed-out:session-token-and-uat-missing",
+    });
+  });
+
+  it("logs one line per failed API call, with the status and code only", async () => {
+    api.acknowledge.mockRejectedValueOnce(new TriageApiError(403, "forbidden", "viewer tok_1"));
+    await acknowledgeAction(KEY);
+    api.changeStatus.mockRejectedValueOnce(new TriageApiError(409, "stale", "x", FLAG as never));
+    await changeStatusAction(KEY, IDLE, form({ status: "resolved", version: "2" }));
+    api.addNote.mockRejectedValueOnce(new TriageApiError(0, "unreachable", "x"));
+    await addNoteAction(KEY, IDLE, form({ body: "hello" }));
+    expect(logger.warn.mock.calls.map((c) => [c[0].action, c[0].step, c[0].reason])).toEqual([
+      ["acknowledge", "api", "403:forbidden"],
+      ["change_status", "api", "409:stale"],
+      ["add_note", "api", "0:unreachable"],
+    ]);
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toMatch(/tok_1/);
+  });
+
+  it("logs nothing when a change succeeds", async () => {
+    api.acknowledge.mockResolvedValue({ exception: FLAG });
+    await acknowledgeAction(KEY);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("reportDemoCleanupFailure", () => {
+  it("logs the browser's fixed code as an error and nothing else", async () => {
+    await reportDemoCleanupFailure("delete_failed");
+    await reportDemoCleanupFailure("user_demo was here");
+    await reportDemoCleanupFailure({ code: "delete_failed" });
+    expect(logger.error.mock.calls.map((c) => c[0])).toEqual([
+      { event: "triage_action_failed", action: "demo_cleanup", step: "cleanup", reason: "browser:delete_failed" },
+      { event: "triage_action_failed", action: "demo_cleanup", step: "cleanup", reason: "browser:unknown" },
+      { event: "triage_action_failed", action: "demo_cleanup", step: "cleanup", reason: "browser:unknown" },
+    ]);
+    expect(checkSession).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 while triage is off and logs nothing", async () => {
+    requireTriageEnabled.mockImplementation(() => {
+      throw new Error("NOT_FOUND");
+    });
+    await expect(reportDemoCleanupFailure("delete_failed")).rejects.toThrow("NOT_FOUND");
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });
