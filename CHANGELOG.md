@@ -7,6 +7,28 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Triage, found in production after sign-in went live (Dec 2026):
+  - The demo button opens `/triage` with a full page load. The client-side
+    route change it used raced Clerk's own refresh after the sign-up and
+    could leave the page on "Starting the demo" although the demo had started.
+  - On triage pages the site header shows "Signed in as" and the username, or
+    "Sign in" while signed out, from the triage layout. Public pages keep the
+    plain link and still read no cookie and load no sign-in script.
+  - A flag's page formats "What was flagged" by the rule's unit, with the
+    same formatters as the sentence above it; a band whose ends are equal
+    shows one value.
+  - Triage times (the sandbox's end, notes, history, acknowledgements) are in
+    Central time, as on the rest of the portal, in place of UTC.
+  - A demo that cannot start leaves no account: the server removes the
+    account when it can, and otherwise the browser removes the account its
+    click made. `startDemoAction` no longer redirects when it finds no
+    session, so the browser hears why. A removal that fails is logged.
+  - Failures are logged: every failed triage server action writes one line
+    (`triage_action_failed`: action, step, reason code; no token, user id or
+    secret), the demo button logs its errors to the console, and the proxy
+    logs a sign-in check that fails for a configuration reason, such as
+    `unexpected-error` from a wrong `CLERK_SECRET_KEY`, as
+    `triage_auth_configuration_problem`.
 - `/pipeline` marks a missing value with "n/a", as the rest of the portal
   does, in place of an en dash: a run's macro status and row counts, a
   mart's date and run, and a dbt build's load.
@@ -58,6 +80,9 @@ All notable changes to this project are recorded here. The format follows
   that asks for a wait in seconds is retried.
 
 ### Changed
+
+- Triage sign-in is by username and password only. GitHub sign-in is gone
+  from the sign-in page's description, the README and `/about`.
 
 - The portal's public address is https://knotshore.caseykelly.dev. The
   README, the about page, the architecture page and the example in
