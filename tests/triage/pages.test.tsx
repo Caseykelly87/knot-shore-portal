@@ -12,20 +12,23 @@ vi.mock("@/app/triage/actions", () => ({
   addNoteAction: vi.fn(),
   startDemoAction: vi.fn(),
   demoCapacityAction: vi.fn(),
+  reportDemoCleanupFailure: vi.fn(),
 }));
 vi.mock("@clerk/nextjs", () => ({
   ClerkProvider: ({ children }: { children: React.ReactNode }) => <div data-testid="provider">{children}</div>,
   SignIn: (props: { path: string }) => <div data-testid="sign-in" data-path={props.path} />,
   SignOutButton: ({ children }: { children: React.ReactNode }) => children,
   useSignUp: () => ({ signUp: {} }),
-  useAuth: () => ({ isSignedIn: false }),
-  useClerk: () => ({ signOut: vi.fn() }),
+  useAuth: () => ({ isLoaded: true, isSignedIn: false }),
+  useClerk: () => ({ signOut: vi.fn(), user: null }),
+  useUser: () => ({ user: null }),
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
   useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/triage",
 }));
 
 import TriageListPage from "@/app/triage/(workspace)/page";
@@ -73,6 +76,15 @@ describe("the triage layout", () => {
     expect(layoutModule.dynamic).toBe("force-dynamic");
     render(<TriageLayout>child</TriageLayout>);
     expect(screen.getByTestId("provider")).toHaveTextContent("child");
+  });
+
+  it("fills the site header's sign-in place inside the provider", () => {
+    const slot = document.createElement("div");
+    slot.id = "top-nav-account";
+    document.body.appendChild(slot);
+    render(<TriageLayout>child</TriageLayout>);
+    expect(slot).toHaveTextContent("Sign in");
+    slot.remove();
   });
 
   it("is not found while triage is off", () => {
@@ -139,6 +151,42 @@ describe("/triage/exceptions/{date}/{store}/{rule}", () => {
     expect(screen.getByLabelText("Add a note")).toBeInTheDocument();
     expect(screen.getByTestId("triage-notes")).toHaveTextContent("Checked");
     expect(screen.getByTestId("triage-audit")).toHaveTextContent("Note added");
+  });
+
+  it("formats what was flagged by the rule's unit, as the sentence above does", async () => {
+    // The values from the production flag of Dec 25, 2026 that showed raw numbers.
+    h.api.getException.mockResolvedValue({
+      workspace: WORKSPACE,
+      exception: {
+        ...FLAG,
+        rule_id: "department_reconciliation",
+        actual_value: 110127.87,
+        expected_low: 110325.99,
+        expected_high: 110325.99,
+        distance_from_band: 198.1200000000099,
+        severity_score: 1.234567,
+      },
+      notes: [],
+      audit: [],
+    });
+    render(await TriageFlagPage(params("2026-12-01", "3", "department_reconciliation")));
+    const values = screen.getByRole("region", { name: "What was flagged" });
+    expect(values).toHaveTextContent("Department sum $110,128 (store total $110,326)");
+    const cells = Array.from(values.querySelectorAll("dd")).map((dd) => dd.textContent);
+    expect(cells).toEqual(["$110,128", "$110,326", "$198", "1.23"]);
+    expect(values.textContent).not.toMatch(/110127|198\.12|0000/);
+  });
+
+  it("shows a band with two ends, in percent for a percent rule", async () => {
+    h.api.getException.mockResolvedValue({
+      workspace: WORKSPACE,
+      exception: { ...FLAG, rule_id: "labor_pct_band", actual_value: 0.4123, expected_low: 0.18, expected_high: 0.3, distance_from_band: 0.1123 },
+      notes: [],
+      audit: [],
+    });
+    render(await TriageFlagPage(params("2026-12-01", "3", "labor_pct_band")));
+    const cells = Array.from(screen.getByRole("region", { name: "What was flagged" }).querySelectorAll("dd")).map((dd) => dd.textContent);
+    expect(cells).toEqual(["41.2%", "18.0% to 30.0%", "11.2%", "2.10"]);
   });
 
   it("shows a viewer the flag without the controls", async () => {

@@ -11,7 +11,7 @@ import { TriageProblem } from "@/components/triage/TriageProblem";
 import { TriageTable } from "@/components/triage/TriageTable";
 import { WorkspaceLine } from "@/components/triage/WorkspaceLine";
 import { DemoSignUp } from "@/app/triage/_components/DemoSignUp";
-import { demoCapacityAction, startDemoAction } from "@/app/triage/actions";
+import { demoCapacityAction, reportDemoCleanupFailure, startDemoAction } from "@/app/triage/actions";
 
 // A render that wakes the API may wait for it to start (lib/triage-api.ts).
 export const maxDuration = 30;
@@ -48,7 +48,11 @@ export default async function TriageListPage({ searchParams }: TriageListPagePro
       {failure?.code === "no_workspace" ? (
         <>
           <TriageProblem message={triageErrorMessage("no_workspace")} />
-          <DemoSignUp startDemo={startDemoAction} checkCapacity={demoCapacityAction} />
+          <DemoSignUp
+            startDemo={startDemoAction}
+            checkCapacity={demoCapacityAction}
+            reportCleanupFailure={reportDemoCleanupFailure}
+          />
         </>
       ) : failure?.code === "unauthorized" ? (
         <TriageProblem message={triageErrorMessage("unauthorized")}>

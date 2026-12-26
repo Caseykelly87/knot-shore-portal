@@ -8,80 +8,139 @@
  * username and password through the sign-in provider's own sign-up flow
  * in the browser, so its bot protection runs (the element with id
  * clerk-captcha is where its check appears), has the portal server start
- * the demo workspace (POST /triage/demo) and opens /triage.
+ * the demo workspace (POST /triage/demo) and opens /triage with a full
+ * page load.
  *
- * When the demo still cannot start after this click made the account,
- * the server deletes that account and the browser signs out of it, so a
- * refused visitor keeps no account. A visitor who is already signed in
- * skips the capacity check and the sign-up, and their account is never
- * deleted.
+ * Why a full page load: right after the sign-up the provider refreshes
+ * the page's server data on its own, and the sign-in form on this page
+ * may navigate too. A client-side route change racing those left the
+ * browser on this page with "Starting the demo" in production (Dec 2026).
+ * A page load sends the new session cookie with a plain document request
+ * and nothing can cancel it.
+ *
+ * When the demo cannot start after this click made the account, the
+ * account is removed: by the server when it can (accountRemoved), and
+ * otherwise by the browser, which deletes the account it just made, only
+ * when the signed-in user still has the username this click generated.
+ * A removal that fails is logged on the server (reportCleanupFailure)
+ * and in the console. A visitor who is already signed in skips the
+ * capacity check and the sign-up, and their account is never deleted.
+ * Every unexpected error is logged to the console before the plain
+ * message is shown.
  */
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAuth, useClerk, useSignUp } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { demoPassword, demoUsername } from "@/lib/auth/demo-credentials";
 import { TRIAGE_PATH } from "@/lib/auth/config";
+import { openPage } from "@/lib/browser-navigation";
 import type { DemoCapacityResult, DemoResult } from "@/lib/triage-actions";
 
 type State = { kind: "idle" } | { kind: "working" } | { kind: "error"; message: string };
 
 const SIGN_UP_REFUSED =
   "The demo sign-up did not go through. If a check appeared, complete it and try again; otherwise try again later.";
+export const DEMO_UNEXPECTED_MESSAGE = "Something went wrong starting the demo. Try again later.";
+
+export type CleanupProblem = "delete_failed" | "no_user" | "other_user";
 
 type Props = {
   startDemo: (options: { discardOnFailure: boolean }) => Promise<DemoResult>;
   checkCapacity: () => Promise<DemoCapacityResult>;
+  reportCleanupFailure: (problem: CleanupProblem) => Promise<void>;
 };
 
-export function DemoSignUp({ startDemo, checkCapacity }: Props) {
+const LOG_PREFIX = "[triage demo]";
+
+export function DemoSignUp({ startDemo, checkCapacity, reportCleanupFailure }: Props) {
   const { signUp } = useSignUp();
   const { isSignedIn } = useAuth();
-  const { signOut } = useClerk();
-  const router = useRouter();
+  const clerk = useClerk();
   const [state, setState] = useState<State>({ kind: "idle" });
+
+  async function report(problem: CleanupProblem) {
+    try {
+      await reportCleanupFailure(problem);
+    } catch (err) {
+      console.error(`${LOG_PREFIX} could not report the cleanup failure`, err);
+    }
+  }
+
+  /** Removes the account this click made, when the server did not, then signs out of it. */
+  async function removeMadeAccount(username: string, removedByServer: boolean) {
+    if (!removedByServer) {
+      const user = clerk.user;
+      if (!user) {
+        console.error(`${LOG_PREFIX} the demo account made by this click could not be found to remove it`);
+        await report("no_user");
+      } else if (user.username !== username) {
+        console.error(`${LOG_PREFIX} the signed-in account is not the one this click made; it was not removed`);
+        await report("other_user");
+      } else {
+        try {
+          await user.delete();
+        } catch (err) {
+          console.error(`${LOG_PREFIX} the demo account made by this click could not be removed`, err);
+          await report("delete_failed");
+        }
+      }
+    }
+    try {
+      // A callback in place of a redirect, so this page stays and shows why.
+      await clerk.signOut(() => undefined);
+    } catch {
+      // The account may already be gone; its session ends with it.
+    }
+  }
 
   async function run() {
     setState({ kind: "working" });
-    // True when this click makes the account; only then may a failed demo remove it.
-    const createsAccount = !isSignedIn;
+    // The username this click made, when it made the account; only then may a failed demo remove it.
+    let madeUsername: string | null = null;
     try {
-      if (createsAccount) {
+      if (!isSignedIn) {
         const capacity = await checkCapacity();
         if (capacity.kind !== "available") {
           setState({ kind: "error", message: capacity.message });
           return;
         }
-        const created = await signUp.password({ username: demoUsername(), password: demoPassword() });
+        const username = demoUsername();
+        const created = await signUp.password({ username, password: demoPassword() });
         if (created.error || signUp.status !== "complete") {
+          if (created.error) console.error(`${LOG_PREFIX} the sign-up was refused`, created.error);
           setState({ kind: "error", message: SIGN_UP_REFUSED });
           return;
         }
         const finished = await signUp.finalize();
         if (finished.error) {
+          console.error(`${LOG_PREFIX} the sign-up could not be finished`, finished.error);
           setState({ kind: "error", message: SIGN_UP_REFUSED });
           return;
         }
+        madeUsername = username;
       }
-      const result = await startDemo({ discardOnFailure: createsAccount });
-      if (result.kind === "ok") {
-        router.replace(TRIAGE_PATH);
-        router.refresh();
-        return;
-      }
-      if (result.accountRemoved) {
-        try {
-          // A callback in place of a redirect, so this page stays and shows why.
-          await signOut(() => undefined);
-        } catch {
-          // The account is already gone on the server; its session ends with it.
-        }
-      }
-      setState({ kind: "error", message: result.message });
-    } catch {
-      setState({ kind: "error", message: "Something went wrong starting the demo. Try again later." });
+    } catch (err) {
+      console.error(`${LOG_PREFIX} the sign-up failed`, err);
+      setState({ kind: "error", message: DEMO_UNEXPECTED_MESSAGE });
+      return;
     }
+
+    let result: DemoResult;
+    try {
+      result = await startDemo({ discardOnFailure: madeUsername !== null });
+    } catch (err) {
+      console.error(`${LOG_PREFIX} starting the demo failed`, err);
+      result = { kind: "error", message: DEMO_UNEXPECTED_MESSAGE, accountRemoved: false };
+    }
+    if (result.kind === "ok") {
+      // Stays "working" until the new page replaces this one.
+      openPage(TRIAGE_PATH);
+      return;
+    }
+    console.error(`${LOG_PREFIX} the demo did not start: ${result.message}`);
+    if (madeUsername !== null) await removeMadeAccount(madeUsername, result.accountRemoved === true);
+    setState({ kind: "error", message: result.message });
   }
 
   const working = state.kind === "working";

@@ -13,12 +13,19 @@
  *     signed-out visit to any page but the sign-in page is sent to it.
  *
  * Every answer carries Cache-Control: private, no-store.
+ *
+ * When the sign-in check's verdict points at the portal's own settings
+ * (lib/auth/auth-check.ts), such as "unexpected-error" from a wrong
+ * CLERK_SECRET_KEY, one error line says so: every visitor is then signed
+ * out, and nothing else on the server would say why.
  */
 
 import { NextResponse, type NextFetchEvent, type NextMiddleware, type NextRequest } from "next/server";
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { SIGN_IN_PATH, TRIAGE_CACHE_CONTROL, isSignInPath } from "@/lib/auth/config";
 import { authorizedParties, gateTriageRequest } from "@/lib/auth/gate";
+import { AUTH_REASON_HEADER, AUTH_STATUS_HEADER, authCode, isConfigurationProblem } from "@/lib/auth/auth-check";
+import { logger } from "@/lib/logger";
 
 export const config = {
   matcher: ["/triage/:path*"],
@@ -55,6 +62,21 @@ function keepPrivate(response: Response): Response {
   }
 }
 
+/** One error line when the sign-in check failed because of the portal's settings. No path, token or user. */
+function logConfigurationProblem(response: Response, method: string): void {
+  const reason = response.headers.get(AUTH_REASON_HEADER);
+  if (!isConfigurationProblem(reason)) return;
+  logger.error(
+    {
+      event: "triage_auth_configuration_problem",
+      auth_status: authCode(response.headers.get(AUTH_STATUS_HEADER)),
+      auth_reason: authCode(reason),
+      method,
+    },
+    "the sign-in check failed for a configuration reason; every visitor is signed out. Check CLERK_SECRET_KEY and NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY in Vercel against the Clerk production instance",
+  );
+}
+
 export default async function proxy(request: NextRequest, event: NextFetchEvent): Promise<Response> {
   const decision = gateTriageRequest(request.nextUrl);
   if (decision.kind === "not_found") {
@@ -65,6 +87,7 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
   if (decision.kind === "redirect") {
     return keepPrivate(NextResponse.redirect(decision.location, 308));
   }
-  const response = await getSignInCheck()(request, event);
-  return keepPrivate(response ?? NextResponse.next());
+  const response = (await getSignInCheck()(request, event)) ?? NextResponse.next();
+  logConfigurationProblem(response, request.method);
+  return keepPrivate(response);
 }

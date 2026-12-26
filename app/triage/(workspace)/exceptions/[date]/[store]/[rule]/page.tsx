@@ -4,7 +4,7 @@ import { requireSessionToken } from "@/lib/auth/session";
 import { TriageApiError, getException, type TriagedExceptionDetail } from "@/lib/triage-api";
 import { triageErrorMessage } from "@/lib/triage-messages";
 import { parseFlagKey } from "@/lib/triage-query";
-import { describeAnomaly } from "@/lib/anomaly-format";
+import { describeAnomaly, formatRuleBand, formatRuleValue, formatSeverityScore } from "@/lib/anomaly-format";
 import { formatIsoDate } from "@/lib/formatters";
 import { ruleInfo, ruleLabel } from "@/lib/rule-catalog";
 import { StatusBadge } from "@/components/triage/StatusBadge";
@@ -74,15 +74,13 @@ export default async function TriageFlagPage({ params }: FlagPageProps) {
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
           <dt className="text-muted-foreground">Actual</dt>
-          <dd className="tabular-nums">{flag.actual_value}</dd>
+          <dd className="tabular-nums">{formatRuleValue(flag.rule_id, flag.actual_value)}</dd>
           <dt className="text-muted-foreground">Expected band</dt>
-          <dd className="tabular-nums">
-            {flag.expected_low} to {flag.expected_high}
-          </dd>
+          <dd className="tabular-nums">{formatRuleBand(flag.rule_id, flag.expected_low, flag.expected_high)}</dd>
           <dt className="text-muted-foreground">Distance from band</dt>
-          <dd className="tabular-nums">{flag.distance_from_band}</dd>
+          <dd className="tabular-nums">{formatRuleValue(flag.rule_id, flag.distance_from_band)}</dd>
           <dt className="text-muted-foreground">Severity score</dt>
-          <dd className="tabular-nums">{flag.severity_score}</dd>
+          <dd className="tabular-nums">{formatSeverityScore(flag.severity_score)}</dd>
         </dl>
       </section>
 

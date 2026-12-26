@@ -91,9 +91,11 @@ describe("messages", () => {
     }
   });
 
-  it("formats times in UTC and describes audit entries", () => {
-    expect(formatTimestamp("2026-12-20T14:05:09Z")).toBe("Dec 20, 2026, 14:05 UTC");
-    expect(formatTimestamp("2026-01-02T03:04:00+05:00")).toBe("Jan 1, 2026, 22:04 UTC");
+  it("formats times in Central time, as the rest of the portal does, and describes audit entries", () => {
+    expect(formatTimestamp("2026-12-20T14:05:09Z")).toBe("Dec 20, 2026, 8:05 AM CST");
+    expect(formatTimestamp("2026-01-02T03:04:00+05:00")).toBe("Jan 1, 2026, 4:04 PM CST");
+    // Summer is CDT, and a time just after midnight UTC is still the day before in Chicago.
+    expect(formatTimestamp("2026-07-04T00:30:00Z")).toBe("Jul 3, 2026, 7:30 PM CDT");
     expect(formatTimestamp("nope")).toBe("nope");
     const entry = (action: string, old_value: Record<string, unknown> | null = null, new_value: Record<string, unknown> | null = null) => ({ action, old_value, new_value });
     expect(describeAuditEntry(entry("created"))).toBe("Triage record created");

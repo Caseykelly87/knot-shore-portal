@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ClerkProvider } from "@clerk/nextjs";
 import { SIGN_IN_PATH, TRIAGE_PATH, isTriageEnabled } from "@/lib/auth/config";
+import { TriageAccountLink } from "@/app/triage/_components/TriageAccountLink";
 
 /**
  * The sign-in provider wraps this segment only, never the root layout, so
  * a public page loads no sign-in script and reads no cookie. Every triage
- * page is one user's view and renders per request.
+ * page is one user's view and renders per request. TriageAccountLink
+ * shows the signed-in state in the site header on triage pages.
  */
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,7 @@ export default function TriageLayout({ children }: { children: React.ReactNode }
       signUpFallbackRedirectUrl={TRIAGE_PATH}
       afterSignOutUrl={SIGN_IN_PATH}
     >
+      <TriageAccountLink />
       {children}
     </ClerkProvider>
   );

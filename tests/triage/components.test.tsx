@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
+const { refresh, path } = vi.hoisted(() => ({ refresh: vi.fn(), path: { value: "/" } }));
 
 import { StatusBadge } from "@/components/triage/StatusBadge";
 import { TriageTable } from "@/components/triage/TriageTable";
@@ -17,7 +17,7 @@ import type { ChangeResult } from "@/lib/triage-actions";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, replace: vi.fn(), push: vi.fn() }),
-  usePathname: () => "/",
+  usePathname: () => path.value,
 }));
 
 const FLAG: TriagedException = {
@@ -118,7 +118,7 @@ describe("history and workspace", () => {
       </>,
     );
     expect(screen.getByTestId("triage-notes")).toHaveTextContent("Till was short");
-    expect(screen.getByTestId("triage-notes")).toHaveTextContent("Dec 2, 2026, 09:30 UTC");
+    expect(screen.getByTestId("triage-notes")).toHaveTextContent("Dec 2, 2026, 3:30 AM CST");
     expect(screen.getByTestId("triage-audit")).toHaveTextContent("Status changed from Open to Investigating");
     rerender(
       <>
@@ -134,7 +134,7 @@ describe("history and workspace", () => {
     const { rerender } = render(
       <WorkspaceLine workspace={{ workspace_id: "w", kind: "demo", role: "analyst", expires_at: "2026-12-21T12:00:00Z" }} />,
     );
-    expect(screen.getByTestId("triage-workspace")).toHaveTextContent("demo sandbox that ends Dec 21, 2026, 12:00 UTC");
+    expect(screen.getByTestId("triage-workspace")).toHaveTextContent("demo sandbox that ends Dec 21, 2026, 6:00 AM CST");
     expect(screen.getByTestId("triage-workspace")).toHaveTextContent("As an analyst");
     rerender(<WorkspaceLine workspace={{ workspace_id: "w", kind: "main", role: "viewer", expires_at: null }} />);
     expect(screen.getByTestId("triage-workspace")).toHaveTextContent("main workspace. As a viewer");
@@ -197,7 +197,7 @@ describe("StatusForm", () => {
     const stale = await screen.findByTestId("triage-stale");
     expect(stale).toHaveAttribute("role", "alert");
     expect(stale).toHaveTextContent("your change was not saved");
-    expect(stale).toHaveTextContent("It is now Not an issue, set by user_2 on Dec 3, 2026, 08:15 UTC");
+    expect(stale).toHaveTextContent("It is now Not an issue, set by user_2 on Dec 3, 2026, 2:15 AM CST");
     expect(within(screen.getByText(/Status now/)).getByTestId("triage-status")).toHaveTextContent("Not an issue");
     expect((document.querySelector('input[name="version"]') as HTMLInputElement).value).toBe("7");
     expect(refresh).toHaveBeenCalled();
@@ -240,10 +240,36 @@ describe("NoteForm", () => {
 });
 
 describe("the site header", () => {
+  beforeEach(() => {
+    path.value = "/";
+  });
+
   it("shows a plain Sign in link to /triage only when triage is on", () => {
     const { rerender } = render(<TopNav />);
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     rerender(<TopNav showSignIn />);
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/triage");
+  });
+
+  it("leaves the sign-in place empty on triage pages, for the triage layout to fill", () => {
+    path.value = "/triage/exceptions/2026-12-01/3/revenue_band";
+    render(<TopNav showSignIn />);
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    const slot = screen.getByTestId("top-nav-account");
+    expect(slot.id).toBe("top-nav-account");
+    expect(slot).toBeEmptyDOMElement();
+  });
+
+  it("keeps the plain link on a public page whose path only starts like triage", () => {
+    path.value = "/triagex";
+    render(<TopNav showSignIn />);
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.queryByTestId("top-nav-account")).toBeNull();
+  });
+
+  it("draws no sign-in place on triage pages while triage is off", () => {
+    path.value = "/triage";
+    render(<TopNav />);
+    expect(screen.queryByTestId("top-nav-account")).toBeNull();
   });
 });

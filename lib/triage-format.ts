@@ -4,15 +4,25 @@
 
 import { statusLabel } from "@/lib/triage-query";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const CENTRAL = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Chicago",
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+});
 
-/** An ISO time as its date and 24 hour clock time in UTC, such as "Dec 20, 2026, 09:05" with UTC after it. Always UTC, so the server's zone cannot move it. */
+/**
+ * An ISO time in Central time, the zone the rest of the portal uses, such
+ * as "Dec 20, 2026, 3:05 AM CST" (CDT in summer). The zone is named, so
+ * the server's own zone cannot move it.
+ */
 export function formatTimestamp(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mm = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}, ${hh}:${mm} UTC`;
+  return CENTRAL.format(d);
 }
 
 interface AuditLike {

@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
+const { auth, requestHeaders } = vi.hoisted(() => ({ auth: vi.fn(), requestHeaders: { value: new Headers() } }));
 vi.mock("@clerk/nextjs/server", () => ({ auth }));
+vi.mock("next/headers", () => ({ headers: async () => requestHeaders.value }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT ${to}`);
@@ -12,10 +13,11 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { requireSessionToken, requireTriageEnabled } from "@/lib/auth/session";
+import { checkSession, requireSessionToken, requireTriageEnabled } from "@/lib/auth/session";
 
 beforeEach(() => {
   auth.mockReset();
+  requestHeaders.value = new Headers();
   vi.stubEnv("TRIAGE_ENABLED", "true");
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -45,6 +47,34 @@ describe("requireSessionToken", () => {
       expect(auth).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("checkSession", () => {
+  it("returns the token without redirecting", async () => {
+    auth.mockResolvedValue({ userId: "user_1", getToken: async () => "tok_1" });
+    await expect(checkSession()).resolves.toEqual({ ok: true, token: "tok_1" });
+  });
+
+  it("says why there is no session, from the sign-in check's reason, without redirecting", async () => {
+    auth.mockResolvedValue({ userId: null, getToken: async () => null });
+    requestHeaders.value = new Headers({ "x-clerk-auth-status": "signed-out", "x-clerk-auth-reason": "unexpected-error" });
+    await expect(checkSession()).resolves.toEqual({ ok: false, reason: "signed-out:unexpected-error" });
+    requestHeaders.value = new Headers();
+    await expect(checkSession()).resolves.toEqual({ ok: false, reason: "signed-out:none" });
+    requestHeaders.value = new Headers({ "x-clerk-auth-reason": "eyJhbGciOi.token.value" });
+    await expect(checkSession()).resolves.toEqual({ ok: false, reason: "signed-out:unknown" });
+  });
+
+  it("names a session that gave no token", async () => {
+    auth.mockResolvedValue({ userId: "user_1", getToken: async () => null });
+    await expect(checkSession()).resolves.toEqual({ ok: false, reason: "no-token" });
+  });
+
+  it("answers 404 while triage is off", async () => {
+    vi.stubEnv("TRIAGE_ENABLED", "false");
+    await expect(checkSession()).rejects.toThrow("NOT_FOUND");
+    expect(auth).not.toHaveBeenCalled();
+  });
 });
 
 describe("requireTriageEnabled", () => {
