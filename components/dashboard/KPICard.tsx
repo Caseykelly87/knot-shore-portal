@@ -25,13 +25,13 @@ const ACCENT_BORDER: Record<KPIAccent, string> = {
 };
 
 function classifyDelta(value: number, semantics: DeltaSemantics): string {
-  if (semantics === "neutral") return "text-brand-sea-glass";
+  if (semantics === "neutral") return "text-muted-foreground";
   if (value === 0) return "text-muted-foreground";
   const positive = value > 0;
   if (semantics === "higher-is-good") {
-    return positive ? "text-brand-kelp-green" : "text-brand-shore-rust";
+    return positive ? "text-brand-kelp-green" : "text-severity-critical-strong";
   }
-  return positive ? "text-brand-shore-rust" : "text-brand-kelp-green";
+  return positive ? "text-severity-critical-strong" : "text-brand-kelp-green";
 }
 
 function formatDeltaPercent(value: number): string {
@@ -51,7 +51,7 @@ function DeltaIndicator({
 }) {
   if (value === null || value === undefined) {
     return (
-      <span className="text-muted-foreground/70 tabular-nums">
+      <span className="text-muted-foreground tabular-nums">
         <span className="font-medium">{label}:</span> {BLANK_MARK}
       </span>
     );

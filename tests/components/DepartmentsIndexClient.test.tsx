@@ -71,7 +71,7 @@ describe("sortDepartments", () => {
 
 describe("DepartmentsIndexClient", () => {
   const renderedHeadings = () =>
-    screen.getAllByRole("heading", { level: 3 }).map((n) => n.textContent);
+    screen.getAllByRole("heading", { level: 2 }).map((n) => n.textContent);
 
   it("renders all entries and defaults to Total Sales descending", () => {
     render(<DepartmentsIndexClient entries={fixtureEntries} totalStores={8} />);

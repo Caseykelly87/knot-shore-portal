@@ -17,11 +17,12 @@ export function ModeIndicator() {
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${colorClasses}`}
       data-testid="mode-indicator"
-      aria-label={`Portal mode: ${label}. Each data page states its own data source.`}
       title="Each data page states its own data source"
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${dotClasses}`} />
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${dotClasses}`} />
+      <span className="sr-only">Portal mode: </span>
       {label}
+      <span className="sr-only">. Each data page states its own data source.</span>
     </span>
   );
 }

@@ -17,14 +17,14 @@ export function DepartmentSummaryCard({ entry, totalStores }: DepartmentSummaryC
   return (
     <Link
       href={`/departments/${entry.departmentId}`}
-      className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-sea-glass focus-visible:ring-offset-2 rounded-xl"
+      className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-kelp-green focus-visible:ring-offset-2 rounded-xl"
     >
       <Card className="border-l-4 border-l-brand-kelp-green h-full transition-shadow group-hover:shadow-md group-hover:ring-brand-sea-glass/60">
         <CardContent className="space-y-4 pt-4">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="font-display text-xl tracking-tight text-brand-deep-navy leading-tight">
+            <h2 className="font-display text-xl tracking-tight text-brand-deep-navy leading-tight">
               {entry.departmentName}
-            </h3>
+            </h2>
           </div>
 
           <div>

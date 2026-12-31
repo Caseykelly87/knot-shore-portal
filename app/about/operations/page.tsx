@@ -597,7 +597,7 @@ export default function OperationsPage() {
         </p>
       </header>
 
-      <nav className="rounded-lg border border-border bg-card p-5">
+      <nav aria-label="Sections on this page" className="rounded-lg border border-border bg-card p-5">
         <p className="text-sm font-medium mb-3">Areas</p>
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6 text-sm">
           {SECTIONS.map((section) => (

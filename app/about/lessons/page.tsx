@@ -58,7 +58,7 @@ export default function LessonsPage() {
         </p>
       </header>
 
-      <nav className="rounded-lg border border-border bg-card p-5">
+      <nav aria-label="Lessons on this page" className="rounded-lg border border-border bg-card p-5">
         <p className="text-sm font-medium mb-3">Lessons</p>
         <ul className="space-y-2 text-sm">
           {LESSONS.map((lesson) => (

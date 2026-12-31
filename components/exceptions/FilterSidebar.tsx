@@ -70,8 +70,8 @@ export function FilterSidebar({
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="space-y-2">
-          <label className="text-sm font-medium">Date range</label>
-          <div className="space-y-2">
+          <p id="filter-dates" className="text-sm font-medium">Date range</p>
+          <div role="group" aria-labelledby="filter-dates" className="space-y-2">
             <Input
               type="date"
               aria-label="From date"
@@ -90,8 +90,8 @@ export function FilterSidebar({
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium">Severity</label>
-          <div className="flex flex-wrap gap-2">
+          <p id="filter-severity" className="text-sm font-medium">Severity</p>
+          <div role="group" aria-labelledby="filter-severity" className="flex flex-wrap gap-2">
             {SEVERITIES.map((severity) => {
               const isActive = query.severity === severity;
               return (
@@ -101,9 +101,12 @@ export function FilterSidebar({
                   aria-pressed={isActive}
                   onClick={() => onChange({ severity: isActive ? undefined : severity })}
                   className={cn(
-                    "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize transition-colors",
-                    SEVERITY_BADGE_STYLES[severity] ?? "bg-muted text-muted-foreground border-border",
-                    !isActive && "opacity-50",
+                    "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    // A level not chosen keeps full-contrast text; the
+                    // severity colour marks the chosen one (aria-pressed says it too).
+                    isActive
+                      ? (SEVERITY_BADGE_STYLES[severity] ?? "bg-muted text-foreground border-border")
+                      : "bg-card text-muted-foreground border-border hover:bg-muted hover:text-foreground",
                   )}
                 >
                   {severity}
@@ -114,7 +117,7 @@ export function FilterSidebar({
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium">Store</label>
+          <p id="filter-store" className="text-sm font-medium">Store</p>
           <Select
             value={query.storeId !== undefined ? String(query.storeId) : "all"}
             onValueChange={(value) => {
@@ -125,7 +128,7 @@ export function FilterSidebar({
               }
             }}
           >
-            <SelectTrigger className="w-full text-xs">
+            <SelectTrigger id="filter-store-value" aria-labelledby="filter-store filter-store-value" className="w-full text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -140,7 +143,7 @@ export function FilterSidebar({
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium">Rule</label>
+          <p id="filter-rule" className="text-sm font-medium">Rule</p>
           <Select
             value={query.ruleId ?? "all"}
             onValueChange={(value) => {
@@ -151,7 +154,7 @@ export function FilterSidebar({
               }
             }}
           >
-            <SelectTrigger className="w-full text-xs">
+            <SelectTrigger id="filter-rule-value" aria-labelledby="filter-rule filter-rule-value" className="w-full text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
