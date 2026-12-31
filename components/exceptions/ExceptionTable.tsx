@@ -97,7 +97,7 @@ export function ExceptionTable({ rows, onRowSelect, empty }: ExceptionTableProps
                         onRowSelect(row);
                       }}
                       aria-label={`Show details: ${ruleLabel(row.ruleId)}, ${row.storeName}, ${formatDate(row.date)}`}
-                      className="text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-sea-glass rounded-sm"
+                      className="text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-kelp-green rounded-sm"
                     >
                       {row.description}
                     </button>

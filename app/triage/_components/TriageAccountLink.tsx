@@ -14,10 +14,10 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth, useUser } from "@clerk/nextjs";
-import { ACCOUNT_SLOT_ID } from "@/components/TopNav";
+import { ACCOUNT_SLOT_ID, HEADER_FOCUS } from "@/components/TopNav";
 import { SIGN_IN_PATH, TRIAGE_PATH } from "@/lib/auth/config";
 
-const LINK = "text-brand-salt-white/70 hover:text-brand-salt-white";
+const LINK = `text-brand-salt-white/70 hover:text-brand-salt-white ${HEADER_FOCUS}`;
 
 const noSubscription = () => () => {};
 const findSlot = () => document.getElementById(ACCOUNT_SLOT_ID);

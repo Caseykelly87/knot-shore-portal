@@ -31,11 +31,28 @@ interface AuditLike {
   new_value: Record<string, unknown> | null;
 }
 
-/** One line for an audit entry. */
+/**
+ * One line for an audit entry.
+ *
+ * The first change to a flag inserts its triage row, and the database
+ * records that insert as one "created" entry whose new value holds what
+ * the row started with. So a created entry reads as the change that made
+ * it: an acknowledgement when the row started acknowledged, a status
+ * change when it started with a status other than open, and "Triage
+ * record created" only when neither, as when the first change was a note
+ * (the note has its own entry next to it).
+ */
 export function describeAuditEntry(entry: AuditLike): string {
   switch (entry.action) {
-    case "created":
+    case "created": {
+      const acknowledgedBy = entry.new_value?.acknowledged_by;
+      if (typeof acknowledgedBy === "string" && acknowledgedBy !== "") return "Acknowledged";
+      const status = entry.new_value?.status;
+      if (typeof status === "string" && status !== "open") {
+        return `Status changed from ${statusLabel("open")} to ${statusLabel(status)}`;
+      }
       return "Triage record created";
+    }
     case "acknowledged":
       return "Acknowledged";
     case "status_changed": {

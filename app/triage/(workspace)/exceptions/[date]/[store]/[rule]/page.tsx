@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireSessionToken } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { TriageApiError, getException, type TriagedExceptionDetail } from "@/lib/triage-api";
 import { triageErrorMessage } from "@/lib/triage-messages";
 import { parseFlagKey } from "@/lib/triage-query";
@@ -27,7 +27,7 @@ export default async function TriageFlagPage({ params }: FlagPageProps) {
   const { date, store, rule } = await params;
   const key = parseFlagKey(date, store, rule);
   if (!key) notFound();
-  const token = await requireSessionToken();
+  const { token, userId } = await requireSession();
 
   let detail: TriagedExceptionDetail;
   try {
@@ -92,6 +92,7 @@ export default async function TriageFlagPage({ params }: FlagPageProps) {
             status={flag.status}
             version={flag.version}
             canEdit={canEdit}
+            currentUserId={userId}
           />
         </section>
         <section aria-labelledby="flag-ack" className={SECTION}>
@@ -101,19 +102,20 @@ export default async function TriageFlagPage({ params }: FlagPageProps) {
             acknowledgedBy={flag.acknowledged_by}
             acknowledgedAt={flag.acknowledged_at}
             canEdit={canEdit}
+            currentUserId={userId}
           />
         </section>
       </div>
 
       <section aria-labelledby="flag-notes" className={SECTION}>
         <h2 id="flag-notes" className="text-lg font-semibold">Notes</h2>
-        <NotesList notes={notes} />
+        <NotesList notes={notes} currentUserId={userId} />
         {canEdit && <NoteForm action={addNoteAction.bind(null, key)} />}
       </section>
 
       <section aria-labelledby="flag-history" className={SECTION}>
         <h2 id="flag-history" className="text-lg font-semibold">History</h2>
-        <AuditTrail entries={audit} />
+        <AuditTrail entries={audit} currentUserId={userId} />
       </section>
     </div>
   );

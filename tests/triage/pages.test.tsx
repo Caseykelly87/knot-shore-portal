@@ -4,7 +4,10 @@ import { render, screen } from "@testing-library/react";
 const h = vi.hoisted(() => ({
   api: { listExceptions: vi.fn(), getException: vi.fn(), listOrphans: vi.fn() },
 }));
-vi.mock("@/lib/auth/session", () => ({ requireSessionToken: async () => "tok_1" }));
+vi.mock("@/lib/auth/session", () => ({
+  requireSessionToken: async () => "tok_1",
+  requireSession: async () => ({ token: "tok_1", userId: "user_1" }),
+}));
 vi.mock("@/lib/triage-api", async (original) => ({ ...(await original<typeof import("@/lib/triage-api")>()), ...h.api }));
 vi.mock("@/app/triage/actions", () => ({
   acknowledgeAction: vi.fn(),
@@ -151,6 +154,10 @@ describe("/triage/exceptions/{date}/{store}/{rule}", () => {
     expect(screen.getByLabelText("Add a note")).toBeInTheDocument();
     expect(screen.getByTestId("triage-notes")).toHaveTextContent("Checked");
     expect(screen.getByTestId("triage-audit")).toHaveTextContent("Note added");
+    // The signed-in user's own note and change read as "you", not as their id.
+    expect(screen.getByTestId("triage-notes")).toHaveTextContent("You,");
+    expect(screen.getByTestId("triage-audit")).toHaveTextContent("by you");
+    expect(document.body.textContent).not.toContain("user_1");
   });
 
   it("formats what was flagged by the rule's unit, as the sentence above does", async () => {

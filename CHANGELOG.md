@@ -7,6 +7,37 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Triage pages no longer show user ids. In History, notes, the
+  acknowledgement line and the "someone else changed this flag" message,
+  the signed-in user reads as "you", another member as "member" and a
+  four-character tag made from a hash of their id, and a write by a
+  database role as "database maintenance". No name is looked up at the
+  sign-in provider, so a page costs no extra call.
+- History shows a flag's first acknowledgement as "Acknowledged". The
+  database records a flag's first change as the creation of its triage
+  record, and History labelled that "Triage record created" even when the
+  change was an acknowledgement; it now reads the created entry's values
+  and shows an acknowledgement, or a status change from Open, for what it
+  was. "Triage record created" stays for a record whose first change was a
+  note.
+- Keyboard and contrast, from an accessibility check of every public page
+  and the triage pages:
+  - A "Skip to main content" link is the first stop for the Tab key.
+  - The site header's links show a light focus outline on the dark header,
+    and the current page's link is marked with `aria-current`.
+  - Every navigation landmark has a name (Main, Breadcrumb, the contents
+    lists on the lessons, decisions and operations pages), and department
+    cards are level 2 headings under the page's level 1.
+  - The exceptions filters name their groups and controls, and a severity
+    level that is not chosen keeps full-contrast text in place of a 50%
+    fade; the chosen level is still marked by colour and `aria-pressed`.
+  - Text colours below 4.5:1 now pass: KPI deltas that are down (was
+    4.3:1), neutral (was 2.6:1) or missing (was 3.2:1), and the
+    verdict and "What these numbers are" labels on the detection-quality
+    page (was 4.2:1 and 4.47:1). Focus rings that used sea glass (2.6:1)
+    use kelp green, and form field borders are dark enough for 3:1.
+  - The footer's mode badge says its full meaning in text a screen reader
+    reads, in place of an `aria-label` on a plain span.
 - Triage, found in production after sign-in went live (Dec 2026):
   - The demo button opens `/triage` with a full page load. The client-side
     route change it used raced Clerk's own refresh after the sign-up and

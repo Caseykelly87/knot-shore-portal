@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { checkSession, requireSessionToken, requireTriageEnabled } from "@/lib/auth/session";
+import { checkSession, requireSession, requireSessionToken, requireTriageEnabled } from "@/lib/auth/session";
 
 beforeEach(() => {
   auth.mockReset();
@@ -49,10 +49,23 @@ describe("requireSessionToken", () => {
   );
 });
 
+describe("requireSession", () => {
+  it("returns the token and the user id from the verified session, with no other call", async () => {
+    auth.mockResolvedValue({ userId: "user_1", getToken: async () => "tok_1" });
+    await expect(requireSession()).resolves.toEqual({ token: "tok_1", userId: "user_1" });
+    expect(auth).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a signed-out request to the sign-in page", async () => {
+    auth.mockResolvedValue({ userId: null, getToken: async () => null });
+    await expect(requireSession()).rejects.toThrow("REDIRECT /triage/sign-in");
+  });
+});
+
 describe("checkSession", () => {
   it("returns the token without redirecting", async () => {
     auth.mockResolvedValue({ userId: "user_1", getToken: async () => "tok_1" });
-    await expect(checkSession()).resolves.toEqual({ ok: true, token: "tok_1" });
+    await expect(checkSession()).resolves.toEqual({ ok: true, token: "tok_1", userId: "user_1" });
   });
 
   it("says why there is no session, from the sign-in check's reason, without redirecting", async () => {

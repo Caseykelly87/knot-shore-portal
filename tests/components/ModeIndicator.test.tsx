@@ -43,6 +43,10 @@ describe("ModeIndicator", () => {
     render(<ModeIndicator />);
     const el = screen.getByTestId("mode-indicator");
     expect(el).not.toHaveTextContent(/live data|fallback|fixture/i);
-    expect(el).toHaveAttribute("aria-label", expect.stringMatching(/each data page states its own data source/i));
+    // Said in text a screen reader reads, not in an aria-label, which a span
+    // without a role does not reliably carry.
+    expect(el).not.toHaveAttribute("aria-label");
+    expect(el).toHaveTextContent(/each data page states its own data source/i);
+    expect(el).toHaveTextContent(/portal mode: live mode/i);
   });
 });

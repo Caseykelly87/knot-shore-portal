@@ -29,7 +29,7 @@ export function requireTriageEnabled(): void {
  * example "signed-out:unexpected-error" when the secret key is wrong), or
  * "no-token" when the session gave no token.
  */
-export type SessionCheck = { ok: true; token: string } | { ok: false; reason: string };
+export type SessionCheck = { ok: true; token: string; userId: string } | { ok: false; reason: string };
 
 async function signedOutReason(): Promise<string> {
   try {
@@ -46,12 +46,22 @@ export async function checkSession(): Promise<SessionCheck> {
   if (!userId) return { ok: false, reason: await signedOutReason() };
   const token = await getToken();
   if (!token) return { ok: false, reason: "no-token" };
-  return { ok: true, token };
+  return { ok: true, token, userId };
+}
+
+/**
+ * The session token and the signed-in user's id, or a redirect to the
+ * sign-in page when there is none. Triage must be on. The id comes from
+ * the verified session itself, so knowing it costs no call to the
+ * sign-in provider; pages use it to show the user's own actions as "you".
+ */
+export async function requireSession(): Promise<{ token: string; userId: string }> {
+  const session = await checkSession();
+  if (!session.ok) redirect(SIGN_IN_PATH);
+  return { token: session.token, userId: session.userId };
 }
 
 /** The session token, or a redirect to the sign-in page when there is none. Triage must be on. */
 export async function requireSessionToken(): Promise<string> {
-  const session = await checkSession();
-  if (!session.ok) redirect(SIGN_IN_PATH);
-  return session.token;
+  return (await requireSession()).token;
 }

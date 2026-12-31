@@ -76,7 +76,7 @@ export default async function DetectionQualityPage() {
           className="rounded-lg border border-amber-500/60 bg-amber-500/10 p-5"
           data-testid="limits"
         >
-          <p className="text-xs uppercase tracking-wider font-semibold text-amber-700 dark:text-amber-400">
+          <p className="text-xs uppercase tracking-wider font-semibold text-amber-800 dark:text-amber-400">
             What these numbers are
           </p>
           <p className="mt-2">{data.scope.limits}</p>
@@ -181,8 +181,8 @@ function VerdictBanner({ data }: { data: DetectionQuality }) {
     ? "border-emerald-500/50 bg-emerald-500/10"
     : "border-amber-500/60 bg-amber-500/10";
   const labelClasses = passes
-    ? "text-emerald-700 dark:text-emerald-400"
-    : "text-amber-700 dark:text-amber-400";
+    ? "text-emerald-800 dark:text-emerald-400"
+    : "text-amber-800 dark:text-amber-400";
   return (
     <section
       id="contract"

@@ -77,11 +77,10 @@ export function StoresIndexView({ entries, filters, onChange, onClear, hasActive
     <label className="flex flex-col gap-1 text-sm">
       <span className="text-muted-foreground">{label}</span>
       <select
-        aria-label={label}
         value={filters[key] ?? ""}
         disabled={disabled}
         onChange={(e) => onChange?.({ [key]: e.target.value || undefined })}
-        className="h-9 min-w-[12rem] rounded-md border border-border bg-card px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sea-glass"
+        className="h-9 min-w-[12rem] rounded-md border border-input bg-card px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-kelp-green"
       >
         <option value="">{allLabel}</option>
         {values.map((v) => (
@@ -103,7 +102,7 @@ export function StoresIndexView({ entries, filters, onChange, onClear, hasActive
           <button
             type="button"
             onClick={onClear}
-            className="h-9 rounded-md border border-border px-3 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sea-glass"
+            className="h-9 rounded-md border border-border px-3 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-kelp-green"
           >
             Clear filters
           </button>
@@ -140,7 +139,7 @@ export function StoresIndexView({ entries, filters, onChange, onClear, hasActive
                         onClick={() => sortBy(col.field as StoreSortField)}
                         disabled={disabled}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sea-glass",
+                          "inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-kelp-green",
                           active ? "text-brand-deep-navy" : "text-muted-foreground",
                         )}
                       >
@@ -169,7 +168,7 @@ export function StoresIndexView({ entries, filters, onChange, onClear, hasActive
                   <td className="px-3 py-2 whitespace-nowrap">
                     <Link
                       href={`/stores/${s.storeId}`}
-                      className="font-medium text-brand-deep-navy underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sea-glass rounded"
+                      className="font-medium text-brand-deep-navy underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-kelp-green rounded"
                     >
                       {s.storeName}
                     </Link>

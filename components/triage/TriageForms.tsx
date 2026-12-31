@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/triage/StatusBadge";
 import { NOTE_MAX_LENGTH, TRIAGE_STATUSES, statusLabel } from "@/lib/triage-query";
 import { formatTimestamp } from "@/lib/triage-format";
+import { personLabel } from "@/lib/triage-people";
 import type { ChangeResult } from "@/lib/triage-actions";
 
 const IDLE: ChangeResult = { kind: "idle" };
@@ -40,11 +41,14 @@ export function AcknowledgeForm({
   acknowledgedBy,
   acknowledgedAt,
   canEdit,
+  currentUserId,
 }: {
   action: () => Promise<ChangeResult>;
   acknowledgedBy: string | null;
   acknowledgedAt: string | null;
   canEdit: boolean;
+  /** The signed-in user's id, so their own acknowledgement reads as "you". */
+  currentUserId: string | null;
 }) {
   const [state, run, pending] = useActionState<ChangeResult>(action, IDLE);
   useRefreshOnSuccess(state);
@@ -54,7 +58,7 @@ export function AcknowledgeForm({
   if (by && at) {
     return (
       <p className="text-sm" data-testid="triage-acknowledged-by">
-        Acknowledged by {by} on <time dateTime={at}>{formatTimestamp(at)}</time>.
+        Acknowledged by {personLabel(by, currentUserId)} on <time dateTime={at}>{formatTimestamp(at)}</time>.
       </p>
     );
   }
@@ -76,11 +80,14 @@ export function StatusForm({
   status,
   version,
   canEdit,
+  currentUserId,
 }: {
   action: (previous: ChangeResult, form: FormData) => Promise<ChangeResult>;
   status: string;
   version: number;
   canEdit: boolean;
+  /** The signed-in user's id, so a change of their own reads as "you". */
+  currentUserId: string | null;
 }) {
   const [state, run, pending] = useActionState(action, IDLE);
   useRefreshOnSuccess(state);
@@ -101,7 +108,7 @@ export function StatusForm({
           <p className="font-medium">{state.message}</p>
           <p>
             It is now {statusLabel(state.current.status)}
-            {state.current.updated_by ? `, set by ${state.current.updated_by}` : ""}
+            {state.current.updated_by ? `, set by ${personLabel(state.current.updated_by, currentUserId)}` : ""}
             {state.current.updated_at ? ` on ${formatTimestamp(state.current.updated_at)}` : ""}. Choose again to change
             it from there.
           </p>

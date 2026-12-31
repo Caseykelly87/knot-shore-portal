@@ -47,7 +47,8 @@
     --destructive-foreground: 37 39% 94%;
 
     --border: 37 18% 84%;
-    --input: 37 18% 84%;
+    /* Form fields need a 3:1 edge against white and the page (WCAG 1.4.11). */
+    --input: 37 12% 52%;
     --ring: 210 35% 17%;
 
     --radius: 0.5rem;

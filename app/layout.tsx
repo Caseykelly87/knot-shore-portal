@@ -56,9 +56,18 @@ export default function RootLayout({
       className={`${dmSans.variable} ${libreBaskerville.variable} ${playfairDisplay.variable}`}
     >
       <body className="min-h-screen flex flex-col bg-background text-foreground antialiased">
+        {/* The first stop for the Tab key: jumps past the header to the page itself. */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-md focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+        >
+          Skip to main content
+        </a>
         {/* Read while the page is built; the same for every visitor, so public pages stay static. */}
         <TopNav showSignIn={isTriageEnabled()} />
-        <main className="flex-1">{children}</main>
+        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+          {children}
+        </main>
         <footer className="border-t border-border bg-card">
           <div className="mx-auto max-w-7xl px-6 py-4 flex items-center justify-between text-sm text-muted-foreground">
             <div className="flex items-baseline gap-2">

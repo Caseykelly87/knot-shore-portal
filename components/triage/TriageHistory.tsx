@@ -1,8 +1,13 @@
 import type { TriageAuditEntry, TriageNote } from "@/lib/triage-api";
 import { describeAuditEntry, formatTimestamp } from "@/lib/triage-format";
+import { personLabel } from "@/lib/triage-people";
 
-/** The flag's notes, oldest first as the API sends them. Notes cannot be changed or deleted. */
-export function NotesList({ notes }: { notes: TriageNote[] }) {
+/**
+ * The flag's notes, oldest first as the API sends them. Notes cannot be
+ * changed or deleted. Authors show as labels (lib/triage-people.ts), never
+ * as their user ids.
+ */
+export function NotesList({ notes, currentUserId }: { notes: TriageNote[]; currentUserId: string | null }) {
   if (notes.length === 0) {
     return <p className="text-sm text-muted-foreground" data-testid="triage-no-notes">No notes yet.</p>;
   }
@@ -12,7 +17,7 @@ export function NotesList({ notes }: { notes: TriageNote[] }) {
         <li key={note.note_id} className="rounded-md border border-border bg-background p-3">
           <p className="whitespace-pre-wrap break-words text-sm">{note.body}</p>
           <p className="mt-2 text-xs text-muted-foreground">
-            {note.author_id}, <time dateTime={note.created_at}>{formatTimestamp(note.created_at)}</time>
+            {personLabel(note.author_id, currentUserId, { capital: true })}, <time dateTime={note.created_at}>{formatTimestamp(note.created_at)}</time>
           </p>
         </li>
       ))}
@@ -20,8 +25,8 @@ export function NotesList({ notes }: { notes: TriageNote[] }) {
   );
 }
 
-/** Every change to the flag's triage state, as the database recorded it. */
-export function AuditTrail({ entries }: { entries: TriageAuditEntry[] }) {
+/** Every change to the flag's triage state, as the database recorded it, with who made it as a label. */
+export function AuditTrail({ entries, currentUserId }: { entries: TriageAuditEntry[]; currentUserId: string | null }) {
   if (entries.length === 0) {
     return <p className="text-sm text-muted-foreground" data-testid="triage-no-audit">Nothing has changed yet.</p>;
   }
@@ -33,7 +38,7 @@ export function AuditTrail({ entries }: { entries: TriageAuditEntry[] }) {
             {formatTimestamp(entry.occurred_at)}
           </time>
           <span>{describeAuditEntry(entry)}</span>
-          <span className="text-muted-foreground">by {entry.actor_id}</span>
+          <span className="text-muted-foreground">by {personLabel(entry.actor_id, currentUserId)}</span>
         </li>
       ))}
     </ol>

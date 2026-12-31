@@ -43,7 +43,7 @@ export function DepartmentHeader({
 
   return (
     <div className="space-y-3">
-      <nav className="text-sm">
+      <nav aria-label="Breadcrumb" className="text-sm">
         <Link
           href="/departments"
           className="text-muted-foreground hover:text-brand-deep-navy transition-colors"

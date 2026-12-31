@@ -82,7 +82,7 @@ export default function DecisionsPage() {
         </p>
       </header>
 
-      <nav className="rounded-lg border border-border bg-card p-5">
+      <nav aria-label="Decisions on this page" className="rounded-lg border border-border bg-card p-5">
         <p className="text-sm font-medium mb-3">Categories</p>
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6 text-sm">
           {DECISIONS.map((category) => (
