@@ -16,6 +16,20 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Charts have a text version and a keyboard path. Each chart is one image
+  whose label points to a "Show the numbers" table under it, closed until
+  opened and rendered on the server, with the same figures. In the tables
+  under the top-stores and sales-by-store charts, each store links to the
+  page its bar opens, so a keyboard reaches what only a mouse could.
+- Chart colours reach 3:1 on the card: the prior-year line is grey and
+  dashed (was sea glass, 2.6:1), and the top-stores bars use darker shades
+  (the three lightest were 2.6:1, 2.0:1 and 1.6:1).
+- The triage demo never sits on "Starting the demo". When the sign-in
+  provider's bot protection shows a check, the page says so at once and
+  asks the visitor to complete it; when the sign-up has not finished after
+  8 seconds with no check showing, it says so and what to do; after 60
+  seconds it says the sign-up did not finish and the button reloads the
+  page. A visitor still working on a check is not stopped.
 - Triage pages no longer show user ids. In History, notes, the
   acknowledgement line and the "someone else changed this flag" message,
   the signed-in user reads as "you", another member as "member" and a

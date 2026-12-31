@@ -10,6 +10,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartDataTable, chartLabel } from "@/components/charts/ChartDataTable";
+import { formatCurrency } from "@/lib/formatters";
 
 interface DepartmentTrendChartProps {
   data: Array<{ date: string; totalSales: number }>;
@@ -62,7 +64,7 @@ export function DepartmentTrendChart({ data }: DepartmentTrendChartProps) {
         <CardTitle className="text-base">Daily Sales Trend</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-72 w-full">
+        <div className="h-72 w-full" role="img" aria-label={chartLabel("Daily sales trend")}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 5, right: 12, left: 12, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
@@ -100,6 +102,11 @@ export function DepartmentTrendChart({ data }: DepartmentTrendChartProps) {
             </LineChart>
           </ResponsiveContainer>
         </div>
+        <ChartDataTable
+          caption="Daily sales for this department"
+          columns={[{ header: "Date" }, { header: "Sales", numeric: true }]}
+          rows={data.map((d) => ({ key: d.date, cells: [formatTooltipDate(d.date), formatCurrency(d.totalSales)] }))}
+        />
       </CardContent>
     </Card>
   );

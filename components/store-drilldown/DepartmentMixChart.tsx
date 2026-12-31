@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartDataTable, chartLabel } from "@/components/charts/ChartDataTable";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 
 interface DepartmentMixChartProps {
@@ -34,7 +35,7 @@ export function DepartmentMixChart({ data }: DepartmentMixChartProps) {
         <CardTitle className="text-base">Department Mix</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-96 w-full">
+        <div className="h-96 w-full" role="img" aria-label={chartLabel("Department mix")}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
@@ -72,6 +73,14 @@ export function DepartmentMixChart({ data }: DepartmentMixChartProps) {
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <ChartDataTable
+          caption="Department mix at this store: sales and share of the store's revenue"
+          columns={[{ header: "Department" }, { header: "Sales", numeric: true }, { header: "Share", numeric: true }]}
+          rows={data.map((d) => ({
+            key: String(d.departmentId),
+            cells: [d.departmentName, formatCurrency(d.totalSales), formatPercent(d.revenueShare)],
+          }))}
+        />
       </CardContent>
     </Card>
   );

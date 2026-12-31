@@ -30,7 +30,14 @@ vi.mock("@clerk/nextjs", () => ({
 }));
 vi.mock("@/lib/browser-navigation", () => ({ openPage: h.openPage }));
 
-import { DemoSignUp } from "@/app/triage/_components/DemoSignUp";
+import {
+  DemoSignUp,
+  DEMO_CHECK_MESSAGE,
+  DEMO_SLOW_MESSAGE,
+  DEMO_STALLED_MESSAGE,
+  GIVE_UP_MS,
+  SLOW_MS,
+} from "@/app/triage/_components/DemoSignUp";
 import type { DemoCapacityResult, DemoResult } from "@/lib/triage-actions";
 import { DEMO_CAPACITY_UNKNOWN_MESSAGE, DEMO_FULL_MESSAGE, DEMO_SESSION_LOST_MESSAGE } from "@/lib/triage-actions";
 
@@ -255,5 +262,79 @@ describe("the demo button", () => {
     await waitFor(() => expect(status()).toHaveTextContent("Something went wrong starting the demo"));
     expect(consoleError).toHaveBeenCalledWith("[triage demo] the sign-up failed", boom);
     expect(startDemo).not.toHaveBeenCalled();
+  });
+});
+
+describe("DemoSignUp while the sign-up has not finished", () => {
+  // A sign-up the bot protection holds: the provider's call does not answer.
+  function holdSignUp() {
+    let finish: (v: { error: null }) => void = () => {};
+    h.signUp.password.mockImplementationOnce(
+      () => new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    return () => finish({ error: null });
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it("says at once when a check appears and asks the visitor to complete it", async () => {
+    holdSignUp();
+    show(vi.fn());
+    await press();
+    expect(status()).toHaveTextContent("Starting the demo.");
+    await act(async () => {
+      const frame = document.createElement("iframe");
+      frame.title = "check";
+      document.getElementById("clerk-captcha")!.appendChild(frame);
+    });
+    await waitFor(() => expect(status()).toHaveTextContent(DEMO_CHECK_MESSAGE));
+    expect(screen.getByRole("button", { name: "Complete the check below" })).toBeDisabled();
+  });
+
+  it("says the sign-up is slow after a few seconds, then that it did not finish, and offers a reload", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    holdSignUp();
+    show(vi.fn());
+    await press();
+    await act(async () => {
+      vi.advanceTimersByTime(SLOW_MS);
+    });
+    expect(status()).toHaveTextContent(DEMO_SLOW_MESSAGE);
+    expect(status()).not.toHaveTextContent("Starting the demo.");
+    await act(async () => {
+      vi.advanceTimersByTime(GIVE_UP_MS - SLOW_MS);
+    });
+    expect(status()).toHaveTextContent(DEMO_STALLED_MESSAGE);
+    const reload = screen.getByRole("button", { name: "Reload and try again" });
+    expect(reload).toBeEnabled();
+    await act(async () => fireEvent.click(reload));
+    expect(h.openPage).toHaveBeenCalledWith(window.location.pathname);
+  });
+
+  it("does not stop a visitor who is still working on a check", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    holdSignUp();
+    show(vi.fn());
+    await press();
+    await act(async () => {
+      document.getElementById("clerk-captcha")!.appendChild(document.createElement("div"));
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(GIVE_UP_MS);
+    });
+    expect(status()).toHaveTextContent(DEMO_CHECK_MESSAGE);
+  });
+
+  it("goes on as usual once the held sign-up finishes", async () => {
+    const finish = holdSignUp();
+    h.signUp.status = "complete";
+    const startDemo = vi.fn(async (): Promise<DemoResult> => ({ kind: "ok" }));
+    show(startDemo);
+    await press();
+    await act(async () => finish());
+    await waitFor(() => expect(h.openPage).toHaveBeenCalledWith("/triage"));
+    expect(status()).toHaveTextContent("Starting the demo.");
   });
 });
