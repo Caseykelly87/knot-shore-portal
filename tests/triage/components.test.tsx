@@ -8,6 +8,7 @@ import { TriageTable } from "@/components/triage/TriageTable";
 import { TriageFilters } from "@/components/triage/TriageFilters";
 import { TriagePager } from "@/components/triage/TriagePager";
 import { AuditTrail, NotesList } from "@/components/triage/TriageHistory";
+import { memberTag } from "@/lib/triage-people";
 import { WorkspaceLine } from "@/components/triage/WorkspaceLine";
 import { TriageProblem } from "@/components/triage/TriageProblem";
 import { AcknowledgeForm, NoteForm, StatusForm } from "@/components/triage/TriageForms";
@@ -113,8 +114,8 @@ describe("history and workspace", () => {
   it("lists notes and the audit trail, or says there are none", () => {
     const { rerender } = render(
       <>
-        <NotesList notes={[{ note_id: 1, author_id: "user_1", body: "Till was short", created_at: "2026-12-02T09:30:00Z" }]} />
-        <AuditTrail entries={[{ audit_id: 1, occurred_at: "2026-12-02T09:00:00Z", actor_id: "user_1", action: "status_changed", old_value: { status: "open" }, new_value: { status: "investigating" } }]} />
+        <NotesList notes={[{ note_id: 1, author_id: "user_1", body: "Till was short", created_at: "2026-12-02T09:30:00Z" }]} currentUserId="user_1" />
+        <AuditTrail entries={[{ audit_id: 1, occurred_at: "2026-12-02T09:00:00Z", actor_id: "user_1", action: "status_changed", old_value: { status: "open" }, new_value: { status: "investigating" } }]} currentUserId="user_1" />
       </>,
     );
     expect(screen.getByTestId("triage-notes")).toHaveTextContent("Till was short");
@@ -122,12 +123,49 @@ describe("history and workspace", () => {
     expect(screen.getByTestId("triage-audit")).toHaveTextContent("Status changed from Open to Investigating");
     rerender(
       <>
-        <NotesList notes={[]} />
-        <AuditTrail entries={[]} />
+        <NotesList notes={[]} currentUserId="user_1" />
+        <AuditTrail entries={[]} currentUserId="user_1" />
       </>,
     );
     expect(screen.getByTestId("triage-no-notes")).toBeInTheDocument();
     expect(screen.getByTestId("triage-no-audit")).toBeInTheDocument();
+  });
+
+  it("names people by label, never by their user id", () => {
+    const other = "user_2Zx9OtherMemberId";
+    render(
+      <>
+        <NotesList
+          notes={[
+            { note_id: 1, author_id: "user_1", body: "Mine", created_at: "2026-12-02T09:30:00Z" },
+            { note_id: 2, author_id: other, body: "Theirs", created_at: "2026-12-02T09:40:00Z" },
+          ]}
+          currentUserId="user_1"
+        />
+        <AuditTrail
+          entries={[
+            { audit_id: 1, occurred_at: "2026-12-02T09:00:00Z", actor_id: "user_1", action: "created", old_value: null, new_value: { status: "open", acknowledged_by: "user_1" } },
+            { audit_id: 2, occurred_at: "2026-12-02T09:05:00Z", actor_id: other, action: "status_changed", old_value: { status: "open" }, new_value: { status: "resolved" } },
+            { audit_id: 3, occurred_at: "2026-12-02T09:06:00Z", actor_id: "db:knot_shore_owner", action: "note_added", old_value: null, new_value: null },
+          ]}
+          currentUserId="user_1"
+        />
+      </>,
+    );
+    const notes = screen.getByTestId("triage-notes");
+    const audit = screen.getByTestId("triage-audit");
+    expect(notes).toHaveTextContent(/You, Dec 2/);
+    expect(notes).toHaveTextContent(new RegExp(`Member ${memberTag(other)}, Dec 2`));
+    const lines = within(audit).getAllByRole("listitem").map((li) => li.textContent);
+    expect(lines[0]).toContain("Acknowledged");
+    expect(lines[0]).toContain("by you");
+    expect(lines[1]).toContain(`by member ${memberTag(other)}`);
+    expect(lines[2]).toContain("by database maintenance");
+    for (const el of [notes, audit]) {
+      expect(el.textContent).not.toContain("user_1");
+      expect(el.textContent).not.toContain(other);
+      expect(el.textContent).not.toContain("knot_shore_owner");
+    }
   });
 
   it("says which workspace and role", () => {
@@ -152,21 +190,22 @@ describe("AcknowledgeForm", () => {
       kind: "ok",
       exception: { ...FLAG, acknowledged_by: "user_1", acknowledged_at: "2026-12-02T11:00:00Z" },
     }));
-    render(<AcknowledgeForm action={action} acknowledgedBy={null} acknowledgedAt={null} canEdit />);
+    render(<AcknowledgeForm action={action} acknowledgedBy={null} acknowledgedAt={null} canEdit currentUserId="user_1" />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Acknowledge" })));
-    await waitFor(() => expect(screen.getByTestId("triage-acknowledged-by")).toHaveTextContent("Acknowledged by user_1"));
+    await waitFor(() => expect(screen.getByTestId("triage-acknowledged-by")).toHaveTextContent("Acknowledged by you on"));
     expect(refresh).toHaveBeenCalled();
   });
 
   it("shows who acknowledged, and no button for a viewer", () => {
-    const { rerender } = render(<AcknowledgeForm action={vi.fn()} acknowledgedBy="user_9" acknowledgedAt="2026-12-02T11:00:00Z" canEdit />);
-    expect(screen.getByTestId("triage-acknowledged-by")).toHaveTextContent("user_9");
-    rerender(<AcknowledgeForm action={vi.fn()} acknowledgedBy={null} acknowledgedAt={null} canEdit={false} />);
+    const { rerender } = render(<AcknowledgeForm action={vi.fn()} acknowledgedBy="user_9" acknowledgedAt="2026-12-02T11:00:00Z" canEdit currentUserId="user_1" />);
+    expect(screen.getByTestId("triage-acknowledged-by")).toHaveTextContent(`Acknowledged by member ${memberTag("user_9")} on`);
+    expect(screen.getByTestId("triage-acknowledged-by")).not.toHaveTextContent("user_9");
+    rerender(<AcknowledgeForm action={vi.fn()} acknowledgedBy={null} acknowledgedAt={null} canEdit={false} currentUserId="user_1" />);
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("shows a refusal", async () => {
-    render(<AcknowledgeForm action={async () => ({ kind: "error", message: "Not allowed." })} acknowledgedBy={null} acknowledgedAt={null} canEdit />);
+    render(<AcknowledgeForm action={async () => ({ kind: "error", message: "Not allowed." })} acknowledgedBy={null} acknowledgedAt={null} canEdit currentUserId="user_1" />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Acknowledge" })));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Not allowed."));
   });
@@ -178,7 +217,7 @@ describe("StatusForm", () => {
       kind: "ok",
       exception: { ...FLAG, status: String(form.get("status")) as TriagedException["status"], version: 3 },
     }));
-    render(<StatusForm action={action} status="investigating" version={2} canEdit />);
+    render(<StatusForm action={action} status="investigating" version={2} canEdit currentUserId="user_1" />);
     fireEvent.change(screen.getByLabelText("New status"), { target: { value: "resolved" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save status" })));
     await waitFor(() => expect(action).toHaveBeenCalled());
@@ -192,19 +231,19 @@ describe("StatusForm", () => {
   it("shows someone else's change clearly and sends their version next time", async () => {
     const current = { ...FLAG, status: "not_an_issue" as const, version: 7, updated_by: "user_2", updated_at: "2026-12-03T08:15:00Z" };
     const action = vi.fn(async (): Promise<ChangeResult> => ({ kind: "stale", current, message: "Someone else changed this flag after you opened it, so your change was not saved." }));
-    render(<StatusForm action={action} status="investigating" version={2} canEdit />);
+    render(<StatusForm action={action} status="investigating" version={2} canEdit currentUserId="user_1" />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save status" })));
     const stale = await screen.findByTestId("triage-stale");
     expect(stale).toHaveAttribute("role", "alert");
     expect(stale).toHaveTextContent("your change was not saved");
-    expect(stale).toHaveTextContent("It is now Not an issue, set by user_2 on Dec 3, 2026, 2:15 AM CST");
+    expect(stale).toHaveTextContent(`It is now Not an issue, set by member ${memberTag("user_2")} on Dec 3, 2026, 2:15 AM CST`);
     expect(within(screen.getByText(/Status now/)).getByTestId("triage-status")).toHaveTextContent("Not an issue");
     expect((document.querySelector('input[name="version"]') as HTMLInputElement).value).toBe("7");
     expect(refresh).toHaveBeenCalled();
   });
 
   it("shows the status but no controls to a viewer", () => {
-    render(<StatusForm action={vi.fn()} status="open" version={0} canEdit={false} />);
+    render(<StatusForm action={vi.fn()} status="open" version={0} canEdit={false} currentUserId="user_1" />);
     expect(screen.getByTestId("triage-status")).toHaveTextContent("Open");
     expect(screen.queryByLabelText("New status")).toBeNull();
   });

@@ -99,6 +99,13 @@ describe("messages", () => {
     expect(formatTimestamp("nope")).toBe("nope");
     const entry = (action: string, old_value: Record<string, unknown> | null = null, new_value: Record<string, unknown> | null = null) => ({ action, old_value, new_value });
     expect(describeAuditEntry(entry("created"))).toBe("Triage record created");
+    // The first change to a flag inserts its row, recorded as one created entry:
+    // it reads as the change that made it.
+    expect(describeAuditEntry(entry("created", null, { status: "open", acknowledged_by: "user_1" }))).toBe("Acknowledged");
+    expect(describeAuditEntry(entry("created", null, { status: "investigating", acknowledged_by: null }))).toBe(
+      "Status changed from Open to Investigating",
+    );
+    expect(describeAuditEntry(entry("created", null, { status: "open", acknowledged_by: null }))).toBe("Triage record created");
     expect(describeAuditEntry(entry("acknowledged"))).toBe("Acknowledged");
     expect(describeAuditEntry(entry("status_changed", { status: "open" }, { status: "resolved" }))).toBe("Status changed from Open to Resolved");
     expect(describeAuditEntry(entry("status_changed", null, { status: "investigating" }))).toBe("Status changed to Investigating");
