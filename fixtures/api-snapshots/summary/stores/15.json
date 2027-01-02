@@ -111,17 +111,6 @@
       "store_id": 15
     },
     {
-      "actual_value": 128198.69,
-      "date": "2024-04-07",
-      "distance_from_band": 13269.839999999997,
-      "expected_high": 114928.85,
-      "expected_low": 114928.85,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 15
-    },
-    {
       "actual_value": 9.0,
       "date": "2024-04-15",
       "distance_from_band": 1.0,
@@ -199,34 +188,12 @@
       "store_id": 15
     },
     {
-      "actual_value": 91814.25,
-      "date": "2024-08-20",
-      "distance_from_band": 6568.139999999999,
-      "expected_high": 85246.11,
-      "expected_low": 85246.11,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 15
-    },
-    {
       "actual_value": 11.0,
       "date": "2024-08-21",
       "distance_from_band": 1.0,
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 15
-    },
-    {
-      "actual_value": 99478.99,
-      "date": "2024-08-21",
-      "distance_from_band": 7308.25,
-      "expected_high": 92170.74,
-      "expected_low": 92170.74,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 15
@@ -326,17 +293,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 15
-    },
-    {
-      "actual_value": 91732.15,
-      "date": "2025-01-21",
-      "distance_from_band": 11924.23999999999,
-      "expected_high": 79807.91,
-      "expected_low": 79807.91,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 15
@@ -452,17 +408,6 @@
       "store_id": 15
     },
     {
-      "actual_value": 99933.68999999999,
-      "date": "2025-06-24",
-      "distance_from_band": 9392.229999999981,
-      "expected_high": 90541.46,
-      "expected_low": 90541.46,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 15
-    },
-    {
       "actual_value": 93533.13,
       "date": "2025-07-30",
       "distance_from_band": 171.2100000000064,
@@ -524,17 +469,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 15
-    },
-    {
-      "actual_value": 104580.75,
-      "date": "2025-11-11",
-      "distance_from_band": 8772.270000000004,
-      "expected_high": 95808.48,
-      "expected_low": 95808.48,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 15
@@ -644,7 +578,7 @@
       "revenue_share": 0.080995
     }
   ],
-  "exception_count": 53,
+  "exception_count": 47,
   "prior_year": 2024,
   "store": {
     "address": "Jeffco Blvd",

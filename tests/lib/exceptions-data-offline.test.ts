@@ -25,30 +25,30 @@ afterEach(() => {
 describe("/exceptions offline answers dated queries from every flag", () => {
   it("counts the first quarter of 2024, which is older than the newest 1,000 flags", async () => {
     const expected = countsBetween("2024-01-01", "2024-03-31");
-    expect(expected.total).toBe(184);
+    expect(expected.total).toBe(179);
 
     const data = await fetchExceptionsPage({ page: 1, dateFrom: "2024-01-01", dateTo: "2024-03-31" });
 
-    expect(data.total).toBe(184);
-    expect(data.window.total).toBe(184);
+    expect(data.total).toBe(179);
+    expect(data.window.total).toBe(179);
     expect(data.window.severityCounts).toEqual(expected.counts);
-    expect(data.window.severityCounts).toEqual({ info: 76, warning: 86, critical: 22 });
+    expect(data.window.severityCounts).toEqual({ info: 76, warning: 81, critical: 22 });
     expect(data.rows).toHaveLength(50);
     expect(data.rows.every((r) => r.date >= "2024-01-01" && r.date <= "2024-03-31")).toBe(true);
     expect(data.rows[0].storeName).not.toMatch(/^Store \d+$/);
-    expect(data.offlineCopy).toMatchObject({ held: 1289, of: 1289, range: "inside" });
+    expect(data.offlineCopy).toMatchObject({ held: 1199, of: 1199, range: "inside" });
   });
 
-  it("counts every flag in June 2024, where the newest 1,000 begin", async () => {
-    const data = await fetchExceptionsPage({ page: 1, dateFrom: "2024-06-01", dateTo: "2024-06-30" });
-    expect(data.total).toBe(countsBetween("2024-06-01", "2024-06-30").total);
-    expect(data.total).toBe(42);
+  it("counts every flag in April 2024, where the newest 1,000 begin", async () => {
+    const data = await fetchExceptionsPage({ page: 1, dateFrom: "2024-04-01", dateTo: "2024-04-30" });
+    expect(data.total).toBe(countsBetween("2024-04-01", "2024-04-30").total);
+    expect(data.total).toBe(45);
   });
 
   it("pages through every flag of the window, oldest included", async () => {
-    const data = await fetchExceptionsPage({ page: 26 });
-    expect(data.total).toBe(1289);
-    expect(data.pageCount).toBe(26);
+    const data = await fetchExceptionsPage({ page: 24 });
+    expect(data.total).toBe(1199);
+    expect(data.pageCount).toBe(24);
     expect(data.rows.at(-1)?.date).toBe("2024-01-01");
   });
 
@@ -60,8 +60,8 @@ describe("/exceptions offline answers dated queries from every flag", () => {
     const data = await fetchExceptionsPage({ page: 1, dateFrom: "2024-01-01", dateTo: "2024-03-31" });
 
     expect(data.freshness.source).toBe("portal-fixture");
-    expect(data.total).toBe(184);
-    expect(data.window.severityCounts).toEqual({ info: 76, warning: 86, critical: 22 });
+    expect(data.total).toBe(179);
+    expect(data.window.severityCounts).toEqual({ info: 76, warning: 81, critical: 22 });
   });
 });
 
@@ -71,8 +71,8 @@ describe("/exceptions offline says when a range is not in the copy", () => {
     expect(data.offlineCopy).toEqual({
       start: "2024-01-01",
       end: "2025-12-31",
-      held: 1289,
-      of: 1289,
+      held: 1199,
+      of: 1199,
       range: "outside",
     });
   });

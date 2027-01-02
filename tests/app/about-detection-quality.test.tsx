@@ -68,14 +68,40 @@ function buildPayload(overrides: Partial<DetectionQuality> = {}): DetectionQuali
       thresholds_derived_from_this_data: true,
       limits: "These figures are a regression check on this sim, not an accuracy estimate.",
     },
+    floors: {
+      scored_rules: {
+        department_coverage: { min_recall: 0.99, max_false_positive_rate: 0.001 },
+        department_reconciliation: { min_recall: 0.99, max_false_positive_rate: 0.001 },
+      },
+      unscored_rules: { max_clean_flags_per_1000: 6 },
+      blocking_data_sets: ["training", "holdout"],
+    },
+    floor_checks: {
+      training: {
+        blocks_build: true,
+        passes: true,
+        rules: {
+          department_coverage: {
+            recall: { value: 1, at_least: 0.99, at_most: null, passes: true },
+            false_positive_rate: { value: 0, at_least: null, at_most: 0.001, passes: true },
+          },
+          department_reconciliation: {
+            recall: { value: 0.995, at_least: 0.99, at_most: null, passes: true },
+            false_positive_rate: { value: 0, at_least: null, at_most: 0.001, passes: true },
+          },
+          revenue_band: {
+            clean_flags_per_1000: { value: 2.4, at_least: null, at_most: 6, passes: true },
+          },
+        },
+      },
+    },
     contract: {
-      covers: "scored_rules",
-      rule_ids: ["department_coverage", "department_reconciliation"],
-      description: "Regression floor for the scored department rules only.",
-      global_recall_threshold: 0.35,
-      fpr_threshold: 0.1,
+      covers: "all_rules",
+      blocking_data_sets: ["training", "holdout"],
+      description: "Per-rule floors, a regression check on the simulation.",
       passes: true,
       reasons: [],
+      shown_only_failures: [],
     },
     ...overrides,
   };
@@ -115,10 +141,11 @@ describe("/about/detection-quality page", () => {
 
     const banner = screen.getByTestId("verdict-banner");
     expect(banner).toHaveAttribute("data-passes", "true");
-    expect(within(banner).getByText("Holds")).toBeInTheDocument();
+    expect(within(banner).getByText("Hold")).toBeInTheDocument();
     const scope = within(banner).getByTestId("verdict-scope");
-    expect(scope).toHaveTextContent("Department coverage, Department reconciliation only.");
-    expect(scope).toHaveTextContent("Regression floor for the scored department rules only.");
+    expect(scope).toHaveTextContent("every rule, on the training seed and holdout seed.");
+    expect(scope).toHaveTextContent("Per-rule floors, a regression check on the simulation.");
+    expect(within(banner).queryByTestId("verdict-shown-only")).toBeNull();
     expect(
       within(banner).getByRole("link", { name: /detection-contract-thresholds decision/i }),
     ).toHaveAttribute("href", "/about/decisions#detection-contract-thresholds");
@@ -130,7 +157,7 @@ describe("/about/detection-quality page", () => {
         contract: {
           ...buildPayload().contract,
           passes: false,
-          reasons: ["scored rules: false_positive_rate 0.190 above threshold 0.1"],
+          reasons: ["training: department_reconciliation recall 0.97 below 0.99"],
         },
       }),
     );
@@ -139,7 +166,7 @@ describe("/about/detection-quality page", () => {
     const banner = screen.getByTestId("verdict-banner");
     expect(banner).toHaveAttribute("data-passes", "false");
     expect(within(banner).getByText("Broken")).toBeInTheDocument();
-    expect(within(screen.getByTestId("verdict-reasons")).getByText(/above threshold/)).toBeInTheDocument();
+    expect(within(screen.getByTestId("verdict-reasons")).getByText(/recall 0.97 below 0.99/)).toBeInTheDocument();
   });
 
   it("lists scored rules with caught over injected and their false positives", async () => {
@@ -193,7 +220,7 @@ describe("/about/detection-quality page", () => {
       "Together these rules caught 824 of 828 injected store-days and flagged 0 of 15,253 clean store-days.",
     );
     expect(screen.getByTestId("unlabelled-summary")).toHaveTextContent(
-      "141 clean store-days are flagged only by these rules. Across all 9 rules there are 1,289 flags over 16,081 store-days.",
+      "141 clean store-days are flagged only by these rules. Across all 9 rules there are 1,199 flags over 16,081 store-days.",
     );
     const margin = within(screen.getByTestId("scored-table"))
       .getAllByRole("row")
@@ -325,7 +352,7 @@ describe("/about/detection-quality page, holdout block", () => {
     expect(reading).toHaveTextContent(
       "other kinds of anomaly, other injection rates or other size ranges, because the simulator draws those from the same configuration for every seed",
     );
-    expect(reading).toHaveTextContent("The regression floor above is computed from the training seed only.");
+    expect(reading).toHaveTextContent("The floors are checked on both seeds, and a floor broken on either fails the build.");
   });
 
   it("counts the injected kinds and scored rules from the payload, not from typed-in words", async () => {
@@ -356,7 +383,7 @@ describe("/about/detection-quality page, holdout block", () => {
     expect(screen.getByTestId("limits").textContent).toContain(fixture.scope.limits as string);
   });
 
-  it("takes the verdict from the training seed only, even beside a poor holdout", async () => {
+  it("takes the verdict from the floor checks, not from the holdout's own figures", async () => {
     const fixture = loadDetectionQualityFixture();
     const h = holdoutOf(fixture);
     mockFetch.mockResolvedValue({
@@ -372,8 +399,7 @@ describe("/about/detection-quality page, holdout block", () => {
 
     const banner = screen.getByTestId("verdict-banner");
     expect(banner).toHaveAttribute("data-passes", "true");
-    expect(within(banner).getByText("Holds")).toBeInTheDocument();
-    expect(within(banner).getByTestId("verdict-scope")).toHaveTextContent("only.");
+    expect(within(banner).getByText("Hold")).toBeInTheDocument();
     expect(screen.getByTestId("holdout-summary-table")).toHaveTextContent("1 / 100");
   });
 
@@ -416,5 +442,105 @@ describe("/about/detection-quality page, holdout block", () => {
     expect(screen.getByTestId("holdout-basis")).toHaveTextContent(
       "fitted on the training seed and scored unchanged on the holdout seed (43)",
     );
+  });
+});
+
+describe("/about/detection-quality page, floors and the year after the last fit", () => {
+  beforeEach(() => {
+    mockFetch.mockReset();
+  });
+
+  it("lists every rule's floor with its check on each data set of the bundled report", async () => {
+    const fixture = loadDetectionQualityFixture();
+    mockFetch.mockResolvedValue(fixture);
+    render(await DetectionQualityPage());
+
+    const table = screen.getByTestId("floors-table");
+    const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+    expect(headers).toEqual([
+      "Rule", "Check", "Floor", "Training seed", "Holdout seed", "Year after the last fit",
+    ]);
+    const labor = within(table)
+      .getAllByRole("row")
+      .find((r) => r.textContent?.includes(ruleLabel("labor_pct_band")))!;
+    const cells = within(labor).getAllByRole("cell");
+    expect(cells[1]).toHaveTextContent("Clean-day flags per 1,000");
+    expect(cells[2]).toHaveTextContent("at most 6");
+    expect(cells[3]).toHaveAttribute("data-passes", "true");
+    expect(cells[4]).toHaveAttribute("data-passes", "true");
+    expect(cells[5]).toHaveAttribute("data-passes", "false");
+    expect(cells[5]).toHaveTextContent("12.4 breaks");
+    // Every other check holds on every data set.
+    const breaks = within(table).getAllByText("breaks");
+    expect(breaks).toHaveLength(1);
+  });
+
+  it("states the labor band result plainly as a finding, with what, why and what is done", async () => {
+    mockFetch.mockResolvedValue(loadDetectionQualityFixture());
+    render(await DetectionQualityPage());
+
+    expect(screen.getByTestId("time-holdout-basis")).toHaveTextContent(
+      "The bands were last fitted on data through Nov 30, 2026. The sim generated Dec 1, 2026 to Nov 30, 2027 with the training seed (42), and the same rules, not refitted, caught 493 / 494 injected store-days and flagged 0 / 9,329 clean store-days with the scored rules.",
+    );
+    const finding = screen.getByTestId("labor-finding");
+    expect(finding).toHaveTextContent(
+      "the labor cost band flagged 12.4 clean store-days per 1,000, above its ceiling of 6",
+    );
+    expect(finding).toHaveTextContent("Every other rule held its floor.");
+    expect(finding).toHaveTextContent("The sim raises labor cost 1.5% every January");
+    expect(finding).toHaveTextContent("The rule is left unrefit on purpose.");
+  });
+
+  it("names the later year's break in the verdict banner without failing it", async () => {
+    mockFetch.mockResolvedValue(loadDetectionQualityFixture());
+    render(await DetectionQualityPage());
+
+    const banner = screen.getByTestId("verdict-banner");
+    expect(banner).toHaveAttribute("data-passes", "true");
+    expect(within(banner).getByTestId("verdict-shown-only")).toHaveTextContent(
+      "On the year after the last fit, one check breaks; that year is shown and does not fail the build",
+    );
+  });
+
+  it("says so when the report has no time-based holdout, and shows no finding", async () => {
+    mockFetch.mockResolvedValue(buildPayload());
+    render(await DetectionQualityPage());
+
+    expect(screen.getByTestId("time-holdout-absent")).toHaveTextContent(
+      "No time-based holdout was reported for this build.",
+    );
+    expect(screen.queryByTestId("labor-finding")).toBeNull();
+    const headers = within(screen.getByTestId("floors-table"))
+      .getAllByRole("columnheader")
+      .map((h) => h.textContent);
+    expect(headers).toEqual(["Rule", "Check", "Floor", "Training seed"]);
+  });
+
+  it("says every rule held when the later year breaks nothing", async () => {
+    const fixture = loadDetectionQualityFixture();
+    const later = fixture.floor_checks.time_holdout;
+    const labor = later.rules.labor_pct_band.clean_flags_per_1000;
+    mockFetch.mockResolvedValue({
+      ...fixture,
+      floor_checks: {
+        ...fixture.floor_checks,
+        time_holdout: {
+          ...later,
+          passes: true,
+          rules: {
+            ...later.rules,
+            labor_pct_band: { clean_flags_per_1000: { ...labor, value: 2.1, passes: true } },
+          },
+        },
+      },
+      contract: { ...fixture.contract, shown_only_failures: [] },
+    });
+    render(await DetectionQualityPage());
+
+    expect(screen.getByTestId("time-holdout-no-drift")).toHaveTextContent(
+      "Every rule held its floor in that year.",
+    );
+    expect(screen.queryByTestId("labor-finding")).toBeNull();
+    expect(screen.queryByTestId("verdict-shown-only")).toBeNull();
   });
 });

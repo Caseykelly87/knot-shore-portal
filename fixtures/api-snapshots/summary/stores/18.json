@@ -199,17 +199,6 @@
       "store_id": 18
     },
     {
-      "actual_value": 137224.17,
-      "date": "2024-07-14",
-      "distance_from_band": 13179.73000000001,
-      "expected_high": 124044.44,
-      "expected_low": 124044.44,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 18
-    },
-    {
       "actual_value": 9.0,
       "date": "2024-07-26",
       "distance_from_band": 1.0,
@@ -287,34 +276,12 @@
       "store_id": 18
     },
     {
-      "actual_value": 155536.38,
-      "date": "2024-08-25",
-      "distance_from_band": 29712.550000000003,
-      "expected_high": 125823.83,
-      "expected_low": 125823.83,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 18
-    },
-    {
       "actual_value": 11.0,
       "date": "2024-10-13",
       "distance_from_band": 1.0,
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 18
-    },
-    {
-      "actual_value": 136426.69,
-      "date": "2024-10-13",
-      "distance_from_band": 10205.940000000002,
-      "expected_high": 126220.75,
-      "expected_low": 126220.75,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 18
@@ -463,17 +430,6 @@
       "store_id": 18
     },
     {
-      "actual_value": 111756.45,
-      "date": "2025-03-26",
-      "distance_from_band": 14099.779999999999,
-      "expected_high": 97656.67,
-      "expected_low": 97656.67,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 18
-    },
-    {
       "actual_value": 123303.61,
       "date": "2025-04-13",
       "distance_from_band": 50.13999999999942,
@@ -546,17 +502,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 18
-    },
-    {
-      "actual_value": 103275.70999999999,
-      "date": "2025-05-26",
-      "distance_from_band": 9231.749999999985,
-      "expected_high": 94043.96,
-      "expected_low": 94043.96,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 18
@@ -672,17 +617,6 @@
       "store_id": 18
     },
     {
-      "actual_value": 150371.9,
-      "date": "2025-08-30",
-      "distance_from_band": 14745.470000000001,
-      "expected_high": 135626.43,
-      "expected_low": 135626.43,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 18
-    },
-    {
       "actual_value": 9.0,
       "date": "2025-09-13",
       "distance_from_band": 1.0,
@@ -780,17 +714,6 @@
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 18
-    },
-    {
-      "actual_value": 154484.63,
-      "date": "2025-12-13",
-      "distance_from_band": 11661.959999999992,
-      "expected_high": 142822.67,
-      "expected_low": 142822.67,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 18
     }
   ],
   "current_year": 2025,
@@ -853,7 +776,7 @@
       "revenue_share": 0.080697
     }
   ],
-  "exception_count": 72,
+  "exception_count": 65,
   "prior_year": 2024,
   "store": {
     "address": "Harvester Rd",

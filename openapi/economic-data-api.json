@@ -141,10 +141,17 @@
         "type": "object"
       },
       "ContractOut": {
-        "description": "Pass/fail verdict the service computes from the scored rules'\nglobal recall and false-positive rate. It is a regression floor for\nthose rules, not a measure of overall detection accuracy; ``covers``,\n``rule_ids`` and ``description`` say so in the payload.",
+        "description": "Pass/fail verdict the service reads from the report's floor\nchecks: it passes when every rule meets its floor on each data set\nthat blocks the ETL's build (``blocking_data_sets``). It is a\nregression check on the simulation, not a measure of detection\naccuracy; ``description`` says so in the payload. A failure on a data\nset that does not block (the time-based holdout) is listed under\n``shown_only_failures`` and leaves ``passes`` as it is.",
         "properties": {
+          "blocking_data_sets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocking Data Sets",
+            "type": "array"
+          },
           "covers": {
-            "const": "scored_rules",
+            "const": "all_rules",
             "title": "Covers",
             "type": "string"
           },
@@ -152,41 +159,34 @@
             "title": "Description",
             "type": "string"
           },
-          "fpr_threshold": {
-            "title": "Fpr Threshold",
-            "type": "number"
-          },
-          "global_recall_threshold": {
-            "title": "Global Recall Threshold",
-            "type": "number"
-          },
           "passes": {
             "title": "Passes",
             "type": "boolean"
           },
           "reasons": {
+            "description": "Each failed check on a blocking data set, in words.",
             "items": {
               "type": "string"
             },
             "title": "Reasons",
             "type": "array"
           },
-          "rule_ids": {
+          "shown_only_failures": {
+            "description": "Each failed check on a data set that does not block, in words.",
             "items": {
               "type": "string"
             },
-            "title": "Rule Ids",
+            "title": "Shown Only Failures",
             "type": "array"
           }
         },
         "required": [
           "covers",
-          "rule_ids",
+          "blocking_data_sets",
           "description",
-          "global_recall_threshold",
-          "fpr_threshold",
           "passes",
-          "reasons"
+          "reasons",
+          "shown_only_failures"
         ],
         "title": "ContractOut",
         "type": "object"
@@ -1157,6 +1157,17 @@
             "title": "Flag Rate",
             "type": "number"
           },
+          "floor_checks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FloorCheckSetOut"
+            },
+            "description": "Floor checks by data set: training, and holdout and time_holdout when the report has them.",
+            "title": "Floor Checks",
+            "type": "object"
+          },
+          "floors": {
+            "$ref": "#/components/schemas/FloorsOut"
+          },
           "global": {
             "$ref": "#/components/schemas/GlobalMetricsOut",
             "description": "Injected store-days and how many were found, for the scored rules only."
@@ -1186,6 +1197,17 @@
             },
             "title": "Scored Rules",
             "type": "object"
+          },
+          "time_holdout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeHoldoutOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same scoring on the training seed's dates after the last fitted date, thresholds not refitted. It tests the rules against the simulation's drift over time, not against real data. null when the report has no time-based holdout."
           },
           "total_flags": {
             "title": "Total Flags",
@@ -1220,6 +1242,8 @@
           "unscored_rules",
           "unlabelled_outlier_store_days",
           "scope",
+          "floors",
+          "floor_checks",
           "contract"
         ],
         "title": "DetectionQualityOut",
@@ -1393,6 +1417,117 @@
           "freshness"
         ],
         "title": "ExceptionsOut",
+        "type": "object"
+      },
+      "FloorCheckOut": {
+        "description": "One check: a measured value against a limit. ``value`` is null for\na scored rule with no injected target store-days in the data set, and\nsuch a check passes.",
+        "properties": {
+          "at_least": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower limit, for recall.",
+            "title": "At Least"
+          },
+          "at_most": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper limit, for a rate or a count per 1,000.",
+            "title": "At Most"
+          },
+          "passes": {
+            "title": "Passes",
+            "type": "boolean"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "passes"
+        ],
+        "title": "FloorCheckOut",
+        "type": "object"
+      },
+      "FloorCheckSetOut": {
+        "description": "Every rule's checks on one data set (training, holdout or\ntime_holdout).",
+        "properties": {
+          "blocks_build": {
+            "description": "True when a failed check on this data set fails the ETL's build.",
+            "title": "Blocks Build",
+            "type": "boolean"
+          },
+          "passes": {
+            "title": "Passes",
+            "type": "boolean"
+          },
+          "rules": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/FloorCheckOut"
+              },
+              "type": "object"
+            },
+            "description": "Per rule, its checks by name: recall and false_positive_rate for a scored rule, clean_flags_per_1000 for an unscored one.",
+            "title": "Rules",
+            "type": "object"
+          }
+        },
+        "required": [
+          "blocks_build",
+          "passes",
+          "rules"
+        ],
+        "title": "FloorCheckSetOut",
+        "type": "object"
+      },
+      "FloorsOut": {
+        "description": "Per-rule floors, in the ETL's words, and the data sets whose\nchecks decide whether the ETL's build passes.",
+        "properties": {
+          "blocking_data_sets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocking Data Sets",
+            "type": "array"
+          },
+          "scored_rules": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ScoredRuleFloorOut"
+            },
+            "title": "Scored Rules",
+            "type": "object"
+          },
+          "unscored_rules": {
+            "$ref": "#/components/schemas/UnscoredRulesFloorOut"
+          }
+        },
+        "required": [
+          "scored_rules",
+          "unscored_rules",
+          "blocking_data_sets"
+        ],
+        "title": "FloorsOut",
         "type": "object"
       },
       "FreshnessOut": {
@@ -1766,7 +1901,7 @@
         "type": "object"
       },
       "HoldoutOut": {
-        "description": "The same scoring repeated on a second simulation seed whose data\nthe thresholds were not fitted on (``thresholds_refit`` is false).\n\nThis tests against fitting to the specific injected instances of the\ntraining seed. The second seed has different anomaly counts, dates,\nstores and departments, but the simulation uses the same anomaly\ntypes, rates and magnitude ranges for every seed, so a high recall\nhere is not evidence of accuracy on other anomaly types or on real\ndata. ``scope.limits`` states this in the ETL's words. The ``contract``\nverdict does not use these figures.",
+        "description": "The same scoring repeated on a second simulation seed whose data\nthe thresholds were not fitted on (``thresholds_refit`` is false).\n\nThis tests against fitting to the specific injected instances of the\ntraining seed. The second seed has different anomaly counts, dates,\nstores and departments, but the simulation uses the same anomaly\ntypes, rates and magnitude ranges for every seed, so a high recall\nhere is not evidence of accuracy on other anomaly types or on real\ndata. ``scope.limits`` states this in the ETL's words. Its floor checks\ncount toward the ``contract`` verdict.",
         "properties": {
           "by_anomaly_type": {
             "additionalProperties": {
@@ -3173,6 +3308,25 @@
         "title": "ScopeOut",
         "type": "object"
       },
+      "ScoredRuleFloorOut": {
+        "description": "The floor one scored rule must meet.",
+        "properties": {
+          "max_false_positive_rate": {
+            "title": "Max False Positive Rate",
+            "type": "number"
+          },
+          "min_recall": {
+            "title": "Min Recall",
+            "type": "number"
+          }
+        },
+        "required": [
+          "min_recall",
+          "max_false_positive_rate"
+        ],
+        "title": "ScoredRuleFloorOut",
+        "type": "object"
+      },
       "ScoredRuleOut": {
         "description": "One rule that has injected anomalies to be scored against.",
         "properties": {
@@ -4113,6 +4267,100 @@
         "title": "TableRows",
         "type": "object"
       },
+      "TimeHoldoutOut": {
+        "description": "The same scoring on dates after the last date any threshold was\nfitted on (``fitted_through``), generated with the training seed, with\nthe thresholds not refitted. It tests how the rules hold as the\nsimulation drifts over time (its yearly labor cost increase, store\nopenings), not against unknown real behaviour. Its floor checks are\nshown but never decide the ``contract`` verdict.",
+        "properties": {
+          "by_anomaly_type": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AnomalyTypeStatsOut"
+            },
+            "title": "By Anomaly Type",
+            "type": "object"
+          },
+          "false_positive_rate": {
+            "description": "Share of clean holdout store-days flagged, for the scored rules only.",
+            "title": "False Positive Rate",
+            "type": "number"
+          },
+          "false_positives": {
+            "title": "False Positives",
+            "type": "integer"
+          },
+          "fitted_through": {
+            "description": "Last date, ISO YYYY-MM-DD, any threshold was fitted on.",
+            "title": "Fitted Through",
+            "type": "string"
+          },
+          "flag_rate": {
+            "title": "Flag Rate",
+            "type": "number"
+          },
+          "global": {
+            "$ref": "#/components/schemas/GlobalMetricsOut",
+            "description": "Injected store-days and how many were found on the holdout seed, for the scored rules only."
+          },
+          "negative_universe": {
+            "title": "Negative Universe",
+            "type": "integer"
+          },
+          "scored_rules": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ScoredRuleOut"
+            },
+            "title": "Scored Rules",
+            "type": "object"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "thresholds_refit": {
+            "title": "Thresholds Refit",
+            "type": "boolean"
+          },
+          "total_flags": {
+            "title": "Total Flags",
+            "type": "integer"
+          },
+          "total_metric_rows": {
+            "title": "Total Metric Rows",
+            "type": "integer"
+          },
+          "unlabelled_outlier_store_days": {
+            "title": "Unlabelled Outlier Store Days",
+            "type": "integer"
+          },
+          "unscored_rules": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/UnscoredRuleOut"
+            },
+            "title": "Unscored Rules",
+            "type": "object"
+          },
+          "window": {
+            "$ref": "#/components/schemas/WindowOut"
+          }
+        },
+        "required": [
+          "seed",
+          "window",
+          "thresholds_refit",
+          "global",
+          "by_anomaly_type",
+          "false_positive_rate",
+          "false_positives",
+          "negative_universe",
+          "flag_rate",
+          "total_flags",
+          "total_metric_rows",
+          "scored_rules",
+          "unscored_rules",
+          "unlabelled_outlier_store_days",
+          "fitted_through"
+        ],
+        "title": "TimeHoldoutOut",
+        "type": "object"
+      },
       "TopStore": {
         "properties": {
           "store_id": {
@@ -4515,6 +4763,21 @@
           "on_injected_store_days"
         ],
         "title": "UnscoredRuleOut",
+        "type": "object"
+      },
+      "UnscoredRulesFloorOut": {
+        "description": "The ceiling each unscored rule must stay under.",
+        "properties": {
+          "max_clean_flags_per_1000": {
+            "description": "Clean store-days a rule may flag per 1,000 clean store-days.",
+            "title": "Max Clean Flags Per 1000",
+            "type": "number"
+          }
+        },
+        "required": [
+          "max_clean_flags_per_1000"
+        ],
+        "title": "UnscoredRulesFloorOut",
         "type": "object"
       },
       "ValidationError": {
@@ -5208,7 +5471,7 @@
     },
     "/insights/detection-quality": {
       "get": {
-        "description": "How well the ETL's detection rules found the anomalies the\nsimulation injected. Recall and false-positive rate cover the three\nscored department rules only; the other rules have no injected\nanomalies to score against and are reported as unlabelled flag\ncounts. ``contract`` is a pass/fail regression floor for the scored\nrules, not overall detection accuracy.",
+        "description": "How well the ETL's detection rules found the anomalies the\nsimulation injected. Recall and false-positive rate cover the three\nscored department rules only; the other rules have no injected\nanomalies to score against and are reported as unlabelled flag\ncounts. ``floors`` and ``floor_checks`` hold each rule's floor and its\nchecks on the training data, the seed holdout and the time-based\nholdout; ``contract`` passes when every floor holds on the data sets\nthat block the ETL's build. It is a regression check on the\nsimulation, not overall detection accuracy.",
         "operationId": "get_detection_quality_insights_detection_quality_get",
         "responses": {
           "200": {

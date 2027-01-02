@@ -64,6 +64,6 @@ describe("offline routes whose copy is complete or fixed", () => {
   it("answers anomalies for any range of the frozen window, the oldest included", async () => {
     const { res, body } = await offline(anomaliesGET, "/api/anomalies?start_date=2024-01-01&end_date=2024-03-31");
     expect(res.status).toBe(200);
-    expect(body.total).toBe(184);
+    expect(body.total).toBe(179);
   });
 });

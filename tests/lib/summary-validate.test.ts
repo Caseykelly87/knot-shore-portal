@@ -57,6 +57,15 @@ describe("a 200 whose body has the wrong shape", () => {
     ["departments without the list", "/summary/departments", { ...departmentsSummary, departments: undefined }, () => fetchDepartmentsIndexData()],
     ["store dimension that is not a list", "/dim-stores", { stores: [] }, () => fetchStoreData(2)],
     ["detection report without its contract", "/insights/detection-quality", { total_flags: 1 }, () => fetchDetectionQualityPage()],
+    [
+      "detection report without its floor checks",
+      "/insights/detection-quality",
+      (() => {
+        const { floor_checks: _checks, ...rest } = loadDetectionQualityFixture();
+        return rest;
+      })(),
+      () => fetchDetectionQualityPage(),
+    ],
     ["freshness with an unknown source", "/freshness", { source: "somewhere" }, () => fetchDetectionQualityPage()],
   ])("%s is a fallback once and is not kept", async (_name, path, body, load) => {
     vi.stubGlobal("fetch", apiWithFirstAnswer(path, body));

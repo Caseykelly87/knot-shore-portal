@@ -109,7 +109,7 @@ describe("an unreachable API and a range the bundled copy holds", () => {
   it("counts every 2024 flag in the copy, not zero", async () => {
     unreachable();
     const { body } = await get(anomaliesGET, "/api/anomalies?start_date=2024-01-01&end_date=2024-03-31");
-    expect(body.total).toBe(184);
+    expect(body.total).toBe(179);
   });
 
   it("serves the fixed detection-quality report, which has no date range", async () => {

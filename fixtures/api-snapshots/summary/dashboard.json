@@ -3660,7 +3660,7 @@
     "pop": {
       "avg_labor_cost_pct": 0.119147,
       "end": "2025-09-30",
-      "exception_count": 116,
+      "exception_count": 103,
       "start": "2025-07-01",
       "store_days": 2132,
       "total_sales": 179140090.48,
@@ -3669,7 +3669,7 @@
     "recent": {
       "avg_labor_cost_pct": 0.120763,
       "end": "2025-12-31",
-      "exception_count": 204,
+      "exception_count": 190,
       "start": "2025-10-01",
       "store_days": 2208,
       "total_sales": 192757804.87,
@@ -3678,7 +3678,7 @@
     "yoy": {
       "avg_labor_cost_pct": 0.116087,
       "end": "2024-12-31",
-      "exception_count": 180,
+      "exception_count": 164,
       "start": "2024-10-01",
       "store_days": 2018,
       "total_sales": 170744676.93,
@@ -3688,7 +3688,7 @@
   "severity_counts": {
     "critical": 158,
     "info": 340,
-    "warning": 791
+    "warning": 701
   },
   "top_stores": [
     {
@@ -3719,7 +3719,7 @@
   ],
   "totals": {
     "avg_labor_cost_pct": 0.117558,
-    "exception_count": 1289,
+    "exception_count": 1199,
     "store_days": 16081,
     "total_sales": 1317246242.16,
     "total_transactions": 37820905
@@ -3727,21 +3727,21 @@
   "trade_areas": [
     {
       "avg_sales_per_store": 75361768.45,
-      "exception_count": 581,
+      "exception_count": 535,
       "store_count": 11,
       "total_sales": 772916646.15,
       "trade_area_profile": "suburban-family"
     },
     {
       "avg_sales_per_store": 49241673.31,
-      "exception_count": 332,
+      "exception_count": 315,
       "store_count": 7,
       "total_sales": 326222733.7,
       "trade_area_profile": "urban-dense"
     },
     {
       "avg_sales_per_store": 42291951.78,
-      "exception_count": 376,
+      "exception_count": 349,
       "store_count": 6,
       "total_sales": 218106862.31,
       "trade_area_profile": "value-market"

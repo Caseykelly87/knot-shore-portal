@@ -276,17 +276,6 @@
       "store_id": 3
     },
     {
-      "actual_value": 111007.11,
-      "date": "2024-11-03",
-      "distance_from_band": 4216.220000000001,
-      "expected_high": 106790.89,
-      "expected_low": 106790.89,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 3
-    },
-    {
       "actual_value": 99455.78,
       "date": "2024-11-10",
       "distance_from_band": 100.72000000000116,
@@ -331,17 +320,6 @@
       "store_id": 3
     },
     {
-      "actual_value": 73659.86,
-      "date": "2025-01-27",
-      "distance_from_band": 3494.8399999999965,
-      "expected_high": 70165.02,
-      "expected_low": 70165.02,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 3
-    },
-    {
       "actual_value": 0.95,
       "date": "2025-02-27",
       "distance_from_band": 0.4019999999999999,
@@ -359,17 +337,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 3
-    },
-    {
-      "actual_value": 99630.67000000001,
-      "date": "2025-03-15",
-      "distance_from_band": 5006.24000000002,
-      "expected_high": 94624.43,
-      "expected_low": 94624.43,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 3
@@ -540,17 +507,6 @@
       "store_id": 3
     },
     {
-      "actual_value": 85582.02999999998,
-      "date": "2025-11-17",
-      "distance_from_band": 3408.9299999999785,
-      "expected_high": 82173.1,
-      "expected_low": 82173.1,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 3
-    },
-    {
       "actual_value": 97487.35,
       "date": "2025-12-04",
       "distance_from_band": 99.3799999999901,
@@ -644,7 +600,7 @@
       "revenue_share": 0.080064
     }
   ],
-  "exception_count": 53,
+  "exception_count": 49,
   "prior_year": 2024,
   "store": {
     "address": "Telegraph Rd",

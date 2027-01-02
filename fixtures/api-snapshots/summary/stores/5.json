@@ -254,17 +254,6 @@
       "store_id": 5
     },
     {
-      "actual_value": 67154.59999999999,
-      "date": "2025-07-24",
-      "distance_from_band": 7421.80999999999,
-      "expected_high": 59732.79,
-      "expected_low": 59732.79,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 5
-    },
-    {
       "actual_value": 11.0,
       "date": "2025-08-22",
       "distance_from_band": 1.0,
@@ -276,34 +265,12 @@
       "store_id": 5
     },
     {
-      "actual_value": 71689.13,
-      "date": "2025-08-22",
-      "distance_from_band": 5864.020000000004,
-      "expected_high": 65825.11,
-      "expected_low": 65825.11,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 5
-    },
-    {
       "actual_value": 11.0,
       "date": "2025-08-25",
       "distance_from_band": 1.0,
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 5
-    },
-    {
-      "actual_value": 60627.12999999999,
-      "date": "2025-08-25",
-      "distance_from_band": 2841.69999999999,
-      "expected_high": 57785.43,
-      "expected_low": 57785.43,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 5
@@ -370,17 +337,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 5
-    },
-    {
-      "actual_value": 68162.03,
-      "date": "2025-11-10",
-      "distance_from_band": 6115.010000000002,
-      "expected_high": 62047.02,
-      "expected_low": 62047.02,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 5
@@ -512,7 +468,7 @@
       "revenue_share": 0.09064
     }
   ],
-  "exception_count": 41,
+  "exception_count": 37,
   "prior_year": 2024,
   "store": {
     "address": "S 7th St",

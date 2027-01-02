@@ -186,10 +186,10 @@ pnpm chain-pages
 API_REPO=/path/to/economic-data-api /path/to/api/venv/bin/python scripts/regenerate_offline_fixtures.py
 ```
 
-The script uses the API's `TestClient`, so no server needs to be running. It pages through store-metrics and anomalies at the full canonical window (16,081 store-days, 1,289 flags), asks for department-metrics over the store window only (the API refuses an offset past 100,000, and the window has 160,665 department rows), and keeps:
+The script uses the API's `TestClient`, so no server needs to be running. It pages through store-metrics and anomalies at the full canonical window (16,081 store-days, 1,199 flags), asks for department-metrics over the store window only (the API refuses an offset past 100,000, and the window has 160,665 department rows), and keeps:
 - the last 28 days of store-metrics: 672 store-days, 2025-12-04 to 2025-12-31
 - the last 28 days of department-metrics: 6,718 rows over the same dates, 5 of them exact duplicates the simulator injects on purpose
-- all 1,289 flags
+- all 1,199 flags
 
 **The trim.** No fixture the app loads is over 1 MB; 90 days of the chain's department rows are 2.9 MB, so the window is 28 days (913 KB). `/api/store-metrics` and `/api/department-metrics` therefore answer offline, and as the fallback when the upstream is unreachable, from the last 28 calendar days counted back from the newest row. `total` is the count of the rows the fixture holds in the range (672 and 6,718 for the whole window), and `limit`, `offset`, the filters and the 200-row cap work as before. These two routes answer only a range that starts on or after 2025-12-04: a request with an earlier `start_date`, or none, gets a 503 with the window's dates (`reason: "not_in_offline_copy"` offline, the outage body above on the fallback), never an empty or short page. Every such answer carries `X-Fixture-Window: 2025-12-04/2025-12-31`; the value is read from the fixture's rows, and a live upstream answer has no such header. The full rows are not in this repository: the script reads them from the API checkout's canonical files through the API, so there is no second copy to keep in step. `tests/lib/fixture-size.test.ts` fails when any file under `fixtures/` is over 1 MB. The two trimmed files are written without indentation, because indented the department rows are 1.4 MB.
 

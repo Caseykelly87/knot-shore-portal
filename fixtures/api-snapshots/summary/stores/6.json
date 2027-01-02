@@ -430,17 +430,6 @@
       "store_id": 6
     },
     {
-      "actual_value": 65437.719999999994,
-      "date": "2025-05-13",
-      "distance_from_band": 3031.3199999999924,
-      "expected_high": 62406.4,
-      "expected_low": 62406.4,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 6
-    },
-    {
       "actual_value": -0.1783,
       "date": "2025-05-25",
       "distance_from_band": 0.4403,
@@ -754,7 +743,7 @@
       "revenue_share": 0.09036
     }
   ],
-  "exception_count": 63,
+  "exception_count": 62,
   "prior_year": 2024,
   "store": {
     "address": "S Grand Blvd",

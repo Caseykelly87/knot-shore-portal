@@ -447,8 +447,8 @@ export default function ArchitecturePage() {
           years, $1,317,246,242.16); store 1&apos;s drilldown shows{" "}
           <code className={code}>$37,275,001.50</code> for 2025, the same as in the reference
           chain, because adding stores leaves the others&apos; rows unchanged; and the live
-          chain&apos;s frozen window holds 1,289 flags:{" "}
-          <code className={code}>department_reconciliation</code> 426,{" "}
+          chain&apos;s frozen window holds 1,199 flags:{" "}
+          <code className={code}>department_reconciliation</code> 336,{" "}
           <code className={code}>department_coverage</code> 325,{" "}
           <code className={code}>labor_pct_band</code> 166,{" "}
           <code className={code}>gross_margin_band</code> 163,{" "}

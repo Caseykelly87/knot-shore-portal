@@ -392,7 +392,7 @@ export default function ApiPage() {
           <EndpointRow
             method="GET"
             path="/insights/detection-quality"
-            body="The ETL's detection report: scored rules with recall and false positives, unscored rules with flag counts, the scope and limits of the measurement, and a regression-floor verdict for the scored rules only. The portal's /about/detection-quality page renders it."
+            body="The ETL's detection report: scored rules with recall and false positives, unscored rules with flag counts, the scope and limits of the measurement, each rule's floor with its checks on two seeds and on the year after the last fit, and the verdict read from those checks. The portal's /about/detection-quality page renders it."
           />
         </div>
         <h3 className="text-lg font-semibold">Macro</h3>

@@ -532,14 +532,15 @@ const SECTIONS: OperationsSection[] = [
             (revenue, labor cost, average ticket, transactions, year-over-year and z-score)
             have nothing injected to find, so their flags are reported as unlabelled outliers.
             Scoring them needs injected store-day value anomalies in the sim (a sales drop, a
-            labor spike) or labelled real incidents. The regression floor in the{" "}
+            labor spike) or labelled real incidents. For that reason the value rules&apos;
+            floor in the{" "}
             <Link
               href="/about/decisions#detection-contract-thresholds"
               className="underline hover:text-foreground"
             >
               detection-contract-thresholds decision
             </Link>{" "}
-            covers the scored rules only for that reason.
+            is a ceiling on the clean store-days they flag, not a recall.
           </p>
         ),
       },

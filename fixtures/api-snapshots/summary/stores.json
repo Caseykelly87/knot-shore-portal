@@ -3,14 +3,14 @@
     {
       "city": "Kirkwood",
       "close_date": null,
-      "exception_count": 41,
+      "exception_count": 39,
       "is_open": true,
       "open_date": "2009-04-15",
       "region": "St. Louis County West",
       "severity_counts": {
         "critical": 6,
         "info": 9,
-        "warning": 26
+        "warning": 24
       },
       "store_id": 1,
       "store_name": "Knot Shore - Kirkwood",
@@ -24,14 +24,14 @@
     {
       "city": "Chesterfield",
       "close_date": null,
-      "exception_count": 61,
+      "exception_count": 54,
       "is_open": true,
       "open_date": "2011-08-22",
       "region": "St. Louis County West",
       "severity_counts": {
         "critical": 10,
         "info": 11,
-        "warning": 40
+        "warning": 33
       },
       "store_id": 2,
       "store_name": "Knot Shore - Chesterfield",
@@ -45,14 +45,14 @@
     {
       "city": "Oakville",
       "close_date": null,
-      "exception_count": 53,
+      "exception_count": 49,
       "is_open": true,
       "open_date": "2013-03-10",
       "region": "St. Louis County South",
       "severity_counts": {
         "critical": 8,
         "info": 11,
-        "warning": 34
+        "warning": 30
       },
       "store_id": 3,
       "store_name": "Knot Shore - Oakville",
@@ -66,14 +66,14 @@
     {
       "city": "St. Louis",
       "close_date": null,
-      "exception_count": 52,
+      "exception_count": 50,
       "is_open": true,
       "open_date": "2007-11-05",
       "region": "St. Louis City",
       "severity_counts": {
         "critical": 11,
         "info": 11,
-        "warning": 30
+        "warning": 28
       },
       "store_id": 4,
       "store_name": "Knot Shore - Central West End",
@@ -87,14 +87,14 @@
     {
       "city": "St. Louis",
       "close_date": null,
-      "exception_count": 41,
+      "exception_count": 37,
       "is_open": true,
       "open_date": "2010-06-18",
       "region": "St. Louis City",
       "severity_counts": {
         "critical": 5,
         "info": 13,
-        "warning": 23
+        "warning": 19
       },
       "store_id": 5,
       "store_name": "Knot Shore - Soulard",
@@ -108,14 +108,14 @@
     {
       "city": "St. Louis",
       "close_date": null,
-      "exception_count": 63,
+      "exception_count": 62,
       "is_open": true,
       "open_date": "2012-09-28",
       "region": "St. Louis City",
       "severity_counts": {
         "critical": 10,
         "info": 19,
-        "warning": 34
+        "warning": 33
       },
       "store_id": 6,
       "store_name": "Knot Shore - Tower Grove",
@@ -129,14 +129,14 @@
     {
       "city": "Jennings",
       "close_date": null,
-      "exception_count": 85,
+      "exception_count": 79,
       "is_open": true,
       "open_date": "2015-02-14",
       "region": "St. Louis County North",
       "severity_counts": {
         "critical": 11,
         "info": 29,
-        "warning": 45
+        "warning": 39
       },
       "store_id": 7,
       "store_name": "Knot Shore - North County",
@@ -150,14 +150,14 @@
     {
       "city": "St. Louis",
       "close_date": null,
-      "exception_count": 80,
+      "exception_count": 77,
       "is_open": true,
       "open_date": "2016-07-01",
       "region": "St. Louis City",
       "severity_counts": {
         "critical": 8,
         "info": 33,
-        "warning": 39
+        "warning": 36
       },
       "store_id": 8,
       "store_name": "Knot Shore - South City",
@@ -171,14 +171,14 @@
     {
       "city": "St. Louis",
       "close_date": null,
-      "exception_count": 68,
+      "exception_count": 62,
       "is_open": true,
       "open_date": "2008-09-15",
       "region": "St. Louis City",
       "severity_counts": {
         "critical": 14,
         "info": 10,
-        "warning": 44
+        "warning": 38
       },
       "store_id": 9,
       "store_name": "Knot Shore - St. Louis Hills",
@@ -192,14 +192,14 @@
     {
       "city": "Ballwin",
       "close_date": null,
-      "exception_count": 51,
+      "exception_count": 48,
       "is_open": true,
       "open_date": "2010-03-22",
       "region": "St. Louis County West",
       "severity_counts": {
         "critical": 7,
         "info": 9,
-        "warning": 35
+        "warning": 32
       },
       "store_id": 10,
       "store_name": "Knot Shore - Ballwin",
@@ -213,14 +213,14 @@
     {
       "city": "Maplewood",
       "close_date": null,
-      "exception_count": 52,
+      "exception_count": 50,
       "is_open": true,
       "open_date": "2012-10-08",
       "region": "St. Louis County South",
       "severity_counts": {
         "critical": 6,
         "info": 15,
-        "warning": 31
+        "warning": 29
       },
       "store_id": 11,
       "store_name": "Knot Shore - Maplewood",
@@ -234,14 +234,14 @@
     {
       "city": "Florissant",
       "close_date": null,
-      "exception_count": 44,
+      "exception_count": 42,
       "is_open": true,
       "open_date": "2014-04-07",
       "region": "St. Louis County North",
       "severity_counts": {
         "critical": 4,
         "info": 8,
-        "warning": 32
+        "warning": 30
       },
       "store_id": 12,
       "store_name": "Knot Shore - Florissant",
@@ -255,14 +255,14 @@
     {
       "city": "St. Peters",
       "close_date": null,
-      "exception_count": 60,
+      "exception_count": 55,
       "is_open": true,
       "open_date": "2016-08-29",
       "region": "St. Charles County",
       "severity_counts": {
         "critical": 10,
         "info": 8,
-        "warning": 42
+        "warning": 37
       },
       "store_id": 13,
       "store_name": "Knot Shore - St. Peters",
@@ -276,14 +276,14 @@
     {
       "city": "Ferguson",
       "close_date": null,
-      "exception_count": 72,
+      "exception_count": 63,
       "is_open": true,
       "open_date": "2017-05-15",
       "region": "St. Louis County North",
       "severity_counts": {
         "critical": 5,
         "info": 16,
-        "warning": 51
+        "warning": 42
       },
       "store_id": 14,
       "store_name": "Knot Shore - Ferguson",
@@ -297,14 +297,14 @@
     {
       "city": "Arnold",
       "close_date": null,
-      "exception_count": 53,
+      "exception_count": 47,
       "is_open": true,
       "open_date": "2018-03-12",
       "region": "Jefferson County",
       "severity_counts": {
         "critical": 5,
         "info": 10,
-        "warning": 38
+        "warning": 32
       },
       "store_id": 15,
       "store_name": "Knot Shore - Arnold",
@@ -318,14 +318,14 @@
     {
       "city": "University City",
       "close_date": null,
-      "exception_count": 45,
+      "exception_count": 42,
       "is_open": true,
       "open_date": "2019-09-23",
       "region": "St. Louis County North",
       "severity_counts": {
         "critical": 3,
         "info": 13,
-        "warning": 29
+        "warning": 26
       },
       "store_id": 16,
       "store_name": "Knot Shore - University City",
@@ -339,14 +339,14 @@
     {
       "city": "Lemay",
       "close_date": null,
-      "exception_count": 61,
+      "exception_count": 58,
       "is_open": true,
       "open_date": "2020-06-08",
       "region": "St. Louis County South",
       "severity_counts": {
         "critical": 5,
         "info": 28,
-        "warning": 28
+        "warning": 25
       },
       "store_id": 17,
       "store_name": "Knot Shore - Lemay",
@@ -360,14 +360,14 @@
     {
       "city": "St. Charles",
       "close_date": null,
-      "exception_count": 72,
+      "exception_count": 65,
       "is_open": true,
       "open_date": "2021-04-19",
       "region": "St. Charles County",
       "severity_counts": {
         "critical": 8,
         "info": 18,
-        "warning": 46
+        "warning": 39
       },
       "store_id": 18,
       "store_name": "Knot Shore - St. Charles Harvester",
@@ -381,14 +381,14 @@
     {
       "city": "Clayton",
       "close_date": null,
-      "exception_count": 50,
+      "exception_count": 49,
       "is_open": true,
       "open_date": "2022-10-17",
       "region": "St. Louis County West",
       "severity_counts": {
         "critical": 8,
         "info": 10,
-        "warning": 32
+        "warning": 31
       },
       "store_id": 19,
       "store_name": "Knot Shore - Clayton",
@@ -402,14 +402,14 @@
     {
       "city": "St. Louis",
       "close_date": null,
-      "exception_count": 74,
+      "exception_count": 68,
       "is_open": true,
       "open_date": "2023-05-01",
       "region": "St. Louis City",
       "severity_counts": {
         "critical": 4,
         "info": 29,
-        "warning": 41
+        "warning": 35
       },
       "store_id": 20,
       "store_name": "Knot Shore - Carondelet",
@@ -423,14 +423,14 @@
     {
       "city": "O'Fallon",
       "close_date": null,
-      "exception_count": 54,
+      "exception_count": 50,
       "is_open": true,
       "open_date": "2024-04-22",
       "region": "St. Charles County",
       "severity_counts": {
         "critical": 4,
         "info": 16,
-        "warning": 34
+        "warning": 30
       },
       "store_id": 21,
       "store_name": "Knot Shore - O'Fallon",
@@ -444,14 +444,14 @@
     {
       "city": "St. Louis",
       "close_date": null,
-      "exception_count": 29,
+      "exception_count": 25,
       "is_open": true,
       "open_date": "2024-10-07",
       "region": "St. Louis City",
       "severity_counts": {
         "critical": 2,
         "info": 7,
-        "warning": 20
+        "warning": 16
       },
       "store_id": 22,
       "store_name": "Knot Shore - Downtown West",

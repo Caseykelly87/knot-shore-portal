@@ -79,7 +79,9 @@ export function validateDimStores(raw: unknown): void {
 
 export function validateDetectionQuality(raw: unknown): void {
   const body = asObject(raw, "/insights/detection-quality");
-  requireFields(body, "/insights/detection-quality", [], ["contract", "scope", "scored_rules", "unscored_rules"]);
+  requireFields(body, "/insights/detection-quality", [], [
+    "contract", "scope", "scored_rules", "unscored_rules", "floors", "floor_checks",
+  ]);
 }
 
 /** /health/pipeline: the lists the pipeline page reads, null where the API serves its files. */

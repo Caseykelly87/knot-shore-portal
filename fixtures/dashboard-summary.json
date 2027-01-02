@@ -33,7 +33,7 @@
     },
     {
       "severity_level": "warning",
-      "count": 412
+      "count": 366
     },
     {
       "severity_level": "critical",
@@ -1866,5 +1866,7 @@
       "total_sales": 2002762.25,
       "transaction_count": 56207
     }
-  ]
+  ],
+  "served_from": "fixture",
+  "data_through": "2025-12-31"
 }

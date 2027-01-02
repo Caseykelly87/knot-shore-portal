@@ -232,17 +232,6 @@
       "store_id": 8
     },
     {
-      "actual_value": 49324.8,
-      "date": "2024-07-22",
-      "distance_from_band": 5290.770000000004,
-      "expected_high": 44034.03,
-      "expected_low": 44034.03,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 8
-    },
-    {
       "actual_value": 9.0,
       "date": "2024-09-23",
       "distance_from_band": 1.0,
@@ -793,17 +782,6 @@
       "store_id": 8
     },
     {
-      "actual_value": 74195.59,
-      "date": "2025-11-29",
-      "distance_from_band": 2867.979999999996,
-      "expected_high": 71327.61,
-      "expected_low": 71327.61,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 8
-    },
-    {
       "actual_value": 84003.33,
       "date": "2025-12-06",
       "distance_from_band": 2363.3300000000017,
@@ -854,17 +832,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 8
-    },
-    {
-      "actual_value": 75718.93999999999,
-      "date": "2025-12-12",
-      "distance_from_band": 5813.689999999988,
-      "expected_high": 69905.25,
-      "expected_low": 69905.25,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 8
@@ -941,7 +908,7 @@
       "revenue_share": 0.070297
     }
   ],
-  "exception_count": 80,
+  "exception_count": 77,
   "prior_year": 2024,
   "store": {
     "address": "Gravois Ave",
