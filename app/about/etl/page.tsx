@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MermaidDiagram } from "@/components/about/MermaidDiagram";
 import { ETL_CANONICAL_CHAIN } from "@/lib/about/platform-facts";
-import { DETECTION, caughtText, falsePositiveText, missesText, scopeText } from "@/lib/about/detection-figures";
+import { DETECTION, caughtText, falsePositiveText, floorsText, missesText, scopeText } from "@/lib/about/detection-figures";
 import { formatCount } from "@/lib/formatters";
 
 export const metadata = {
@@ -114,7 +114,7 @@ export default function EtlPage() {
         </p>
         <p>
           The committed canonical is the sim&apos;s backfill of the {ETL_CANONICAL_CHAIN} chain (seed 42,
-          2024-01-01 to 2025-12-31): 5,848 store-days, 58,421 department rows and 476 anomaly
+          2024-01-01 to 2025-12-31): 5,848 store-days, 58,421 department rows and 447 anomaly
           flags.
           Net sales are $225,516,853.87 in 2024 and $231,189,103.51 in 2025. The department
           file is 59 rows short of 8 x 10 x 731 because the sim drops a department on 88
@@ -286,9 +286,9 @@ export default function EtlPage() {
           same labelled data, the report carries{" "}
           <code className={code}>scope.thresholds_derived_from_this_data</code> and a{" "}
           <code className={code}>scope.limits</code> sentence: the scored figures are a
-          regression check on this sim, not an accuracy estimate. A regression floor (recall at
-          least 0.35, false-positive rate at most 0.10) applies to the scored rules only, and
-          it is computed from the training seed alone. The{" "}
+          regression check on this sim, not an accuracy estimate. Each rule has its own floor
+          ({floorsText()}), checked on the training seed and the holdout seed, where a broken
+          floor fails the build, and on the year after the last fit, where it is shown only. The{" "}
           <Link href="/about/detection-quality" className="underline hover:text-foreground">
             detection-quality page
           </Link>{" "}

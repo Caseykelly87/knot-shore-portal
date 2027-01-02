@@ -249,8 +249,11 @@ export interface paths {
          *     simulation injected. Recall and false-positive rate cover the three
          *     scored department rules only; the other rules have no injected
          *     anomalies to score against and are reported as unlabelled flag
-         *     counts. ``contract`` is a pass/fail regression floor for the scored
-         *     rules, not overall detection accuracy.
+         *     counts. ``floors`` and ``floor_checks`` hold each rule's floor and its
+         *     checks on the training data, the seed holdout and the time-based
+         *     holdout; ``contract`` passes when every floor holds on the data sets
+         *     that block the ETL's build. It is a regression check on the
+         *     simulation, not overall detection accuracy.
          */
         get: operations["get_detection_quality_insights_detection_quality_get"];
         put?: never;
@@ -813,29 +816,36 @@ export interface components {
         };
         /**
          * ContractOut
-         * @description Pass/fail verdict the service computes from the scored rules'
-         *     global recall and false-positive rate. It is a regression floor for
-         *     those rules, not a measure of overall detection accuracy; ``covers``,
-         *     ``rule_ids`` and ``description`` say so in the payload.
+         * @description Pass/fail verdict the service reads from the report's floor
+         *     checks: it passes when every rule meets its floor on each data set
+         *     that blocks the ETL's build (``blocking_data_sets``). It is a
+         *     regression check on the simulation, not a measure of detection
+         *     accuracy; ``description`` says so in the payload. A failure on a data
+         *     set that does not block (the time-based holdout) is listed under
+         *     ``shown_only_failures`` and leaves ``passes`` as it is.
          */
         ContractOut: {
+            /** Blocking Data Sets */
+            blocking_data_sets: string[];
             /**
              * Covers
              * @constant
              */
-            covers: "scored_rules";
+            covers: "all_rules";
             /** Description */
             description: string;
-            /** Fpr Threshold */
-            fpr_threshold: number;
-            /** Global Recall Threshold */
-            global_recall_threshold: number;
             /** Passes */
             passes: boolean;
-            /** Reasons */
+            /**
+             * Reasons
+             * @description Each failed check on a blocking data set, in words.
+             */
             reasons: string[];
-            /** Rule Ids */
-            rule_ids: string[];
+            /**
+             * Shown Only Failures
+             * @description Each failed check on a data set that does not block, in words.
+             */
+            shown_only_failures: string[];
         };
         /** DailyPoint */
         DailyPoint: {
@@ -1239,6 +1249,14 @@ export interface components {
             false_positives: number;
             /** Flag Rate */
             flag_rate: number;
+            /**
+             * Floor Checks
+             * @description Floor checks by data set: training, and holdout and time_holdout when the report has them.
+             */
+            floor_checks: {
+                [key: string]: components["schemas"]["FloorCheckSetOut"];
+            };
+            floors: components["schemas"]["FloorsOut"];
             /** @description Injected store-days and how many were found, for the scored rules only. */
             global: components["schemas"]["GlobalMetricsOut"];
             /** @description The same scoring on a second simulation seed the thresholds were not fitted on. It tests against fitting to specific injected instances; it does not test other anomaly types, rates or magnitudes and is not an estimate of accuracy on real data. null when the report has no holdout. */
@@ -1253,6 +1271,8 @@ export interface components {
             scored_rules: {
                 [key: string]: components["schemas"]["ScoredRuleOut"];
             };
+            /** @description The same scoring on the training seed's dates after the last fitted date, thresholds not refitted. It tests the rules against the simulation's drift over time, not against real data. null when the report has no time-based holdout. */
+            time_holdout?: components["schemas"]["TimeHoldoutOut"] | null;
             /** Total Flags */
             total_flags: number;
             /** Total Metric Rows */
@@ -1323,6 +1343,65 @@ export interface components {
             /** Truncated */
             truncated: boolean;
             window: components["schemas"]["DateWindow"] | null;
+        };
+        /**
+         * FloorCheckOut
+         * @description One check: a measured value against a limit. ``value`` is null for
+         *     a scored rule with no injected target store-days in the data set, and
+         *     such a check passes.
+         */
+        FloorCheckOut: {
+            /**
+             * At Least
+             * @description Lower limit, for recall.
+             */
+            at_least?: number | null;
+            /**
+             * At Most
+             * @description Upper limit, for a rate or a count per 1,000.
+             */
+            at_most?: number | null;
+            /** Passes */
+            passes: boolean;
+            /** Value */
+            value: number | null;
+        };
+        /**
+         * FloorCheckSetOut
+         * @description Every rule's checks on one data set (training, holdout or
+         *     time_holdout).
+         */
+        FloorCheckSetOut: {
+            /**
+             * Blocks Build
+             * @description True when a failed check on this data set fails the ETL's build.
+             */
+            blocks_build: boolean;
+            /** Passes */
+            passes: boolean;
+            /**
+             * Rules
+             * @description Per rule, its checks by name: recall and false_positive_rate for a scored rule, clean_flags_per_1000 for an unscored one.
+             */
+            rules: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["FloorCheckOut"];
+                };
+            };
+        };
+        /**
+         * FloorsOut
+         * @description Per-rule floors, in the ETL's words, and the data sets whose
+         *     checks decide whether the ETL's build passes.
+         */
+        FloorsOut: {
+            /** Blocking Data Sets */
+            blocking_data_sets: string[];
+            /** Scored Rules */
+            scored_rules: {
+                [key: string]: components["schemas"]["ScoredRuleFloorOut"];
+            };
+            unscored_rules: components["schemas"]["UnscoredRulesFloorOut"];
         };
         /** FreshnessOut */
         FreshnessOut: {
@@ -1476,8 +1555,8 @@ export interface components {
          *     stores and departments, but the simulation uses the same anomaly
          *     types, rates and magnitude ranges for every seed, so a high recall
          *     here is not evidence of accuracy on other anomaly types or on real
-         *     data. ``scope.limits`` states this in the ETL's words. The ``contract``
-         *     verdict does not use these figures.
+         *     data. ``scope.limits`` states this in the ETL's words. Its floor checks
+         *     count toward the ``contract`` verdict.
          */
         HoldoutOut: {
             /** By Anomaly Type */
@@ -2009,6 +2088,16 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * ScoredRuleFloorOut
+         * @description The floor one scored rule must meet.
+         */
+        ScoredRuleFloorOut: {
+            /** Max False Positive Rate */
+            max_false_positive_rate: number;
+            /** Min Recall */
+            min_recall: number;
+        };
+        /**
          * ScoredRuleOut
          * @description One rule that has injected anomalies to be scored against.
          */
@@ -2382,6 +2471,58 @@ export interface components {
              */
             table: string;
         };
+        /**
+         * TimeHoldoutOut
+         * @description The same scoring on dates after the last date any threshold was
+         *     fitted on (``fitted_through``), generated with the training seed, with
+         *     the thresholds not refitted. It tests how the rules hold as the
+         *     simulation drifts over time (its yearly labor cost increase, store
+         *     openings), not against unknown real behaviour. Its floor checks are
+         *     shown but never decide the ``contract`` verdict.
+         */
+        TimeHoldoutOut: {
+            /** By Anomaly Type */
+            by_anomaly_type: {
+                [key: string]: components["schemas"]["AnomalyTypeStatsOut"];
+            };
+            /**
+             * False Positive Rate
+             * @description Share of clean holdout store-days flagged, for the scored rules only.
+             */
+            false_positive_rate: number;
+            /** False Positives */
+            false_positives: number;
+            /**
+             * Fitted Through
+             * @description Last date, ISO YYYY-MM-DD, any threshold was fitted on.
+             */
+            fitted_through: string;
+            /** Flag Rate */
+            flag_rate: number;
+            /** @description Injected store-days and how many were found on the holdout seed, for the scored rules only. */
+            global: components["schemas"]["GlobalMetricsOut"];
+            /** Negative Universe */
+            negative_universe: number;
+            /** Scored Rules */
+            scored_rules: {
+                [key: string]: components["schemas"]["ScoredRuleOut"];
+            };
+            /** Seed */
+            seed: number;
+            /** Thresholds Refit */
+            thresholds_refit: boolean;
+            /** Total Flags */
+            total_flags: number;
+            /** Total Metric Rows */
+            total_metric_rows: number;
+            /** Unlabelled Outlier Store Days */
+            unlabelled_outlier_store_days: number;
+            /** Unscored Rules */
+            unscored_rules: {
+                [key: string]: components["schemas"]["UnscoredRuleOut"];
+            };
+            window: components["schemas"]["WindowOut"];
+        };
         /** TopStore */
         TopStore: {
             /** Store Id */
@@ -2530,6 +2671,17 @@ export interface components {
             on_clean_store_days: number;
             /** On Injected Store Days */
             on_injected_store_days: number;
+        };
+        /**
+         * UnscoredRulesFloorOut
+         * @description The ceiling each unscored rule must stay under.
+         */
+        UnscoredRulesFloorOut: {
+            /**
+             * Max Clean Flags Per 1000
+             * @description Clean store-days a rule may flag per 1,000 clean store-days.
+             */
+            max_clean_flags_per_1000: number;
         };
         /** ValidationError */
         ValidationError: {

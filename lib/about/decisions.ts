@@ -20,7 +20,8 @@ import {
   ETL_CANONICAL_CHAIN,
   FAILED_RUN_ISSUE_TITLE,
 } from "@/lib/about/platform-facts";
-import { DETECTION, caughtText, falsePositiveText, scopeText } from "@/lib/about/detection-figures";
+import { DETECTION, caughtText, falsePositiveText, floorsText, perThousandText, scopeText } from "@/lib/about/detection-figures";
+import { ruleLabel } from "@/lib/rule-catalog";
 
 export interface DecisionEntry {
   title: string;
@@ -141,17 +142,17 @@ export const DECISIONS: DecisionCategory[] = [
       {
         title: "Detection contract thresholds",
         problem:
-          "The detection layer needs a pass/fail bar that `scripts/evaluate_detection.py` can check on every regeneration, so that a change which quietly halves recall fails instead of passing unnoticed.",
+          "The detection layer needs a pass/fail bar that `scripts/evaluate_detection.py` can check on every regeneration, so that a change which quietly breaks one rule fails instead of passing unnoticed, and a way to see how the rules hold on data they were never fitted on.",
         decision:
-          `A regression floor: recall at least 0.35 and false-positive rate at most 0.10, both required. It applies only to the three department rules that have injected anomalies to be scored against (coverage, reconciliation, margin); the API returns it with \`covers\`, \`rule_ids\` and a description saying it is not a measure of overall accuracy. The six value rules have no injected counterpart, so they get flag counts, not recall. On ${scopeText()}, the report this portal shows, scored with the bands fitted for that chain in its own rules file, the scored rules catch ${caughtText(DETECTION.training)} and flag ${falsePositiveText(DETECTION.training)}, and [the detection-quality page](/about/detection-quality) shows the verdict only next to that scope.`,
+          `Per-rule floors: ${floorsText()}. They are checked on the training seed, on a holdout seed over the same dates, and on the year after the last fit, generated with the training seed. A floor broken on either seed fails the ETL's build; the later year is shown as pass or fail and never fails it, because that year is where drift is expected to show. The floors live in the ETL's report only, and the API reads its verdict from the report's checks. On ${scopeText()}, the report this portal shows, the scored rules catch ${caughtText(DETECTION.training)} and flag ${falsePositiveText(DETECTION.training)}, and [the detection-quality page](/about/detection-quality) shows every check.`,
         rejected:
-          "Tighter numbers, which would mean nothing while the thresholds are fitted to the same data. A single-number bar, which is gameable: flag everything for perfect recall or nothing for a perfect false-positive rate. Applying the floor to all nine rules, which would mix rules that can be scored with rules that cannot and read as overall accuracy.",
+          "Keeping one global floor (recall at least 0.35, false-positive rate at most 0.10) over the three scored rules: it sat far below what the rules reach, so one rule could break while the others carried the average. Applying recall to the value rules, which have nothing injected to find. Refitting the bands on a later year to score an earlier one, which would move every live threshold and flag.",
         cost:
-          `The floor is far below what the scored rules achieve, and because the bands were derived from this sim's clean store-days, clearing it says the detector still works on this sim, not that it would work on real data.${DETECTION.holdout ? ` On a holdout seed (${DETECTION.holdout.seed}) of the same chain and window the same thresholds catch ${caughtText(DETECTION.holdout)} and flag ${falsePositiveText(DETECTION.holdout)},` : ""} but the floor is computed from the training seed only, and the holdout draws its anomalies from the same configuration.`,
+          `The floors sit close to what the rules reach, so a real regression fails the build, but a change in the sim's anomaly sizes could too, and the floors would then be revisited with the fit.${DETECTION.timeHoldout ? ` On the year after the last fit the same rules catch ${caughtText(DETECTION.timeHoldout)} and flag ${falsePositiveText(DETECTION.timeHoldout)}` : ""}${DETECTION.drift.length > 0 ? `, but ${DETECTION.drift.map((d) => `the ${ruleLabel(d.rule).toLowerCase()} flags ${perThousandText(d.perThousand)} clean store-days per 1,000, above its ceiling of ${d.ceiling}`).join(", ")}: the sim raises labor cost each January, and the band fitted on the year before does not include the step. The rule is left unrefit on purpose until real data from the new year exists.` : "."}`,
         revisitWhen:
-          "When the evaluation uses a sim configuration with a different anomaly mix, rate or size range, or real data: then the floor can rise to reflect measured performance. A second seed alone does not change that, because every seed shares the configuration.",
+          "When real data from the new year exists (refit the labor band), or when the evaluation uses a sim configuration with a different anomaly mix, rate or size range.",
         honestNote:
-          "0.35 and 0.10 are round numbers chosen as a first bar, not values from a cost model weighing a missed breach against a false alarm. The verdict covers only the rules that have injected anomalies to find; the value rules have nothing injected to find, so they are not scored.",
+          "The later year is generated by the sim ahead of the calendar, so it tests the rules against the sim's own drift, not against unknown real behaviour. The thresholds are still fitted on the same sim they are scored on, which the report states in its scope.",
       },
       {
         title: "Paired-year canonical",
@@ -312,7 +313,7 @@ export const DECISIONS: DecisionCategory[] = [
         rationale:
           "200 rows is large enough that a filtered query often fits one page (a single store-year is 365 rows, two pages; the typical store-day has 10 departments). When pagination IS needed, 200 rows is small enough to keep response payloads under 100KB. The cap is enforced via Pydantic validation; queries with limit > 200 return 422.",
         cost:
-          "Capture scripts and bulk readers must paginate. The anomaly fixture (1,289 rows) is captured across 7 pages of 200. The portal's pages read the summary endpoints instead; `/summary/exceptions` takes up to 1,000 flags per request, and the exceptions page asks it for 50 at a time.",
+          "Capture scripts and bulk readers must paginate. The anomaly fixture (1,199 rows) is captured across 6 pages of 200. The portal's pages read the summary endpoints instead; `/summary/exceptions` takes up to 1,000 flags per request, and the exceptions page asks it for 50 at a time.",
         revisitWhen:
           "If a future endpoint needs to return more than 200 rows in a single response and pagination is a meaningful UX cost.",
       },

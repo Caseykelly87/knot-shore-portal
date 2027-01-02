@@ -95,7 +95,8 @@ export interface PaginatedDepartmentMetrics {
 /**
  * The ETL's detection_quality.json as the API serves it at
  * /insights/detection-quality, plus the contract verdict the API
- * computes. global, by_anomaly_type and the false-positive fields cover
+ * reads from the report's floor checks. global, by_anomaly_type and the
+ * false-positive fields cover
  * the scored rules only (scope.global_and_false_positive_rate_cover);
  * total_flags and flag_rate cover all rules.
  */
@@ -151,7 +152,7 @@ export interface DetectionQualityWindow {
 /**
  * The same evaluation run on a second sim seed, with the thresholds left
  * as fitted on the training seed. Absent or null when the report was built
- * without a holdout tree. It has no bearing on the regression-floor verdict.
+ * without a holdout tree. Its floor checks count toward the verdict.
  */
 export interface DetectionQualityHoldout {
   seed: number;
@@ -170,14 +171,51 @@ export interface DetectionQualityHoldout {
   unlabelled_outlier_store_days: number;
 }
 
+/**
+ * The training seed's dates after the last date any threshold was fitted
+ * on (fitted_through), thresholds not refitted. Its floor checks are shown
+ * but never change the verdict.
+ */
+export interface DetectionQualityTimeHoldout extends DetectionQualityHoldout {
+  fitted_through: string;
+}
+
+/** The floor a scored rule must meet. */
+export interface DetectionQualityScoredFloor {
+  min_recall: number;
+  max_false_positive_rate: number;
+}
+
+export interface DetectionQualityFloors {
+  scored_rules: Record<string, DetectionQualityScoredFloor>;
+  unscored_rules: { max_clean_flags_per_1000: number };
+  /** Data sets on which a broken floor fails the ETL's build. */
+  blocking_data_sets: string[];
+}
+
+/** One check: a value against a lower (at_least) or upper (at_most) limit. */
+export interface DetectionQualityFloorCheck {
+  value: number | null;
+  at_least?: number | null;
+  at_most?: number | null;
+  passes: boolean;
+}
+
+export interface DetectionQualityFloorCheckSet {
+  blocks_build: boolean;
+  passes: boolean;
+  /** Per rule, its checks by name (recall, false_positive_rate, clean_flags_per_1000). */
+  rules: Record<string, Record<string, DetectionQualityFloorCheck>>;
+}
+
 export interface DetectionQualityContract {
-  covers: "scored_rules";
-  rule_ids: string[];
+  covers: "all_rules";
+  blocking_data_sets: string[];
   description: string;
-  global_recall_threshold: number;
-  fpr_threshold: number;
   passes: boolean;
   reasons: string[];
+  /** Failed checks on a data set that does not block (the time-based holdout). */
+  shown_only_failures: string[];
 }
 
 export interface DetectionQuality {
@@ -194,5 +232,8 @@ export interface DetectionQuality {
   unlabelled_outlier_store_days: number;
   scope: DetectionQualityScope;
   holdout?: DetectionQualityHoldout | null;
+  time_holdout?: DetectionQualityTimeHoldout | null;
+  floors: DetectionQualityFloors;
+  floor_checks: Record<string, DetectionQualityFloorCheckSet>;
   contract: DetectionQualityContract;
 }

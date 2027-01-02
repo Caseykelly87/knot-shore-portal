@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { fetchDetectionQualityPage } from "@/lib/detection-quality-data";
 import { countWord, formatCount, formatIsoDate, formatPercent } from "@/lib/formatters";
+import { perThousandText } from "@/lib/about/detection-figures";
 import type { PageFreshness } from "@/lib/data-source-state";
 import { ruleLabel } from "@/lib/rule-catalog";
 import { DataFreshness } from "@/components/DataFreshness";
 import { API_BUNDLED_CHAIN } from "@/lib/about/platform-facts";
 import type {
   DetectionQuality,
+  DetectionQualityFloorCheck,
   DetectionQualityScoredRule,
   DetectionQualityUnscoredRule,
 } from "@/lib/types";
@@ -23,7 +25,7 @@ export const maxDuration = 30;
 export const metadata = {
   title: "Detection quality | Knot Shore Portal",
   description:
-    "What the detection layer is measured on, what it is not, and the regression floor for the rules that can be scored against the sim engine's injected anomalies.",
+    "What the detection layer is measured on, what it is not, each rule's floor, and how the rules hold on a holdout seed and on the year after their last fit.",
 };
 
 // Cached like the data pages: the report is read under the shared data
@@ -126,6 +128,10 @@ export default async function DetectionQualityPage() {
 
       <HoldoutSection data={data} />
 
+      <TimeHoldoutSection data={data} />
+
+      <FloorsSection data={data} />
+
       <section className="space-y-4" id="boundary">
         <h2 className="text-2xl font-semibold tracking-tight">How the numbers are produced</h2>
         <p>
@@ -158,8 +164,10 @@ export default async function DetectionQualityPage() {
           </p>
         )}
         <p>
-          The regression floor and the training figures come from the training seed only. The
-          holdout figures are shown beside them and do not feed the verdict.
+          The floors are checked on the training seed and the holdout seed, and a floor broken
+          on either fails the ETL&apos;s build. They are also checked on the year after the last
+          fit, where a broken floor is shown and does not fail the build, because that year is
+          where drift is expected to show.
         </p>
         <p>
           The page renders <code className="bg-muted px-1 rounded">detection_quality.json</code>,
@@ -167,7 +175,7 @@ export default async function DetectionQualityPage() {
           <code className="bg-muted px-1 rounded">scripts/build_canonical_fixtures.py</code> and
           served by the API at{" "}
           <code className="bg-muted px-1 rounded">/insights/detection-quality</code> together
-          with the regression-floor verdict the API computes from it.
+          with the verdict the API reads from the report&apos;s floor checks.
         </p>
       </section>
     </article>
@@ -183,6 +191,7 @@ function VerdictBanner({ data }: { data: DetectionQuality }) {
   const labelClasses = passes
     ? "text-emerald-800 dark:text-emerald-400"
     : "text-amber-800 dark:text-amber-400";
+  const blocking = contract.blocking_data_sets.map(dataSetLabel).join(" and ");
   return (
     <section
       id="contract"
@@ -192,19 +201,21 @@ function VerdictBanner({ data }: { data: DetectionQuality }) {
     >
       <div className="space-y-1">
         <p className={`text-xs uppercase tracking-wider font-semibold ${labelClasses}`}>
-          Regression floor
+          Per-rule floors
         </p>
-        <p className="text-3xl font-display font-semibold">{passes ? "Holds" : "Broken"}</p>
+        <p className="text-3xl font-display font-semibold">{passes ? "Hold" : "Broken"}</p>
       </div>
       <div className="space-y-2 text-sm" data-testid="verdict-scope">
         <p>
-          <span className="font-medium">Covers:</span>{" "}
-          {contract.rule_ids.map(ruleLabel).join(", ")} only.
+          <span className="font-medium">Covers:</span> every rule, on the {blocking}.
         </p>
         <p>
-          <span className="font-medium">Requires:</span> recall at least{" "}
-          {contract.global_recall_threshold} and false-positive rate at most{" "}
-          {contract.fpr_threshold} over those rules (reasoning in the{" "}
+          <span className="font-medium">Requires:</span> each rule meets its own floor,
+          listed{" "}
+          <a href="#floors" className="underline hover:text-foreground">
+            below
+          </a>{" "}
+          (reasoning in the{" "}
           <Link
             href="/about/decisions#detection-contract-thresholds"
             className="underline hover:text-foreground"
@@ -223,9 +234,29 @@ function VerdictBanner({ data }: { data: DetectionQuality }) {
             ))}
           </ul>
         )}
+        {contract.shown_only_failures.length > 0 && (
+          <p data-testid="verdict-shown-only">
+            On the year after the last fit,{" "}
+            {countWord(contract.shown_only_failures.length)}{" "}
+            {contract.shown_only_failures.length === 1 ? "check breaks" : "checks break"}; that
+            year is shown and does not fail the build (see{" "}
+            <a href="#time-holdout" className="underline hover:text-foreground">
+              the finding below
+            </a>
+            ).
+          </p>
+        )}
       </div>
     </section>
   );
+}
+
+/** "the training seed", "the holdout seed", "the year after the last fit". */
+function dataSetLabel(name: string): string {
+  if (name === "training") return "training seed";
+  if (name === "holdout") return "holdout seed";
+  if (name === "time_holdout") return "year after the last fit";
+  return name.replace(/_/g, " ");
 }
 
 const TH = "py-2 px-4 font-medium text-right";
@@ -507,8 +538,8 @@ function HoldoutSection({ data }: { data: DetectionQuality }) {
           <span className="font-medium">What it does not show.</span> It says nothing about
           other kinds of anomaly, other injection rates or other size ranges, because the
           simulator draws those from the same configuration for every seed. It is still the sim,
-          not real retail data. The regression floor above is computed from the training seed
-          only.
+          not real retail data. The floors are checked on both seeds, and a floor broken on
+          either fails the build.
         </p>
       </div>
     </section>
@@ -562,5 +593,171 @@ function EvaluationWindow({
         ? ` Sales and flags on the other pages run through ${formatIsoDate(freshness.dataThrough!)}, so they include dates this evaluation does not cover.`
         : ""}
     </p>
+  );
+}
+
+const CHECK_LABELS: Record<string, string> = {
+  recall: "Recall",
+  false_positive_rate: "False-positive rate",
+  clean_flags_per_1000: "Clean-day flags per 1,000",
+};
+
+function checkValue(name: string, value: number | null): string {
+  if (value === null) return "n/a";
+  if (name === "clean_flags_per_1000") return perThousandText(value);
+  return formatPercent(value);
+}
+
+function checkLimit(name: string, check: DetectionQualityFloorCheck): string {
+  const limit = check.at_least ?? check.at_most;
+  if (limit === null || limit === undefined) return "";
+  const shown = name === "clean_flags_per_1000" ? `${limit}` : formatPercent(limit);
+  return check.at_least !== null && check.at_least !== undefined
+    ? `at least ${shown}`
+    : `at most ${shown}`;
+}
+
+function CheckCell({ name, check }: { name: string; check: DetectionQualityFloorCheck | undefined }) {
+  if (!check) return <td className="py-2 px-4 text-right tabular-nums">n/a</td>;
+  return (
+    <td
+      className="py-2 px-4 text-right tabular-nums"
+      data-passes={check.passes ? "true" : "false"}
+    >
+      {checkValue(name, check.value)}{" "}
+      <span className={check.passes ? "text-muted-foreground" : "font-semibold text-amber-800 dark:text-amber-400"}>
+        {check.passes ? "holds" : "breaks"}
+      </span>
+    </td>
+  );
+}
+
+/** Each rule's floor and its checks on every data set the report holds. */
+function FloorsSection({ data }: { data: DetectionQuality }) {
+  const sets = Object.keys(data.floor_checks);
+  const first = data.floor_checks[sets[0]];
+  const rows = Object.entries(first?.rules ?? {}).flatMap(([rule, checks]) =>
+    Object.entries(checks).map(([name, check]) => ({ rule, name, limit: checkLimit(name, check) })),
+  );
+  return (
+    <section className="space-y-4" id="floors">
+      <h2 className="text-2xl font-semibold tracking-tight">Each rule&apos;s floor</h2>
+      <p>
+        Each scored rule has a recall floor and a false-positive ceiling, and each value rule a
+        ceiling on the clean store-days it flags per 1,000. The value rules&apos; bands aim at
+        about 2 per 1,000, so the ceiling catches a broken or drifted rule, not ordinary noise.
+        A scored rule with nothing of its type injected in a data set has no recall to check.
+        A floor broken on the {data.floors.blocking_data_sets.map(dataSetLabel).join(" or ")}{" "}
+        fails the ETL&apos;s build; the year after the last fit is checked and shown only.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" data-testid="floors-table">
+          <thead>
+            <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
+              <th className="py-2 pr-4 font-medium">Rule</th>
+              <th className="py-2 px-4 font-medium">Check</th>
+              <th className="py-2 px-4 font-medium">Floor</th>
+              {sets.map((set) => (
+                <th key={set} className={TH}>
+                  {dataSetLabel(set).replace(/^./, (c) => c.toUpperCase())}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ rule, name, limit }) => (
+              <tr key={`${rule}-${name}`} className="border-b border-border/50">
+                <td className="py-2 pr-4" title={rule}>{ruleLabel(rule)}</td>
+                <td className="py-2 px-4">{CHECK_LABELS[name] ?? name}</td>
+                <td className="py-2 px-4">{limit}</td>
+                {sets.map((set) => (
+                  <CheckCell key={set} name={name} check={data.floor_checks[set]?.rules[rule]?.[name]} />
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The same rules on the training seed's dates after the last fitted date,
+ * and any rule that drifted past its ceiling there, stated as a finding.
+ */
+function TimeHoldoutSection({ data }: { data: DetectionQuality }) {
+  const later = data.time_holdout;
+  if (!later) {
+    return (
+      <section className="space-y-4" id="time-holdout">
+        <h2 className="text-2xl font-semibold tracking-tight">The year after the last fit</h2>
+        <p data-testid="time-holdout-absent">
+          No time-based holdout was reported for this build.
+        </p>
+      </section>
+    );
+  }
+  const drift = Object.entries(data.floor_checks.time_holdout?.rules ?? {}).flatMap(
+    ([rule, checks]) => {
+      const check = checks.clean_flags_per_1000;
+      return check && !check.passes && check.value !== null ? [{ rule, check }] : [];
+    },
+  );
+  const labor = drift.find((d) => d.rule === "labor_pct_band");
+  const others = drift.filter((d) => d.rule !== "labor_pct_band");
+  return (
+    <section className="space-y-4" id="time-holdout" data-testid="time-holdout">
+      <h2 className="text-2xl font-semibold tracking-tight">The same rules on the year after the last fit</h2>
+      <p data-testid="time-holdout-basis">
+        The bands were last fitted on data through {formatIsoDate(later.fitted_through)}. The sim
+        generated {formatIsoDate(later.window.start)} to {formatIsoDate(later.window.end)} with
+        the training seed{seedLabel(later.seed)}, and the same rules, not refitted, caught{" "}
+        {pairs(later.global.matched_pairs, later.global.injected_pairs)} injected store-days and
+        flagged {pairs(later.false_positives, later.negative_universe)} clean store-days with the
+        scored rules. These dates were generated ahead of the calendar, so they test the rules
+        against the sim&apos;s own drift over time, not against real behaviour.
+      </p>
+      {labor && (
+        <div
+          className="rounded-lg border border-amber-500/60 bg-amber-500/10 p-5 space-y-2 text-sm"
+          data-testid="labor-finding"
+        >
+          <p className="text-xs uppercase tracking-wider font-semibold text-amber-800 dark:text-amber-400">
+            Finding
+          </p>
+          <p>
+            <span className="font-medium">What it showed.</span> In that year the labor cost
+            band flagged {perThousandText(labor.check.value!)} clean store-days per 1,000, above
+            its ceiling of {labor.check.at_most} and several times what the band aims at.
+            {data.contract.shown_only_failures.length === 1 ? " Every other rule held its floor." : ""}
+          </p>
+          <p>
+            <span className="font-medium">Why.</span> The sim raises labor cost 1.5% every
+            January, so each store&apos;s labor share steps up at the start of the year. The band
+            was fitted on data through {formatIsoDate(later.fitted_through)} and does not include
+            the next January&apos;s step, so ordinary days in the new year sit above it.
+          </p>
+          <p>
+            <span className="font-medium">What is done about it.</span> The rule is left unrefit
+            on purpose. Refitting it on the sim&apos;s future would use up this holdout, so the
+            live band is refit once real data from the new year exists. Until then, labor flags
+            on the live site are expected to rise from January.
+          </p>
+        </div>
+      )}
+      {others.length > 0 && (
+        <p data-testid="time-holdout-other-drift">
+          Also above their ceiling in that year:{" "}
+          {others
+            .map((d) => `${ruleLabel(d.rule)} (${perThousandText(d.check.value!)} per 1,000)`)
+            .join(", ")}
+          .
+        </p>
+      )}
+      {drift.length === 0 && (
+        <p data-testid="time-holdout-no-drift">Every rule held its floor in that year.</p>
+      )}
+    </section>
   );
 }
