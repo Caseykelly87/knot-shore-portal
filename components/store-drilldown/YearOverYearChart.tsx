@@ -11,7 +11,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BLANK_MARK } from "@/lib/formatters";
+import { ChartDataTable, chartLabel } from "@/components/charts/ChartDataTable";
+import { BLANK_MARK, formatCurrency } from "@/lib/formatters";
 
 interface YearOverYearChartProps {
   data: Array<{
@@ -49,7 +50,7 @@ export function YearOverYearChart({ data, currentYear, priorYear }: YearOverYear
         <CardTitle className="text-base">Year-Over-Year Trend</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-72 w-full">
+        <div className="h-72 w-full" role="img" aria-label={chartLabel("Year over year trend")}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 5, right: 12, left: 12, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
@@ -79,7 +80,9 @@ export function YearOverYearChart({ data, currentYear, priorYear }: YearOverYear
                 type="monotone"
                 dataKey="priorYearSales"
                 name={String(priorYear)}
-                stroke="var(--brand-sea-glass)"
+                // Grey and dashed: 6.4:1 on the card, and told apart from
+                // the current year by its dashes as well as its colour.
+                stroke="hsl(var(--muted-foreground))"
                 strokeWidth={2}
                 strokeDasharray="4 4"
                 dot={false}
@@ -98,6 +101,14 @@ export function YearOverYearChart({ data, currentYear, priorYear }: YearOverYear
             </LineChart>
           </ResponsiveContainer>
         </div>
+        <ChartDataTable
+          caption={`Daily sales at this store, ${currentYear} beside ${priorYear}`}
+          columns={[{ header: "Day" }, { header: String(currentYear), numeric: true }, { header: String(priorYear), numeric: true }]}
+          rows={data.map((d) => ({
+            key: d.monthDay,
+            cells: [d.monthDay, formatCurrency(d.currentYearSales), d.priorYearSales === null ? BLANK_MARK : formatCurrency(d.priorYearSales)],
+          }))}
+        />
       </CardContent>
     </Card>
   );

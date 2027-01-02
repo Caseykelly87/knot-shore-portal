@@ -12,20 +12,26 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartDataTable, chartLabel } from "@/components/charts/ChartDataTable";
+import { formatCurrency } from "@/lib/formatters";
+import Link from "next/link";
 
 interface TopStoresChartProps {
   data: Array<{ storeId: string; storeName: string; totalSales: number }>;
 }
 
-const BAR_PALETTE = [
+// Every bar reaches 3:1 against the white card (WCAG 1.4.11); the lightest,
+// #6A988B, is 3.2:1. The three lightest shades used before (sea glass,
+// #9CC1B8, #B9D3CC) were 2.6:1, 2.0:1 and 1.6:1.
+export const BAR_PALETTE = [
   "var(--brand-deep-navy)",
   "#2C4356",
+  "#3F5B73",
   "var(--brand-kelp-green)",
+  "#4F7F72",
   "#52866A",
+  "#5E8F82",
   "#6A988B",
-  "var(--brand-sea-glass)",
-  "#9CC1B8",
-  "#B9D3CC",
 ];
 
 function formatTickValue(value: number): string {
@@ -57,7 +63,7 @@ export function TopStoresChart({ data }: TopStoresChartProps) {
         <CardTitle className="text-base">Top Stores by Revenue</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-64 w-full">
+        <div className="h-64 w-full" role="img" aria-label={chartLabel("Top stores by revenue")}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
@@ -104,6 +110,19 @@ export function TopStoresChart({ data }: TopStoresChartProps) {
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <ChartDataTable
+          caption="Top stores by revenue, each linked to its store page"
+          columns={[{ header: "Store" }, { header: "Sales", numeric: true }]}
+          rows={data.map((d) => ({
+            key: d.storeId,
+            cells: [
+              <Link key="store" href={`/stores/${d.storeId}`} className="underline underline-offset-2 hover:text-brand-kelp-green">
+                {d.storeName}
+              </Link>,
+              formatCurrency(d.totalSales),
+            ],
+          }))}
+        />
       </CardContent>
     </Card>
   );

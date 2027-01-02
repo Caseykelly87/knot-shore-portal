@@ -12,6 +12,9 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartDataTable, chartLabel } from "@/components/charts/ChartDataTable";
+import { formatCurrency } from "@/lib/formatters";
+import Link from "next/link";
 import { profileStyle } from "@/lib/profiles";
 
 interface DepartmentByStoreChartProps {
@@ -56,7 +59,7 @@ export function DepartmentByStoreChart({ data }: DepartmentByStoreChartProps) {
         <CardTitle className="text-base">Sales by Store</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-72 w-full">
+        <div className="h-72 w-full" role="img" aria-label={chartLabel("Sales by store")}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
@@ -120,6 +123,20 @@ export function DepartmentByStoreChart({ data }: DepartmentByStoreChartProps) {
             </div>
           ))}
         </div>
+        <ChartDataTable
+          caption="Sales by store for this department, each store linked to its store page"
+          columns={[{ header: "Store" }, { header: "Trade area" }, { header: "Sales", numeric: true }]}
+          rows={data.map((d) => ({
+            key: String(d.storeId),
+            cells: [
+              <Link key="store" href={`/stores/${d.storeId}`} className="underline underline-offset-2 hover:text-brand-kelp-green">
+                {d.storeName}
+              </Link>,
+              d.tradeAreaProfile,
+              formatCurrency(d.totalSales),
+            ],
+          }))}
+        />
       </CardContent>
     </Card>
   );

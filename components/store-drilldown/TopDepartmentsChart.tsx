@@ -10,6 +10,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartDataTable, chartLabel } from "@/components/charts/ChartDataTable";
+import { formatCurrency } from "@/lib/formatters";
 
 interface TopDepartmentsChartProps {
   data: Array<{
@@ -40,7 +42,7 @@ export function TopDepartmentsChart({ data }: TopDepartmentsChartProps) {
         <CardTitle className="text-base">Top Departments by Revenue</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-64 w-full">
+        <div className="h-64 w-full" role="img" aria-label={chartLabel("Top departments by revenue")}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} layout="vertical" margin={{ top: 5, right: 12, left: 12, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" horizontal={false} />
@@ -71,6 +73,11 @@ export function TopDepartmentsChart({ data }: TopDepartmentsChartProps) {
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <ChartDataTable
+          caption="Top departments by revenue at this store"
+          columns={[{ header: "Department" }, { header: "Sales", numeric: true }]}
+          rows={data.map((d) => ({ key: String(d.departmentId), cells: [d.departmentName, formatCurrency(d.totalSales)] }))}
+        />
       </CardContent>
     </Card>
   );

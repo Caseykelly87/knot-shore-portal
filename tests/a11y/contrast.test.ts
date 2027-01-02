@@ -4,6 +4,9 @@ import path from "node:path";
 import { describe, it, expect } from "vitest";
 import tw from "tailwindcss/colors";
 import config from "@/tailwind.config";
+import { contrast, hex, hslVar, over, type RGB } from "./colors";
+
+const ROOT = path.resolve(__dirname, "../..");
 
 /**
  * jsdom cannot measure colour contrast, so this checks the colours
@@ -12,42 +15,6 @@ import config from "@/tailwind.config";
  * borders reach 3:1 (1.4.11). Colours come from app/globals.css and
  * tailwind.config.ts, so changing a token re-runs the check.
  */
-
-type RGB = [number, number, number];
-const ROOT = path.resolve(__dirname, "../..");
-const css = readFileSync(path.join(ROOT, "app/globals.css"), "utf8");
-
-function hslVar(name: string): RGB {
-  const m = css.match(new RegExp(`--${name}:\\s*([\\d.]+)\\s+([\\d.]+)%\\s+([\\d.]+)%`));
-  if (!m) throw new Error(`no --${name} in globals.css`);
-  const [h, s, l] = [Number(m[1]) / 360, Number(m[2]) / 100, Number(m[3]) / 100];
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-  const p = 2 * l - q;
-  const ch = (t: number) => {
-    const u = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
-    if (u < 1 / 6) return p + (q - p) * 6 * u;
-    if (u < 1 / 2) return q;
-    if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
-    return p;
-  };
-  return [ch(h + 1 / 3), ch(h), ch(h - 1 / 3)];
-}
-function hex(value: string): RGB {
-  const v = value.replace("#", "");
-  return [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16) / 255) as RGB;
-}
-/** fg at opacity alpha over bg, as a translucent Tailwind colour draws. */
-function over(fg: RGB, bg: RGB, alpha: number): RGB {
-  return fg.map((c, i) => c * alpha + bg[i] * (1 - alpha)) as RGB;
-}
-function luminance(c: RGB): number {
-  const lin = (x: number) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
-}
-export function contrast(a: RGB, b: RGB): number {
-  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
-  return (x + 0.05) / (y + 0.05);
-}
 
 const colors = config.theme!.extend!.colors as Record<string, Record<string, string>>;
 const brand = (k: string) => hex(colors.brand[k]);
