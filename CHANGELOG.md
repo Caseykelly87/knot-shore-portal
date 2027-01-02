@@ -5,6 +5,15 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- An accessibility check in the test suite, so CI runs it on every pull
+  request (`tests/a11y/`). axe-core (pinned, already in the lockfile
+  through the lint rules) runs over every public page and the triage
+  pages and fails on any violation; a contrast test computes every text,
+  focus ring and form field colour pair from the theme and refuses the
+  text colours that measured under 4.5:1.
+
 ### Fixed
 
 - Triage pages no longer show user ids. In History, notes, the
