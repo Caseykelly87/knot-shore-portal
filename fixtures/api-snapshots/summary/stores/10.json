@@ -144,17 +144,6 @@
       "store_id": 10
     },
     {
-      "actual_value": 94504.72999999998,
-      "date": "2024-04-29",
-      "distance_from_band": 3730.6599999999744,
-      "expected_high": 90774.07,
-      "expected_low": 90774.07,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 10
-    },
-    {
       "actual_value": 0.95,
       "date": "2024-05-05",
       "distance_from_band": 0.359,
@@ -205,17 +194,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 10
-    },
-    {
-      "actual_value": 115601.92000000001,
-      "date": "2024-06-20",
-      "distance_from_band": 13874.660000000018,
-      "expected_high": 101727.26,
-      "expected_low": 101727.26,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 10
@@ -348,17 +326,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 10
-    },
-    {
-      "actual_value": 160297.95,
-      "date": "2025-05-24",
-      "distance_from_band": 32559.410000000018,
-      "expected_high": 127738.54,
-      "expected_low": 127738.54,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 10
@@ -622,7 +589,7 @@
       "revenue_share": 0.080643
     }
   ],
-  "exception_count": 51,
+  "exception_count": 48,
   "prior_year": 2024,
   "store": {
     "address": "Manchester Rd",

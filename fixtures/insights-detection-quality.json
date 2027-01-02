@@ -29,8 +29,8 @@
   "false_positive_rate": 0.0,
   "false_positives": 0,
   "negative_universe": 15253,
-  "flag_rate": 0.08015670667247062,
-  "total_flags": 1289,
+  "flag_rate": 0.07456003979852,
+  "total_flags": 1199,
   "total_metric_rows": 16081,
   "scored_rules": {
     "department_coverage": {
@@ -50,11 +50,11 @@
         "integrity_breach"
       ],
       "target_store_days": 336,
-      "flagged_store_days": 426,
+      "flagged_store_days": 336,
       "true_positives": 336,
       "recall": 1.0,
       "false_positives": 0,
-      "other_injected_store_days": 90
+      "other_injected_store_days": 0
     },
     "gross_margin_band": {
       "target_anomaly_types": [
@@ -129,7 +129,7 @@
     },
     "training_seed": 42,
     "thresholds_derived_from_this_data": true,
-    "limits": "The thresholds were fitted on the training seed's labelled sim data, with the injected store-days excluded, and are reported on that data and on a holdout seed they were not fitted on. The holdout has different anomaly counts, dates, stores and departments and its own clean-day distribution, so it tests against fitting to specific injected instances. It does not test other anomaly types, rates or magnitude ranges: the sim uses the same 5% rate, type weights and size ranges for every seed. Both sets of figures are a regression check on this sim, not an estimate of accuracy on real data."
+    "limits": "The thresholds were fitted on the training seed's labelled sim data, with the injected store-days excluded, and are reported on that data and on a holdout seed they were not fitted on. The holdout has different anomaly counts, dates, stores and departments and its own clean-day distribution, so it tests against fitting to specific injected instances. It does not test other anomaly types, rates or magnitude ranges: the sim uses the same 5% rate, type weights and size ranges for every seed. Both sets of figures are a regression check on this sim, not an estimate of accuracy on real data. The same thresholds, not refitted, are also reported on the training seed's dates after 2026-11-30, the last date any of them was fitted on. That year tests how the rules hold as the sim drifts over time, such as its yearly labor cost increase; it is the sim's own drift, not unknown real behaviour, and its floor checks are shown without failing the build."
   },
   "holdout": {
     "seed": 43,
@@ -168,8 +168,8 @@
     "false_positive_rate": 0.0,
     "false_positives": 0,
     "negative_universe": 15261,
-    "flag_rate": 0.07723400286051862,
-    "total_flags": 1242,
+    "flag_rate": 0.0722591878614514,
+    "total_flags": 1162,
     "total_metric_rows": 16081,
     "scored_rules": {
       "department_coverage": {
@@ -189,11 +189,11 @@
           "integrity_breach"
         ],
         "target_store_days": 326,
-        "flagged_store_days": 406,
+        "flagged_store_days": 326,
         "true_positives": 326,
         "recall": 1.0,
         "false_positives": 0,
-        "other_injected_store_days": 80
+        "other_injected_store_days": 0
       },
       "gross_margin_band": {
         "target_anomaly_types": [
@@ -241,17 +241,441 @@
     },
     "unlabelled_outlier_store_days": 120
   },
+  "time_holdout": {
+    "seed": 42,
+    "window": {
+      "start": "2026-12-01",
+      "end": "2027-11-30"
+    },
+    "thresholds_refit": false,
+    "global": {
+      "injected_pairs": 494,
+      "matched_pairs": 493,
+      "recall": 0.9979757085020243
+    },
+    "by_anomaly_type": {
+      "duplicate_row": {
+        "injected": 53,
+        "matched": 53,
+        "recall": 1.0
+      },
+      "integrity_breach": {
+        "injected": 196,
+        "matched": 196,
+        "recall": 1.0
+      },
+      "margin_outlier": {
+        "injected": 104,
+        "matched": 103,
+        "recall": 0.9903846153846154
+      },
+      "missing_department": {
+        "injected": 141,
+        "matched": 141,
+        "recall": 1.0
+      }
+    },
+    "false_positive_rate": 0.0,
+    "false_positives": 0,
+    "negative_universe": 9329,
+    "flag_rate": 0.08724422274254301,
+    "total_flags": 857,
+    "total_metric_rows": 9823,
+    "scored_rules": {
+      "department_coverage": {
+        "target_anomaly_types": [
+          "missing_department",
+          "duplicate_row"
+        ],
+        "target_store_days": 194,
+        "flagged_store_days": 194,
+        "true_positives": 194,
+        "recall": 1.0,
+        "false_positives": 0,
+        "other_injected_store_days": 0
+      },
+      "department_reconciliation": {
+        "target_anomaly_types": [
+          "integrity_breach"
+        ],
+        "target_store_days": 196,
+        "flagged_store_days": 196,
+        "true_positives": 196,
+        "recall": 1.0,
+        "false_positives": 0,
+        "other_injected_store_days": 0
+      },
+      "gross_margin_band": {
+        "target_anomaly_types": [
+          "margin_outlier"
+        ],
+        "target_store_days": 104,
+        "flagged_store_days": 103,
+        "true_positives": 103,
+        "recall": 0.9903846153846154,
+        "false_positives": 0,
+        "other_injected_store_days": 0
+      }
+    },
+    "unscored_rules": {
+      "revenue_band": {
+        "flagged_store_days": 23,
+        "on_clean_store_days": 19,
+        "on_injected_store_days": 4
+      },
+      "labor_pct_band": {
+        "flagged_store_days": 239,
+        "on_clean_store_days": 116,
+        "on_injected_store_days": 123
+      },
+      "avg_ticket_band": {
+        "flagged_store_days": 26,
+        "on_clean_store_days": 25,
+        "on_injected_store_days": 1
+      },
+      "transactions_band": {
+        "flagged_store_days": 8,
+        "on_clean_store_days": 3,
+        "on_injected_store_days": 5
+      },
+      "yoy_comp": {
+        "flagged_store_days": 40,
+        "on_clean_store_days": 24,
+        "on_injected_store_days": 16
+      },
+      "revenue_zscore_28d": {
+        "flagged_store_days": 28,
+        "on_clean_store_days": 21,
+        "on_injected_store_days": 7
+      }
+    },
+    "unlabelled_outlier_store_days": 202,
+    "fitted_through": "2026-11-30"
+  },
+  "floors": {
+    "scored_rules": {
+      "department_coverage": {
+        "min_recall": 0.99,
+        "max_false_positive_rate": 0.001
+      },
+      "department_reconciliation": {
+        "min_recall": 0.99,
+        "max_false_positive_rate": 0.001
+      },
+      "gross_margin_band": {
+        "min_recall": 0.95,
+        "max_false_positive_rate": 0.001
+      }
+    },
+    "unscored_rules": {
+      "max_clean_flags_per_1000": 6.0
+    },
+    "blocking_data_sets": [
+      "training",
+      "holdout"
+    ]
+  },
+  "floor_checks": {
+    "training": {
+      "blocks_build": true,
+      "passes": true,
+      "rules": {
+        "department_coverage": {
+          "recall": {
+            "value": 1.0,
+            "at_least": 0.99,
+            "at_most": null,
+            "passes": true
+          },
+          "false_positive_rate": {
+            "value": 0.0,
+            "at_least": null,
+            "at_most": 0.001,
+            "passes": true
+          }
+        },
+        "department_reconciliation": {
+          "recall": {
+            "value": 1.0,
+            "at_least": 0.99,
+            "at_most": null,
+            "passes": true
+          },
+          "false_positive_rate": {
+            "value": 0.0,
+            "at_least": null,
+            "at_most": 0.001,
+            "passes": true
+          }
+        },
+        "gross_margin_band": {
+          "recall": {
+            "value": 0.9760479041916168,
+            "at_least": 0.95,
+            "at_most": null,
+            "passes": true
+          },
+          "false_positive_rate": {
+            "value": 0.0,
+            "at_least": null,
+            "at_most": 0.001,
+            "passes": true
+          }
+        },
+        "revenue_band": {
+          "clean_flags_per_1000": {
+            "value": 2.032387071395791,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "labor_pct_band": {
+          "clean_flags_per_1000": {
+            "value": 1.7045827050416313,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "avg_ticket_band": {
+          "clean_flags_per_1000": {
+            "value": 1.901265324854127,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "transactions_band": {
+          "clean_flags_per_1000": {
+            "value": 2.0979479446666227,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "yoy_comp": {
+          "clean_flags_per_1000": {
+            "value": 1.5079000852291353,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "revenue_zscore_28d": {
+          "clean_flags_per_1000": {
+            "value": 1.770143578312463,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        }
+      }
+    },
+    "holdout": {
+      "blocks_build": true,
+      "passes": true,
+      "rules": {
+        "department_coverage": {
+          "recall": {
+            "value": 1.0,
+            "at_least": 0.99,
+            "at_most": null,
+            "passes": true
+          },
+          "false_positive_rate": {
+            "value": 0.0,
+            "at_least": null,
+            "at_most": 0.001,
+            "passes": true
+          }
+        },
+        "department_reconciliation": {
+          "recall": {
+            "value": 1.0,
+            "at_least": 0.99,
+            "at_most": null,
+            "passes": true
+          },
+          "false_positive_rate": {
+            "value": 0.0,
+            "at_least": null,
+            "at_most": 0.001,
+            "passes": true
+          }
+        },
+        "gross_margin_band": {
+          "recall": {
+            "value": 0.9875776397515528,
+            "at_least": 0.95,
+            "at_most": null,
+            "passes": true
+          },
+          "false_positive_rate": {
+            "value": 0.0,
+            "at_least": null,
+            "at_most": 0.001,
+            "passes": true
+          }
+        },
+        "revenue_band": {
+          "clean_flags_per_1000": {
+            "value": 0.9173710766004849,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "labor_pct_band": {
+          "clean_flags_per_1000": {
+            "value": 2.4900072079156015,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "avg_ticket_band": {
+          "clean_flags_per_1000": {
+            "value": 1.4415831203721905,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "transactions_band": {
+          "clean_flags_per_1000": {
+            "value": 0.7207915601860952,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "yoy_comp": {
+          "clean_flags_per_1000": {
+            "value": 1.0484240875434114,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "revenue_zscore_28d": {
+          "clean_flags_per_1000": {
+            "value": 2.0313216696153593,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        }
+      }
+    },
+    "time_holdout": {
+      "blocks_build": false,
+      "passes": false,
+      "rules": {
+        "department_coverage": {
+          "recall": {
+            "value": 1.0,
+            "at_least": 0.99,
+            "at_most": null,
+            "passes": true
+          },
+          "false_positive_rate": {
+            "value": 0.0,
+            "at_least": null,
+            "at_most": 0.001,
+            "passes": true
+          }
+        },
+        "department_reconciliation": {
+          "recall": {
+            "value": 1.0,
+            "at_least": 0.99,
+            "at_most": null,
+            "passes": true
+          },
+          "false_positive_rate": {
+            "value": 0.0,
+            "at_least": null,
+            "at_most": 0.001,
+            "passes": true
+          }
+        },
+        "gross_margin_band": {
+          "recall": {
+            "value": 0.9903846153846154,
+            "at_least": 0.95,
+            "at_most": null,
+            "passes": true
+          },
+          "false_positive_rate": {
+            "value": 0.0,
+            "at_least": null,
+            "at_most": 0.001,
+            "passes": true
+          }
+        },
+        "revenue_band": {
+          "clean_flags_per_1000": {
+            "value": 2.0366598778004072,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "labor_pct_band": {
+          "clean_flags_per_1000": {
+            "value": 12.434344517097225,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": false
+          }
+        },
+        "avg_ticket_band": {
+          "clean_flags_per_1000": {
+            "value": 2.6798156286847465,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "transactions_band": {
+          "clean_flags_per_1000": {
+            "value": 0.3215778754421696,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "yoy_comp": {
+          "clean_flags_per_1000": {
+            "value": 2.5726230035373567,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        },
+        "revenue_zscore_28d": {
+          "clean_flags_per_1000": {
+            "value": 2.251045128095187,
+            "at_least": null,
+            "at_most": 6.0,
+            "passes": true
+          }
+        }
+      }
+    }
+  },
   "contract": {
-    "covers": "scored_rules",
-    "rule_ids": [
-      "department_coverage",
-      "department_reconciliation",
-      "gross_margin_band"
+    "covers": "all_rules",
+    "blocking_data_sets": [
+      "training",
+      "holdout"
     ],
-    "description": "Regression floor for the scored department rules only (rules with injected anomalies to score against). It is not a measure of overall detection accuracy; the other rules are reported under unscored_rules without recall or precision.",
-    "global_recall_threshold": 0.35,
-    "fpr_threshold": 0.1,
+    "description": "Per-rule floors: each scored rule's recall and false-positive rate, and each unscored rule's clean-day flags per 1,000 clean store-days, checked on the data sets that block the ETL's build. It is a regression check on the simulation, not a measure of detection accuracy.",
     "passes": true,
-    "reasons": []
+    "reasons": [],
+    "shown_only_failures": [
+      "time_holdout: labor_pct_band clean_flags_per_1000 12.43 above 6.0"
+    ]
   }
 }

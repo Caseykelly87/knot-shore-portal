@@ -364,17 +364,6 @@
       "store_id": 12
     },
     {
-      "actual_value": 91118.73000000001,
-      "date": "2025-06-24",
-      "distance_from_band": 7969.970000000016,
-      "expected_high": 83148.76,
-      "expected_low": 83148.76,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 12
-    },
-    {
       "actual_value": 84068.28,
       "date": "2025-07-07",
       "distance_from_band": 92.61000000000058,
@@ -403,17 +392,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 12
-    },
-    {
-      "actual_value": 116644.56999999999,
-      "date": "2025-07-19",
-      "distance_from_band": 10850.51999999999,
-      "expected_high": 105794.05,
-      "expected_low": 105794.05,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 12
@@ -545,7 +523,7 @@
       "revenue_share": 0.080621
     }
   ],
-  "exception_count": 44,
+  "exception_count": 42,
   "prior_year": 2024,
   "store": {
     "address": "N Lindbergh Blvd",

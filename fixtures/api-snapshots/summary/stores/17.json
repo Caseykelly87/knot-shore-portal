@@ -254,17 +254,6 @@
       "store_id": 17
     },
     {
-      "actual_value": 58780.71,
-      "date": "2024-08-22",
-      "distance_from_band": 5711.25,
-      "expected_high": 53069.46,
-      "expected_low": 53069.46,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 17
-    },
-    {
       "actual_value": 9.0,
       "date": "2024-09-11",
       "distance_from_band": 1.0,
@@ -293,17 +282,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 17
-    },
-    {
-      "actual_value": 56006.990000000005,
-      "date": "2024-10-10",
-      "distance_from_band": 3616.230000000003,
-      "expected_high": 52390.76,
-      "expected_low": 52390.76,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 17
@@ -551,17 +529,6 @@
       "store_id": 17
     },
     {
-      "actual_value": 67913.87,
-      "date": "2025-06-27",
-      "distance_from_band": 1774.1100000000006,
-      "expected_high": 66139.76,
-      "expected_low": 66139.76,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 17
-    },
-    {
       "actual_value": 9.0,
       "date": "2025-10-27",
       "distance_from_band": 1.0,
@@ -732,7 +699,7 @@
       "revenue_share": 0.070331
     }
   ],
-  "exception_count": 61,
+  "exception_count": 58,
   "prior_year": 2024,
   "store": {
     "address": "Lemay Ferry Rd",

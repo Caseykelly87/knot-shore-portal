@@ -81,9 +81,9 @@ describe("fixture loaders", () => {
 
   it("loadAnomaliesFixture serves the canonical anomaly-flags set", () => {
     const data = loadAnomaliesFixture();
-    // 1,289 anomaly flags across all nine rules on the two-year window.
-    expect(data.total).toBe(1289);
-    expect(data.items).toHaveLength(1289);
+    // 1,199 anomaly flags across all nine rules on the two-year window.
+    expect(data.total).toBe(1199);
+    expect(data.items).toHaveLength(1199);
     // The earliest flag: store 18's departments do not add up to its
     // store total on 2024-01-01, caught by department_reconciliation.
     expect(data.items[0]).toMatchObject({
@@ -116,8 +116,8 @@ describe("fixture loaders", () => {
     const counts = Object.fromEntries(
       data.exception_count_by_severity.map((e) => [e.severity_level, e.count]),
     );
-    // Calendar 2025 carries 664 of the 1,289 flags.
-    expect(counts).toEqual({ info: 171, warning: 412, critical: 81 });
+    // Calendar 2025 carries 618 of the 1,199 flags.
+    expect(counts).toEqual({ info: 171, warning: 366, critical: 81 });
   });
 
   it("loadHealthFixture reports the portal's own offline health", () => {

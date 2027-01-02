@@ -56,17 +56,6 @@
       "store_id": 22
     },
     {
-      "actual_value": 67427.7,
-      "date": "2024-12-02",
-      "distance_from_band": 3915.0599999999977,
-      "expected_high": 63512.64,
-      "expected_low": 63512.64,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 22
-    },
-    {
       "actual_value": 79396.53,
       "date": "2024-12-07",
       "distance_from_band": 14976.845714285715,
@@ -95,17 +84,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 22
-    },
-    {
-      "actual_value": 67279.59999999999,
-      "date": "2024-12-30",
-      "distance_from_band": 3773.939999999988,
-      "expected_high": 63505.66,
-      "expected_low": 63505.66,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 22
@@ -243,17 +221,6 @@
       "store_id": 22
     },
     {
-      "actual_value": 76847.66999999998,
-      "date": "2025-08-24",
-      "distance_from_band": 7216.849999999977,
-      "expected_high": 69630.82,
-      "expected_low": 69630.82,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 22
-    },
-    {
       "actual_value": -0.1253,
       "date": "2025-08-25",
       "distance_from_band": 0.3873,
@@ -304,17 +271,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 22
-    },
-    {
-      "actual_value": 70858.95,
-      "date": "2025-12-16",
-      "distance_from_band": 5227.25,
-      "expected_high": 65631.7,
-      "expected_low": 65631.7,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 22
@@ -380,7 +336,7 @@
       "revenue_share": 0.090273
     }
   ],
-  "exception_count": 29,
+  "exception_count": 25,
   "prior_year": 2024,
   "store": {
     "address": "Washington Ave",

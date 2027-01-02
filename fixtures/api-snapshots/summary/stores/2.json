@@ -100,17 +100,6 @@
       "store_id": 2
     },
     {
-      "actual_value": 113616.01999999999,
-      "date": "2024-04-04",
-      "distance_from_band": 4472.759999999995,
-      "expected_high": 109143.26,
-      "expected_low": 109143.26,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 2
-    },
-    {
       "actual_value": 99281.67,
       "date": "2024-05-20",
       "distance_from_band": 193.84999999999127,
@@ -144,34 +133,12 @@
       "store_id": 2
     },
     {
-      "actual_value": 140014.27000000002,
-      "date": "2024-06-15",
-      "distance_from_band": 7676.860000000015,
-      "expected_high": 132337.41,
-      "expected_low": 132337.41,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 2
-    },
-    {
       "actual_value": 11.0,
       "date": "2024-06-30",
       "distance_from_band": 1.0,
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 2
-    },
-    {
-      "actual_value": 161387.39999999997,
-      "date": "2024-06-30",
-      "distance_from_band": 27935.219999999972,
-      "expected_high": 133452.18,
-      "expected_low": 133452.18,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 2
@@ -474,17 +441,6 @@
       "store_id": 2
     },
     {
-      "actual_value": 109441.0,
-      "date": "2025-06-09",
-      "distance_from_band": 3630.649999999994,
-      "expected_high": 105810.35,
-      "expected_low": 105810.35,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 2
-    },
-    {
       "actual_value": 9.0,
       "date": "2025-06-15",
       "distance_from_band": 1.0,
@@ -540,17 +496,6 @@
       "store_id": 2
     },
     {
-      "actual_value": 110929.02,
-      "date": "2025-08-26",
-      "distance_from_band": 9858.39,
-      "expected_high": 101070.63,
-      "expected_low": 101070.63,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 2
-    },
-    {
       "actual_value": 0.1192,
       "date": "2025-09-07",
       "distance_from_band": 0.00010000000000000286,
@@ -573,34 +518,12 @@
       "store_id": 2
     },
     {
-      "actual_value": 111339.20999999999,
-      "date": "2025-09-15",
-      "distance_from_band": 9834.76999999999,
-      "expected_high": 101504.44,
-      "expected_low": 101504.44,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 2
-    },
-    {
       "actual_value": 11.0,
       "date": "2025-09-16",
       "distance_from_band": 1.0,
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 2
-    },
-    {
-      "actual_value": 113767.39,
-      "date": "2025-09-16",
-      "distance_from_band": 10383.960000000006,
-      "expected_high": 103383.43,
-      "expected_low": 103383.43,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 2
@@ -732,7 +655,7 @@
       "revenue_share": 0.080071
     }
   ],
-  "exception_count": 61,
+  "exception_count": 54,
   "prior_year": 2024,
   "store": {
     "address": "Chesterfield Airport Rd",

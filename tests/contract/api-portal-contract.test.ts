@@ -33,11 +33,11 @@ describe("API -> portal contract", () => {
       const snapshot = readSnapshot<ExceptionsSummaryPayload>("summary/exceptions.json");
 
       // The snapshot is the API's default answer: the newest 1,000 of the
-      // window's 1,289 flags, with counts and filter values over all of them.
-      expect(snapshot.total).toBe(1289);
+      // window's 1,199 flags, with counts and filter values over all of them.
+      expect(snapshot.total).toBe(1199);
       expect(snapshot.items).toHaveLength(1000);
       const counts = snapshot.severity_counts;
-      expect(counts.info + counts.warning + counts.critical).toBe(1289);
+      expect(counts.info + counts.warning + counts.critical).toBe(1199);
       expect(snapshot.rule_ids).toEqual(Object.keys(RULE_CATALOG).sort());
       expect(snapshot.store_ids).toEqual([...STORE_IDS]);
 
@@ -50,7 +50,7 @@ describe("API -> portal contract", () => {
       // snapshot's items with a separate script.
       const total = (severity: "critical" | "warning" | "info") =>
         queryExceptionsSnapshot(snapshot, { page: 1, severity }).total;
-      expect([total("critical"), total("warning"), total("info")]).toEqual([117, 632, 251]);
+      expect([total("critical"), total("warning"), total("info")]).toEqual([131, 609, 260]);
     });
 
     it("has every flag of the snapshot's window in the flag file, the newest of them equal to the snapshot's rows", () => {

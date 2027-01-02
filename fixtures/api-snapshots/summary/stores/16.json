@@ -111,17 +111,6 @@
       "store_id": 16
     },
     {
-      "actual_value": 78731.3,
-      "date": "2024-07-08",
-      "distance_from_band": 13754.18,
-      "expected_high": 64977.12,
-      "expected_low": 64977.12,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 16
-    },
-    {
       "actual_value": 26.435414793624847,
       "date": "2024-07-17",
       "distance_from_band": 0.29278520637515015,
@@ -194,17 +183,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 16
-    },
-    {
-      "actual_value": 77326.78,
-      "date": "2024-10-26",
-      "distance_from_band": 4008.6399999999994,
-      "expected_high": 73318.14,
-      "expected_low": 73318.14,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 16
@@ -370,17 +348,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 16
-    },
-    {
-      "actual_value": 75511.19,
-      "date": "2025-06-19",
-      "distance_from_band": 7893.800000000003,
-      "expected_high": 67617.39,
-      "expected_low": 67617.39,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 16
@@ -556,7 +523,7 @@
       "revenue_share": 0.090633
     }
   ],
-  "exception_count": 45,
+  "exception_count": 42,
   "prior_year": 2024,
   "store": {
     "address": "Delmar Blvd",

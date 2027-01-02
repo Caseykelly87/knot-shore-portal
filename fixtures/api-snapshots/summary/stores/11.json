@@ -309,17 +309,6 @@
       "store_id": 11
     },
     {
-      "actual_value": 68805.64,
-      "date": "2024-11-04",
-      "distance_from_band": 3107.6600000000035,
-      "expected_high": 65697.98,
-      "expected_low": 65697.98,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 11
-    },
-    {
       "actual_value": 0.95,
       "date": "2024-11-13",
       "distance_from_band": 0.359,
@@ -392,17 +381,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 11
-    },
-    {
-      "actual_value": 86103.15000000001,
-      "date": "2024-12-22",
-      "distance_from_band": 6467.070000000007,
-      "expected_high": 79636.08,
-      "expected_low": 79636.08,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 11
@@ -633,7 +611,7 @@
       "revenue_share": 0.090271
     }
   ],
-  "exception_count": 52,
+  "exception_count": 50,
   "prior_year": 2024,
   "store": {
     "address": "Sutton Blvd",

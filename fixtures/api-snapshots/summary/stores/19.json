@@ -320,17 +320,6 @@
       "store_id": 19
     },
     {
-      "actual_value": 72936.66,
-      "date": "2025-01-30",
-      "distance_from_band": 7043.669999999998,
-      "expected_high": 65892.99,
-      "expected_low": 65892.99,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 19
-    },
-    {
       "actual_value": 60510.24,
       "date": "2025-02-11",
       "distance_from_band": 113.93999999999505,
@@ -611,7 +600,7 @@
       "revenue_share": 0.090152
     }
   ],
-  "exception_count": 50,
+  "exception_count": 49,
   "prior_year": 2024,
   "store": {
     "address": "Forsyth Blvd",

@@ -155,17 +155,6 @@
       "store_id": 14
     },
     {
-      "actual_value": 47644.759999999995,
-      "date": "2024-05-20",
-      "distance_from_band": 3281.0499999999956,
-      "expected_high": 44363.71,
-      "expected_low": 44363.71,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 14
-    },
-    {
       "actual_value": 64597.88999999999,
       "date": "2024-05-31",
       "distance_from_band": 122.27999999999156,
@@ -188,17 +177,6 @@
       "store_id": 14
     },
     {
-      "actual_value": 83301.26000000001,
-      "date": "2024-06-02",
-      "distance_from_band": 8103.880000000005,
-      "expected_high": 75197.38,
-      "expected_low": 75197.38,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 14
-    },
-    {
       "actual_value": 0.95,
       "date": "2024-06-05",
       "distance_from_band": 0.359,
@@ -216,17 +194,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 14
-    },
-    {
-      "actual_value": 73663.73000000001,
-      "date": "2024-07-21",
-      "distance_from_band": 6896.710000000006,
-      "expected_high": 66767.02,
-      "expected_low": 66767.02,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 14
@@ -287,17 +254,6 @@
       "store_id": 14
     },
     {
-      "actual_value": 77762.70999999999,
-      "date": "2024-09-14",
-      "distance_from_band": 9013.559999999998,
-      "expected_high": 68749.15,
-      "expected_low": 68749.15,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 14
-    },
-    {
       "actual_value": 9.0,
       "date": "2024-09-21",
       "distance_from_band": 1.0,
@@ -315,17 +271,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 14
-    },
-    {
-      "actual_value": 56343.35999999999,
-      "date": "2024-10-10",
-      "distance_from_band": 2843.709999999992,
-      "expected_high": 53499.65,
-      "expected_low": 53499.65,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 14
@@ -436,17 +381,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 14
-    },
-    {
-      "actual_value": 56296.78,
-      "date": "2024-12-17",
-      "distance_from_band": 3477.8199999999997,
-      "expected_high": 52818.96,
-      "expected_low": 52818.96,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 14
@@ -584,17 +518,6 @@
       "store_id": 14
     },
     {
-      "actual_value": 53110.39,
-      "date": "2025-04-30",
-      "distance_from_band": 2472.6200000000026,
-      "expected_high": 50637.77,
-      "expected_low": 50637.77,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 14
-    },
-    {
       "actual_value": 9.0,
       "date": "2025-05-21",
       "distance_from_band": 1.0,
@@ -727,17 +650,6 @@
       "store_id": 14
     },
     {
-      "actual_value": 74417.06,
-      "date": "2025-10-18",
-      "distance_from_band": 7445.6600000000035,
-      "expected_high": 66971.4,
-      "expected_low": 66971.4,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 14
-    },
-    {
       "actual_value": 9.0,
       "date": "2025-11-01",
       "distance_from_band": 1.0,
@@ -777,17 +689,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 14
-    },
-    {
-      "actual_value": 58487.649999999994,
-      "date": "2025-12-22",
-      "distance_from_band": 4433.779999999992,
-      "expected_high": 54053.87,
-      "expected_low": 54053.87,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 14
@@ -853,7 +754,7 @@
       "revenue_share": 0.070527
     }
   ],
-  "exception_count": 72,
+  "exception_count": 63,
   "prior_year": 2024,
   "store": {
     "address": "S Florissant Rd",

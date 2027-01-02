@@ -133,17 +133,6 @@
       "store_id": 9
     },
     {
-      "actual_value": 122505.10999999999,
-      "date": "2024-05-18",
-      "distance_from_band": 10837.389999999985,
-      "expected_high": 111667.72,
-      "expected_low": 111667.72,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 9
-    },
-    {
       "actual_value": 90358.15,
       "date": "2024-05-23",
       "distance_from_band": 179.02999999999884,
@@ -540,34 +529,12 @@
       "store_id": 9
     },
     {
-      "actual_value": 99896.91,
-      "date": "2025-05-20",
-      "distance_from_band": 11548.600000000006,
-      "expected_high": 88348.31,
-      "expected_low": 88348.31,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 9
-    },
-    {
       "actual_value": 11.0,
       "date": "2025-06-04",
       "distance_from_band": 1.0,
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 9
-    },
-    {
-      "actual_value": 105994.54999999999,
-      "date": "2025-06-04",
-      "distance_from_band": 12243.179999999993,
-      "expected_high": 93751.37,
-      "expected_low": 93751.37,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 9
@@ -628,17 +595,6 @@
       "store_id": 9
     },
     {
-      "actual_value": 106802.04999999999,
-      "date": "2025-07-07",
-      "distance_from_band": 19878.47999999998,
-      "expected_high": 86923.57,
-      "expected_low": 86923.57,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 9
-    },
-    {
       "actual_value": 0.95,
       "date": "2025-08-16",
       "distance_from_band": 0.4019999999999999,
@@ -661,17 +617,6 @@
       "store_id": 9
     },
     {
-      "actual_value": 90350.79999999999,
-      "date": "2025-08-26",
-      "distance_from_band": 5170.9499999999825,
-      "expected_high": 85179.85,
-      "expected_low": 85179.85,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 9
-    },
-    {
       "actual_value": 0.95,
       "date": "2025-09-07",
       "distance_from_band": 0.4019999999999999,
@@ -689,17 +634,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 9
-    },
-    {
-      "actual_value": 101916.79999999999,
-      "date": "2025-10-01",
-      "distance_from_band": 6661.989999999991,
-      "expected_high": 95254.81,
-      "expected_low": 95254.81,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 9
@@ -809,7 +743,7 @@
       "revenue_share": 0.080695
     }
   ],
-  "exception_count": 68,
+  "exception_count": 62,
   "prior_year": 2024,
   "store": {
     "address": "Chippewa St",

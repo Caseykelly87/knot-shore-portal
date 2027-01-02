@@ -100,7 +100,7 @@ committed row fixtures hold the last 28 of those dates, 2025-12-04 to
 2025-12-31: department-metrics 6,718 rows (5 exact duplicates),
 store-metrics 672, with `total` and `limit` equal to the row count. Those
 are the figures the command above prints for department-metrics: 6718
-items, 28 dates. `anomalies` is sparse and whole: 1,289 rows across 534
+items, 28 dates. `anomalies` is sparse and whole: 1,199 rows across 534
 dates in the full span. A department-metrics fixture with more than 28
 dates, or one over 1 MB, was not trimmed; one with fewer than 28 dates
 ending before the canonical's last date is a stale capture.

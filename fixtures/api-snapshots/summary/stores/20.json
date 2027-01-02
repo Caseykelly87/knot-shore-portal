@@ -12,17 +12,6 @@
       "store_id": 20
     },
     {
-      "actual_value": 55587.59,
-      "date": "2024-02-01",
-      "distance_from_band": 4441.869999999995,
-      "expected_high": 51145.72,
-      "expected_low": 51145.72,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 20
-    },
-    {
       "actual_value": 37235.530000000006,
       "date": "2024-02-12",
       "distance_from_band": 134.9600000000064,
@@ -106,17 +95,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 20
-    },
-    {
-      "actual_value": 49015.65,
-      "date": "2024-03-12",
-      "distance_from_band": 4956.380000000005,
-      "expected_high": 44059.27,
-      "expected_low": 44059.27,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 20
@@ -430,17 +408,6 @@
       "store_id": 20
     },
     {
-      "actual_value": 47929.14,
-      "date": "2025-01-27",
-      "distance_from_band": 5831.199999999997,
-      "expected_high": 42097.94,
-      "expected_low": 42097.94,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 20
-    },
-    {
       "actual_value": 1.264922261931223,
       "date": "2025-02-09",
       "distance_from_band": 0.0049222619312230265,
@@ -502,17 +469,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 20
-    },
-    {
-      "actual_value": 79179.07,
-      "date": "2025-04-05",
-      "distance_from_band": 8288.820000000007,
-      "expected_high": 70890.25,
-      "expected_low": 70890.25,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 20
@@ -683,17 +639,6 @@
       "store_id": 20
     },
     {
-      "actual_value": 70409.67,
-      "date": "2025-10-24",
-      "distance_from_band": 8423.75,
-      "expected_high": 61985.92,
-      "expected_low": 61985.92,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 20
-    },
-    {
       "actual_value": 0.8652252180174413,
       "date": "2025-10-31",
       "distance_from_band": 0.0037747819825586504,
@@ -733,17 +678,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 20
-    },
-    {
-      "actual_value": 53624.29,
-      "date": "2025-11-18",
-      "distance_from_band": 3759.6299999999974,
-      "expected_high": 49864.66,
-      "expected_low": 49864.66,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 20
@@ -875,7 +809,7 @@
       "revenue_share": 0.07036
     }
   ],
-  "exception_count": 74,
+  "exception_count": 68,
   "prior_year": 2024,
   "store": {
     "address": "Loughborough Ave",

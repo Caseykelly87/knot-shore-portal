@@ -12,17 +12,6 @@
       "store_id": 13
     },
     {
-      "actual_value": 105256.65000000001,
-      "date": "2024-01-17",
-      "distance_from_band": 8223.140000000014,
-      "expected_high": 97033.51,
-      "expected_low": 97033.51,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 13
-    },
-    {
       "actual_value": 9.0,
       "date": "2024-01-27",
       "distance_from_band": 1.0,
@@ -128,17 +117,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 13
-    },
-    {
-      "actual_value": 137581.56,
-      "date": "2024-04-27",
-      "distance_from_band": 7891.259999999995,
-      "expected_high": 129690.3,
-      "expected_low": 129690.3,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 13
@@ -282,17 +260,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 13
-    },
-    {
-      "actual_value": 101178.5,
-      "date": "2024-10-22",
-      "distance_from_band": 6620.889999999999,
-      "expected_high": 94557.61,
-      "expected_low": 94557.61,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 13
@@ -485,17 +452,6 @@
       "store_id": 13
     },
     {
-      "actual_value": 131651.77,
-      "date": "2025-05-23",
-      "distance_from_band": 4688.009999999995,
-      "expected_high": 126963.76,
-      "expected_low": 126963.76,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 13
-    },
-    {
       "actual_value": 98629.29000000001,
       "date": "2025-05-27",
       "distance_from_band": 153.8299999999872,
@@ -648,17 +604,6 @@
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 13
-    },
-    {
-      "actual_value": 119550.84,
-      "date": "2025-12-24",
-      "distance_from_band": 3728.87999999999,
-      "expected_high": 115821.96,
-      "expected_low": 115821.96,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 13
     }
   ],
   "current_year": 2025,
@@ -721,7 +666,7 @@
       "revenue_share": 0.080412
     }
   ],
-  "exception_count": 60,
+  "exception_count": 55,
   "prior_year": 2024,
   "store": {
     "address": "Mid Rivers Mall Dr",

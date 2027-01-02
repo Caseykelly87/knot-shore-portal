@@ -7,6 +7,17 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- The detection-quality page shows each rule's floor with its checks on
+  the training seed, the holdout seed and the year after the last fit
+  (`#floors`), and a section on that year (`#time-holdout`) with the
+  labor band result stated as a finding: what the year showed, why (the
+  sim's yearly labor cost increase) and that the rule is left unrefit on
+  purpose until real data from the new year exists. The verdict banner
+  reads the API's floor checks: it covers every rule on both seeds and
+  names a break on the later year without failing. The ETL, operations,
+  API and decisions pages describe the per-rule floors in place of the
+  global floor (recall 0.35, false-positive rate 0.10).
+
 - An accessibility check in the test suite, so CI runs it on every pull
   request (`tests/a11y/`). axe-core (pinned, already in the lockfile
   through the lint rules) runs over every public page and the triage
@@ -15,6 +26,12 @@ All notable changes to this project are recorded here. The format follows
   text colours that measured under 4.5:1.
 
 ### Fixed
+
+- A duplicated department row raises one flag, not two: the fixtures,
+  snapshots and OpenAPI copy come from the API built with the ETL's fix.
+  The frozen window has 1,199 flags, not 1,289 (warnings 701, not 791),
+  stores 1 to 22 show fewer flags, and recall and every sales figure are
+  unchanged.
 
 - Charts have a text version and a keyboard path. Each chart is one image
   whose label points to a "Show the numbers" table under it, closed until

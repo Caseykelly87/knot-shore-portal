@@ -23,17 +23,6 @@
       "store_id": 21
     },
     {
-      "actual_value": 98667.35,
-      "date": "2024-04-24",
-      "distance_from_band": 5865.440000000002,
-      "expected_high": 92801.91,
-      "expected_low": 92801.91,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 21
-    },
-    {
       "actual_value": 9.0,
       "date": "2024-04-25",
       "distance_from_band": 1.0,
@@ -128,17 +117,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 21
-    },
-    {
-      "actual_value": 98886.24999999999,
-      "date": "2024-08-06",
-      "distance_from_band": 7652.4299999999785,
-      "expected_high": 91233.82,
-      "expected_low": 91233.82,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 21
@@ -304,17 +282,6 @@
       "expected_high": 10.0,
       "expected_low": 10.0,
       "rule_id": "department_coverage",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 21
-    },
-    {
-      "actual_value": 116862.86,
-      "date": "2024-12-11",
-      "distance_from_band": 10170.910000000003,
-      "expected_high": 106691.95,
-      "expected_low": 106691.95,
-      "rule_id": "department_reconciliation",
       "severity_level": "warning",
       "severity_score": 1.0,
       "store_id": 21
@@ -540,17 +507,6 @@
       "store_id": 21
     },
     {
-      "actual_value": 132693.08000000002,
-      "date": "2025-10-05",
-      "distance_from_band": 7841.12000000001,
-      "expected_high": 124851.96,
-      "expected_low": 124851.96,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 21
-    },
-    {
       "actual_value": 97003.53,
       "date": "2025-11-10",
       "distance_from_band": 88.86000000000058,
@@ -655,7 +611,7 @@
       "revenue_share": 0.0807
     }
   ],
-  "exception_count": 54,
+  "exception_count": 50,
   "prior_year": 2024,
   "store": {
     "address": "Hwy K",

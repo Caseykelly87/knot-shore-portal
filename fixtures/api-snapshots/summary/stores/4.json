@@ -89,17 +89,6 @@
       "store_id": 4
     },
     {
-      "actual_value": 72766.56,
-      "date": "2024-05-23",
-      "distance_from_band": 3831.75,
-      "expected_high": 68934.81,
-      "expected_low": 68934.81,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 4
-    },
-    {
       "actual_value": 9.0,
       "date": "2024-06-09",
       "distance_from_band": 1.0,
@@ -496,17 +485,6 @@
       "store_id": 4
     },
     {
-      "actual_value": 90210.03,
-      "date": "2025-09-28",
-      "distance_from_band": 7271.139999999999,
-      "expected_high": 82938.89,
-      "expected_low": 82938.89,
-      "rule_id": "department_reconciliation",
-      "severity_level": "warning",
-      "severity_score": 1.0,
-      "store_id": 4
-    },
-    {
       "actual_value": 0.95,
       "date": "2025-10-02",
       "distance_from_band": 0.4019999999999999,
@@ -633,7 +611,7 @@
       "revenue_share": 0.090907
     }
   ],
-  "exception_count": 52,
+  "exception_count": 50,
   "prior_year": 2024,
   "store": {
     "address": "Lindell Blvd",
